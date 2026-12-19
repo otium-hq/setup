@@ -250,7 +250,7 @@ All of these repos live in ~/otium-hq.
 | 🛠️ os-engineer | os |
 | 🧠 ai-engineer | agents |
 | ⚙️ backend-engineer | wger, epub-audiobook, pay-server, emvpt |
-| 🛰️ embedded-engineer | body-ble |
+| 🛰️ embedded-engineer | |
 
 
 
