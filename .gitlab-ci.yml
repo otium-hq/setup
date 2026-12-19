@@ -43,8 +43,6 @@ publish:
       echo "run.otium.setup $CI_PIPELINE_IID not in the F-Droid index after 5 min"; exit 1
   after_script:
     - rm -f "$CI_PROJECT_DIR/.release.jks"
-  # Reason: versionCode is CI_PIPELINE_IID, which restarted at 1 in this project and is below what the index already holds
-  when: manual
   only:
     - main
 
