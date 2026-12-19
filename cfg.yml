@@ -1,0 +1,40 @@
+local:
+  logLevel: DEBUG
+  e2e: false
+
+beta:
+  logLevel: INFO
+  e2e: true
+
+# Product constants, the same in every flavor.
+product:
+  otiumRepoUrl: https://fdroid.otium.run/repo
+  otiumRepoFingerprint: 46EA4FDB84D9E6B2E2F107E0BFE55C4776E258599789B20341D4911E9FBB320B
+  fdroidOrgUrl: https://f-droid.org/repo
+  fdroidOrgFingerprint: 43238D512C1E5EB2D6569F4A3AFBF5523418B82E0A3ED1552770ABB9A9C9CCAB
+  otiumApps:
+    # OTIUM's ntfy build (managed default server), the only UnifiedPush distributor
+    - io.heckel.ntfy
+    - ai.openclaw.app
+    - run.otium.launcher
+  # The owner's signed-off list (2026-12-02): launcher grid, dock, then installed-but-off-launcher.
+  # Lineage Messaging ships in the ROM, not from a repo.
+  fdroidOrgApps:
+    - io.homeassistant.companion.android.minimal
+    - org.mozilla.fennec_fdroid
+    - me.hackerchick.catima
+    - org.schabi.newpipe
+    - de.wger.flutter
+    - org.grakovne.lissen
+    - org.jellyfin.mobile
+    - de.astubenbord.paperless_mobile
+    - com.fsck.k9
+    - org.fossify.contacts
+    - org.fossify.gallery
+    - org.fossify.calendar
+    - org.fossify.phone
+    - io.element.android.x
+    - app.comaps.fdroid
+    - com.eddyizm.degoogled.tempus
+    - at.bitfire.davdroid
+    - su.mya.sms_matrix

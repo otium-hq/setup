@@ -1,0 +1,48 @@
+package run.otium.setup
+
+import android.content.Context
+import android.content.pm.PackageManager
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Real-world wiring for the provisioner: the HTTP, PackageManager and PackageInstaller behind its functions. */
+object Phone {
+    /** The OTIUM repo, then f-droid.org. */
+    fun provisioner(context: Context): Provisioner {
+        val sources = listOf(
+            source(context, "otium", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS.toList()),
+            source(context, "fdroid", BuildConfig.FDROID_ORG_URL, BuildConfig.FDROID_ORG_FINGERPRINT, BuildConfig.FDROID_ORG_APPS.toList()),
+        )
+        return provisioner(context, sources)
+    }
+
+    fun provisioner(context: Context, sources: List<Source>) = Provisioner(
+        sources,
+        installedVersion = { installedVersion(context, it) },
+        fetch = { url -> File(context.cacheDir, "download.apk").also { download(url, it) } },
+        install = Installer(context)::install,
+    )
+
+    fun source(context: Context, name: String, url: String, fingerprint: String, apps: List<String>): Source {
+        val dir = File(context.cacheDir, "repo-$name").apply { mkdirs() }
+        return Source(FdroidRepo(url, fingerprint, dir, ::download)::latest, apps)
+    }
+
+    private fun installedVersion(context: Context, packageName: String): Long? = try {
+        context.packageManager.getPackageInfo(packageName, 0).longVersionCode
+    } catch (missing: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun download(url: String, file: File) {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        try {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("GET $url: HTTP ${connection.responseCode}")
+            connection.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
