@@ -3,7 +3,7 @@ stages:
   - publish
   - mirror
 
-# The tower's shell runner; platform's host/toolset.nix gives it JDK 21 and the Android SDK ($ANDROID_HOME).
+# The build host's shell runner; platform's host/toolset.nix gives it JDK 21 and the Android SDK ($ANDROID_HOME).
 
 check:
   stage: check
@@ -20,7 +20,7 @@ check:
     paths:
       - app/build/reports/
 
-# Hands the signed beta APK to the tower's F-Droid inbox; the tower signs it into the repo index.
+# Hands the signed beta APK to the build host's F-Droid inbox; the build host signs it into the repo index.
 publish:
   stage: publish
   variables:
@@ -34,7 +34,7 @@ publish:
     # Reason: the watcher ignores dotfiles, so the rename is what publishes a complete file
     - cp "$APK" "$INBOX/.run.otium.setup.apk.part"
     - mv "$INBOX/.run.otium.setup.apk.part" "$INBOX/run.otium.setup.apk"
-    # Reason: the job passes only once the tower has signed this exact build into the index
+    # Reason: the job passes only once the build host has signed this exact build into the index
     - |
       for i in $(seq 60); do
         python3 -c "import json,sys,urllib.request as u; v=json.load(u.urlopen(sys.argv[1]+'/index-v2.json'))['packages'].get('run.otium.setup',{}).get('versions',{}); sys.exit(int(sys.argv[2]) not in [x['manifest']['versionCode'] for x in v.values()])" "$FDROID_REPO_URL" "$CI_PIPELINE_IID" && exit 0
