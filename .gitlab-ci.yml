@@ -3,7 +3,7 @@ stages:
   - publish
   - mirror
 
-# The runner is a Debian shell executor with JDK 21 and the Android SDK ($ANDROID_HOME) installed.
+# The tower's shell runner; platform's host/toolset.nix gives it JDK 21 and the Android SDK ($ANDROID_HOME).
 
 check:
   stage: check

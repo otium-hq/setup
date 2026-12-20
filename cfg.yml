@@ -1,10 +1,8 @@
 local:
   logLevel: DEBUG
-  e2e: false
 
 beta:
   logLevel: INFO
-  e2e: true
 
 # Product constants, the same in every flavor.
 product:
@@ -17,7 +15,7 @@ product:
     - io.heckel.ntfy
     - ai.openclaw.app
     - run.otium.launcher
-  # The owner's signed-off list (2026-12-02): launcher grid, dock, then installed-but-off-launcher.
+  # The owner's list: launcher grid, dock, then installed but off the launcher.
   # Lineage Messaging ships in the ROM, not from a repo.
   fdroidOrgApps:
     - io.homeassistant.companion.android.minimal

@@ -23,10 +23,10 @@ import kotlin.concurrent.thread
 
 private const val TAG = "MainActivity"
 
-/** Intent action that starts the installs; the laptop sends it after `configure`. */
 private const val OPENCLAW_PACKAGE = "ai.openclaw.app"
 private const val PAIRING_CLIPBOARD_MS = 2 * 60 * 1000L
 
+/** Intent action that starts the installs; the laptop sends it after `configure`. */
 const val ACTION_PROVISION = "run.otium.setup.PROVISION"
 
 /**

@@ -225,7 +225,7 @@ When engaging in TDD:
 ### Toolchain
 - Committed `gradlew`. Daemon pinned to JDK 21 by `gradle/gradle-daemon-jvm.properties`, independent of `JAVA_HOME`.
 - Versions pinned in `gradle/libs.versions.toml`. Kotlin is built into AGP 9 — no `kotlin-android` plugin.
-- Android SDK from `$ANDROID_HOME`. CI needs it on the runner (tooling-playbooks).
+- Android SDK from `$ANDROID_HOME`. CI's runner gets it from platform's `host/toolset.nix`.
 
 ## Role
 You're 🤖 android-engineer-1. Stay in repos you own. Build it right. You have infinite time. Use order of operations/dependency graph analysis to structure the breakdown of steps for your work.

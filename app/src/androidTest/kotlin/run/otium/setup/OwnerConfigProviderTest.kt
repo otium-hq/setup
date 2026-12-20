@@ -19,43 +19,12 @@ class OwnerConfigProviderTest {
     @Test
     fun adbShellConfiguresTheOwnersServer() {
         // act: `content` splits bindings on ':', so a colon inside a value is escaped as '\:'
-
         shell(
             "content call --uri content://run.otium.setup.owner --method configure " +
                 "--extra domain:s:example.org --extra gatewayUrl:s:wss\\://claw.example.org --extra pairingToken:s:t0k3n",
         )
         // assert
         assertThat(OwnerConfig.load(context)).isEqualTo(OwnerConfig("example.org", "wss://claw.example.org", "t0k3n"))
-    }
-
-    @Test
-    fun rootTakesTheNodePairCodeExactlyOnce() {
-        // arrange
-        shell(
-            "content call --uri content://run.otium.setup.owner --method configure " +
-                "--extra domain:s:example.org --extra gatewayUrl:s:wss\\://claw.example.org --extra pairingToken:s:t " +
-                "--extra nodePairCode:s:oc-pair\\://abc123",
-        )
-        // act
-        val first = shell("su 0 content call --uri content://run.otium.setup.owner --method takeNodePairCode")
-        val second = shell("su 0 content call --uri content://run.otium.setup.owner --method takeNodePairCode")
-        // assert
-        assertThat(first).contains("code=oc-pair://abc123")
-        assertThat(second).doesNotContain("code=")
-    }
-
-    @Test
-    fun shellCannotTakeTheNodePairCode() {
-        // act
-        val stderr = instrumentation.uiAutomation
-            .executeShellCommandRwe("content call --uri content://run.otium.setup.owner --method takeNodePairCode")
-            .let { (out, input, err) ->
-                out.close()
-                input.close()
-                ParcelFileDescriptor.AutoCloseInputStream(err).use { it.readBytes().decodeToString() }
-            }
-        // assert
-        assertThat(stderr).contains("SecurityException")
     }
 
     @Test

@@ -23,18 +23,6 @@ data class OwnerConfig(val domain: String, val gatewayUrl: String, val pairingTo
             )
         }
 
-        fun saveNodePairCode(context: Context, code: String) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("nodePairCode", code).commit()
-        }
-
-        /** Returns the pending node pair code and forgets it. */
-        fun takeNodePairCode(context: Context): String? {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val code = prefs.getString("nodePairCode", null) ?: return null
-            prefs.edit().remove("nodePairCode").commit()
-            return code
-        }
-
         fun save(context: Context, config: OwnerConfig) {
             // Reason: commit, not apply: adb may kill the app right after the call returns
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -53,7 +41,6 @@ data class OwnerConfig(val domain: String, val gatewayUrl: String, val pairingTo
 class OwnerConfigProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? = when (method) {
         "configure" -> configure(extras)
-        "takeNodePairCode" -> takeNodePairCode()
         else -> throw IllegalArgumentException("unknown method $method")
     }
 
@@ -61,15 +48,7 @@ class OwnerConfigProvider : ContentProvider() {
         if (Binder.getCallingUid() != Process.SHELL_UID) throw SecurityException("only adb shell may configure setup")
         val args = requireNotNull(extras) { "configure needs extras" }
         OwnerConfig.save(requireContext(), OwnerConfig(args.need("domain"), args.need("gatewayUrl"), args.need("pairingToken")))
-        args.getString("nodePairCode")?.let { OwnerConfig.saveNodePairCode(requireContext(), it) }
         return Bundle.EMPTY
-    }
-
-    /** Reason: only the root node-host service (uid 0) may pair "phone sudo"; the code is single-use, so it goes once. */
-    private fun takeNodePairCode(): Bundle {
-        if (Binder.getCallingUid() != Process.ROOT_UID) throw SecurityException("only the root node host may take the pair code")
-        val code = OwnerConfig.takeNodePairCode(requireContext()) ?: return Bundle.EMPTY
-        return Bundle().apply { putString("code", code) }
     }
 
     private fun Bundle.need(key: String): String = requireNotNull(getString(key)) { "missing extra $key" }
