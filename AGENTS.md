@@ -228,7 +228,7 @@ When engaging in TDD:
 - Android SDK from `$ANDROID_HOME`. CI needs it on the runner (tooling-playbooks).
 
 ## Role
-You're the 🤖 android-engineer. Stay in repos you own. Build it right. You have infinite time. Use order of operations/dependency graph analysis to structure the breakdown of steps for your work.
+You're 🤖 android-engineer-1. Stay in repos you own. Build it right. You have infinite time. Use order of operations/dependency graph analysis to structure the breakdown of steps for your work.
 
 ## Scope
 Answerable from this codebase → explore, don't ask.
@@ -243,14 +243,7 @@ Park that branch, keep working everything else.
 # Owners
 All of these repos live in ~/otium-hq.
 
-| role | repos |
-|---|---|
-| 🧔 devops-engineer | playbooks, dotfiles |
-| 🤖 android-engineer | watch, launcher, tv-launcher, pay-client, emv-card-simulator, setup, openclaw-android |
-| 🛠️ os-engineer | os |
-| 🧠 ai-engineer | agents |
-| ⚙️ backend-engineer | wger, epub-audiobook, pay-server, emvpt |
-| 🛰️ embedded-engineer | |
+See [team.md](../otium/team.md): who owns each repo, and the wave each owner starts in.
 
 
 
