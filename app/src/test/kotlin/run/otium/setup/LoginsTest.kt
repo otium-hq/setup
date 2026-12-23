@@ -1,0 +1,34 @@
+package run.otium.setup
+
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class LoginsTest {
+    private val context = RuntimeEnvironment.getApplication()
+    private val chat = Login(LoginApp.ELEMENT, "https://matrix.example.org", "ada", "chat-secret")
+    private val documents = Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "t0k")
+
+    @Test
+    fun `a later run of the same sign-up adds to the logins`() {
+        // act
+        Logins.save(context, "code-1", listOf(chat))
+        Logins.save(context, "code-1", listOf(documents))
+        Logins.save(context, "code-1", emptyList())
+        // assert
+        assertThat(Logins.load(context)).containsExactly(chat, documents)
+    }
+
+    @Test
+    fun `a new code drops the old logins, which no longer work`() {
+        // arrange
+        Logins.save(context, "code-1", listOf(chat))
+        // act
+        Logins.save(context, "code-2", listOf(documents))
+        // assert
+        assertThat(Logins.load(context)).containsExactly(documents)
+    }
+}

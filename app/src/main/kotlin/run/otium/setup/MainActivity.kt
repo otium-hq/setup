@@ -2,6 +2,7 @@ package run.otium.setup
 
 import android.Manifest
 import android.app.admin.DevicePolicyManager
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
@@ -27,7 +28,6 @@ import kotlin.concurrent.thread
 private const val TAG = "MainActivity"
 
 private const val OPENCLAW_PACKAGE = "ai.openclaw.app"
-private const val PAIRING_CLIPBOARD_MS = 2 * 60 * 1000L
 
 /** Intent action that starts the installs; the laptop sends it after `configure`. */
 const val ACTION_PROVISION = "run.otium.setup.PROVISION"
@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val owner = OwnerConfig.load(this)
         domain = owner?.domain
+        if (owner?.signedUp == true) logins = Logins.load(this)
         val deviceOwner = getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(packageName)
         Log.i(TAG, "started, deviceOwner=$deviceOwner, configured=${owner != null}")
         // Reason: Android 17 drops connections to the home's own network without it
@@ -64,10 +65,15 @@ class MainActivity : ComponentActivity() {
                 if (looking) Text("Looking for your home server. Press its power button.")
                 invite?.let { Offer(it, ::join) }
                 outcomes.forEach { Text(it) }
+                if (logins.isNotEmpty()) {
+                    LoginRows(logins, { label, text -> SecretClipboard.copy(this@MainActivity, label, text) }, { launcher(it) != null }, { startActivity(launcher(it)) })
+                }
                 About()
             }
         }
     }
+
+    private fun launcher(app: LoginApp): Intent? = packageManager.getLaunchIntentForPackage(app.packageName)
 
     private fun lookForHome() {
         looking = true
@@ -124,7 +130,9 @@ class MainActivity : ComponentActivity() {
         outcomes += "Waiting for your home at ${owner.domain}. It can take a few minutes."
         val result = Phone.signUp(this, "https://signup.${owner.domain}", owner.enrolToken).run { signIns ->
             outcomes += "Your home let this phone in."
+            Logins.save(this, owner.enrolToken, signIns.logins)
             installApps()
+            logins = Logins.load(this)
             signIns.ntfy?.let(::setUpPush) ?: true
         }
         when (result) {
@@ -158,19 +166,18 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
-    /** OpenClaw pairs only from its own UI: put the code on the clipboard, open OpenClaw, clear the code later. */
+    /** OpenClaw pairs only from its own UI: put the code on the clipboard and open OpenClaw. */
     private fun handOffPairing(setupCode: String) {
         val openClaw = packageManager.getLaunchIntentForPackage(OPENCLAW_PACKAGE) ?: return
-        PairingHandoff.copy(this, setupCode)
-        outcomes += "OpenClaw: tap Enter setup code and paste. The code leaves the clipboard in 2 minutes."
-        val main = Handler(Looper.getMainLooper())
-        main.post { startActivity(openClaw) }
-        main.postDelayed({ PairingHandoff.clear(applicationContext) }, PAIRING_CLIPBOARD_MS)
+        SecretClipboard.copy(this, "OpenClaw setup code", setupCode)
+        outcomes += "OpenClaw: tap Enter setup code and paste. The code leaves the clipboard after a few minutes."
+        Handler(Looper.getMainLooper()).post { startActivity(openClaw) }
     }
 
     private companion object {
         /** One run per process, and what it has brought so far, shown by whichever screen is open. */
         var provisioning by mutableStateOf(false)
         val outcomes = mutableStateListOf<String>()
+        var logins by mutableStateOf(emptyList<Login>())
     }
 }

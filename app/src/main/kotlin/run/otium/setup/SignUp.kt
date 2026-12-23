@@ -7,7 +7,7 @@ import java.net.HttpURLConnection
 
 private const val TAG = "SignUp"
 private const val RETRY_MS = 10_000L
-private val KNOWN_SERVICES = setOf("ntfy")
+private val KNOWN_SERVICES = setOf("ntfy") + LoginApp.entries.map { it.service }
 private const val TOO_MANY_REQUESTS = 429
 
 data class HttpReply(val status: Int, val body: String)
@@ -15,8 +15,8 @@ data class HttpReply(val status: Int, val body: String)
 /** The phone's login on the home's ntfy server. password is a secret. */
 data class NtfySignIn(val url: String, val user: String, val password: String)
 
-/** The sign-ins the home has waiting for this phone: ntfy (null if none waits). */
-data class SignIns(val ntfy: NtfySignIn? = null)
+/** The sign-ins the home has waiting for this phone: ntfy, which setup signs in (null if none waits), and the logins the owner enters. */
+data class SignIns(val ntfy: NtfySignIn? = null, val logins: List<Login> = emptyList())
 
 sealed interface SignUpResult {
     data object SignedUp : SignUpResult
@@ -73,7 +73,7 @@ class SignUp(
         } else {
             null
         }
-        return SignIns(ntfy)
+        return SignIns(ntfy, Logins.read(reply))
     }
 
     /** 403 and 409 carry a sentence for the owner; anything else is a bug between us and the home. */

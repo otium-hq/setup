@@ -47,6 +47,23 @@ class SignUpTest {
     }
 
     @Test
+    fun `logins the owner enters by hand are handed over too`() {
+        // arrange
+        val body = JSONObject()
+            .put("matrix_url", "https://matrix.example.org").put("matrix_user", "ada").put("matrix_password", "chat-secret")
+            .put("paperless_url", "https://paperless.example.org").put("paperless_token", "t0k")
+        val applied = mutableListOf<SignIns>()
+        // act
+        val result = signUp(reply(200, body.toString()), reply(204)).run { signIns -> applied.add(signIns) }
+        // assert
+        assertThat(result).isEqualTo(SignUpResult.SignedUp)
+        assertThat(applied.single().logins).containsExactly(
+            Login(LoginApp.ELEMENT, "https://matrix.example.org", "ada", "chat-secret"),
+            Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "t0k"),
+        )
+    }
+
+    @Test
     fun `an unreachable or busy home is asked again with the same key`() {
         // act
         val result = signUp({ throw IOException("no certificate yet") }, reply(502), reply(429), reply(200, ntfy), reply(503), reply(204)).run { true }

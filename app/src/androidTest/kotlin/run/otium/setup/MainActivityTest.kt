@@ -1,11 +1,17 @@
 package run.otium.setup
 
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,6 +31,25 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             // assert
             compose.onNodeWithText("Server: example.org").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun aLoginCanBeCopiedAfterSignUpWithoutShowingIt() {
+        // arrange
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
+        Logins.save(context, "t", listOf(Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "t0k-123")))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // act
+            compose.onNodeWithContentDescription("Copy Paperless token").performScrollTo().performClick()
+            // assert
+            compose.onNodeWithText("t0k-123").assertDoesNotExist()
+            scenario.onActivity { activity ->
+                // Reason: Android 10+ lets only the focused app read the clipboard, so read it from the activity
+                val clip = checkNotNull(activity.getSystemService(ClipboardManager::class.java).primaryClip)
+                assertThat(clip.getItemAt(0).text.toString()).isEqualTo("t0k-123")
+                assertThat(clip.description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE)).isTrue()
+            }
         }
     }
 }

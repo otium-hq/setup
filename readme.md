@@ -34,6 +34,7 @@ setup -> apps: notifications on; ntfy's default_base_url = https://ntfy.<domain>
 setup -> apps: OpenClaw: accessibility on, joins the gateway
 setup -> kernelsu: App Profile: root for the chosen agent (OpenClaw by default)
 setup -> setup: hand the owner the KernelSU manager for their own root
+setup -> setup: list the logins the owner enters by hand (Element X, DAVx5, Paperless), each with a copy button
 setup -> home_server: done
 ```
 
@@ -44,6 +45,7 @@ setup -> home_server: done
 - Installs only what a repo's signed index lists: `entry.jar` signed by the pinned fingerprint, `index-v2.json` matching `entry.json`'s hash, each APK matching its hash in the index.
 - The enrol token is the only thing that lets a phone sign up. It works for one phone, from any network, so until it's used, whoever holds it can sign up.
 - A new phone finds its home over plain http on the Wi-Fi, where anything can answer to otium.local. So setup shows the home's domain and waits for a yes. Plain http works for that one name only.
+- The home forgets the logins once sign-up is done, so setup keeps them in its private storage, never in a backup. Its screen hides passwords, but anyone holding the unlocked phone can copy them. Copies are hidden in Android's preview and cleared after a few minutes.
 - When the owner picks another assistant, setup moves the root grant to it.
 - Repo URLs, fingerprints and app lists are product constants in `cfg.yml`.
 

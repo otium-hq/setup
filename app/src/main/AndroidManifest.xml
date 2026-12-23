@@ -37,6 +37,10 @@
             android:exported="true" />
 
         <receiver
+            android:name=".ClipboardClearer"
+            android:exported="false" />
+
+        <receiver
             android:name=".AdminReceiver"
             android:exported="true"
             android:permission="android.permission.BIND_DEVICE_ADMIN">

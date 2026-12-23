@@ -139,6 +139,7 @@ kover {
                     "*.BuildConfig",
                     "*.MainActivity*",
                     "*.ComposableSingletons\$MainActivityKt*",
+                    "*.LoginRows*",
                     "*.SetupRows*",
                     "*.Installer*",
                     "*.Phone*",
