@@ -134,11 +134,12 @@ kover {
     reports {
         filters {
             excludes {
-                // Reason: generated code, and the platform wiring (activity, installer, admin receiver) is covered by src/androidTest
+                // Reason: generated code, and the platform wiring (screens, installer, admin receiver) is covered by src/androidTest
                 classes(
                     "*.BuildConfig",
                     "*.MainActivity*",
                     "*.ComposableSingletons\$MainActivityKt*",
+                    "*.SetupRows*",
                     "*.Installer*",
                     "*.Phone*",
                     "*.AdminReceiver",

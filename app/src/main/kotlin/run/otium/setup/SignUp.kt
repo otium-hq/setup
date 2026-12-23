@@ -1,0 +1,84 @@
+package run.otium.setup
+
+import android.util.Log
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+
+private const val TAG = "SignUp"
+private const val RETRY_MS = 10_000L
+private val KNOWN_SERVICES = setOf("ntfy")
+private const val TOO_MANY_REQUESTS = 429
+
+data class HttpReply(val status: Int, val body: String)
+
+/** The phone's login on the home's ntfy server. password is a secret. */
+data class NtfySignIn(val url: String, val user: String, val password: String)
+
+/** The sign-ins the home has waiting for this phone: ntfy (null if none waits). */
+data class SignIns(val ntfy: NtfySignIn? = null)
+
+sealed interface SignUpResult {
+    data object SignedUp : SignUpResult
+
+    /** A sign-in didn't reach its app; the home keeps it for the next run. */
+    data object Unfinished : SignUpResult
+
+    /** The home said no; `message` is for the owner. */
+    data class Refused(val message: String) : SignUpResult
+}
+
+/**
+ * Joins the home: POST enrol for the sign-ins, hand them to the apps, POST done to close them. Safe to run again.
+ * `post(path, json)` throws IOException when the home can't be reached. Blocking, and waits as long as the home needs.
+ */
+class SignUp(
+    private val token: String,
+    private val phoneKey: String,
+    private val post: (String, String) -> HttpReply,
+    private val wait: (Long) -> Unit,
+) {
+    /** `apply` puts the sign-ins into the apps and returns whether every one got there. */
+    fun run(apply: (SignIns) -> Boolean): SignUpResult {
+        val reply = ask("enrol", JSONObject().put("token", token).put("phone_key", phoneKey))
+        if (reply.status != HttpURLConnection.HTTP_OK) return SignUpResult.Refused(sentence(reply))
+        val body = JSONObject(reply.body)
+        val signIns = signIns(body)
+        if (!apply(signIns)) return SignUpResult.Unfinished
+        // Reason: done closes everything in the reply, so a service this version can't sign in would be lost for good
+        if (!body.keys().asSequence().all { it.substringBefore("_") in KNOWN_SERVICES }) return SignUpResult.Unfinished
+        if (signIns == SignIns()) return SignUpResult.SignedUp
+        // Reason: the home forgets what it handed over once we say done, so only after the apps have it
+        val done = ask("done", JSONObject().put("phone_key", phoneKey))
+        return if (done.status == HttpURLConnection.HTTP_NO_CONTENT) SignUpResult.SignedUp else SignUpResult.Unfinished
+    }
+
+    /** Asks until the home gives a real answer: on first boot it may still be getting its certificate. */
+    private fun ask(path: String, body: JSONObject): HttpReply {
+        while (true) {
+            val reply = try {
+                post(path, body.toString())
+            } catch (unreachable: IOException) {
+                Log.i(TAG, "$path: can't reach the home yet: ${unreachable.message}")
+                null
+            }
+            if (reply != null && reply.status < HttpURLConnection.HTTP_INTERNAL_ERROR && reply.status != TOO_MANY_REQUESTS) return reply
+            wait(RETRY_MS)
+        }
+    }
+
+    private fun signIns(reply: JSONObject): SignIns {
+        val ntfy = if (reply.has("ntfy_url")) {
+            NtfySignIn(reply.getString("ntfy_url"), reply.getString("ntfy_user"), reply.getString("ntfy_password"))
+        } else {
+            null
+        }
+        return SignIns(ntfy)
+    }
+
+    /** 403 and 409 carry a sentence for the owner; anything else is a bug between us and the home. */
+    private fun sentence(reply: HttpReply): String = when (reply.status) {
+        HttpURLConnection.HTTP_FORBIDDEN, HttpURLConnection.HTTP_CONFLICT -> JSONObject(reply.body).getString("detail")
+        else -> "Your home couldn't read this phone's request (${reply.status})."
+    }
+}

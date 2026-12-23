@@ -9,15 +9,18 @@ import android.os.Bundle
 object Push {
     const val NTFY = "io.heckel.ntfy"
 
-    /** ntfy's managed-config key (OTIUM's ntfy build, patch sent upstream). */
+    // ntfy's managed-config keys, added by the patches in OTIUM's ntfy build
     private const val DEFAULT_BASE_URL = "default_base_url"
+    private const val DEFAULT_USERNAME = "default_username"
+    private const val DEFAULT_PASSWORD = "default_password"
 
-    /** The home's ntfy server, one per owner domain. */
-    fun serverUrl(domain: String): String = "https://ntfy.$domain"
-
-    /** Presets ntfy's default server through its managed configuration. */
-    fun configure(context: Context, serverUrl: String) {
-        val config = Bundle().apply { putString(DEFAULT_BASE_URL, serverUrl) }
+    /** Presets ntfy's default server, and the login it uses there, through its managed configuration. */
+    fun configure(context: Context, signIn: NtfySignIn) {
+        val config = Bundle().apply {
+            putString(DEFAULT_BASE_URL, signIn.url)
+            putString(DEFAULT_USERNAME, signIn.user)
+            putString(DEFAULT_PASSWORD, signIn.password)
+        }
         dpm(context).setApplicationRestrictions(admin(context), NTFY, config)
     }
 

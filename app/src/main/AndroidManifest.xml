@@ -13,7 +13,11 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
-    <application android:label="OTIUM Setup">
+    <!-- Reason: no backups, or a restored copy would carry this phone's key to another phone -->
+    <application
+        android:allowBackup="false"
+        android:label="OTIUM Setup"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"
             android:exported="true">

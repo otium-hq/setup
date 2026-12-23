@@ -17,13 +17,15 @@ class PushTest {
     private val admin = ComponentName(context, AdminReceiver::class.java)
 
     @Test
-    fun ntfyGetsTheHomeServerAsItsManagedDefault() {
+    fun ntfyGetsTheHomeServerAndLoginAsItsManagedDefault() {
         // arrange
-        val url = Push.serverUrl("example.org")
+        val signIn = NtfySignIn("https://ntfy.example.org", "phone", "secret")
         // act
-        Push.configure(context, url)
+        Push.configure(context, signIn)
         // assert
-        assertThat(url).isEqualTo("https://ntfy.example.org")
-        assertThat(dpm.getApplicationRestrictions(admin, Push.NTFY).getString("default_base_url")).isEqualTo(url)
+        val config = dpm.getApplicationRestrictions(admin, Push.NTFY)
+        assertThat(config.keySet().associateWith(config::getString)).isEqualTo(
+            mapOf("default_base_url" to signIn.url, "default_username" to signIn.user, "default_password" to signIn.password),
+        )
     }
 }

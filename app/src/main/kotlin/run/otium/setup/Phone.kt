@@ -10,6 +10,8 @@ import java.net.URL
 
 /** Real-world wiring for the provisioner: the HTTP, PackageManager and PackageInstaller behind its functions. */
 object Phone {
+    private const val TIMEOUT_MS = 15_000
+
     /** The OTIUM repo, then f-droid.org. */
     fun provisioner(context: Context): Provisioner {
         val sources = listOf(
@@ -29,6 +31,29 @@ object Phone {
     fun source(context: Context, name: String, url: String, fingerprint: String, apps: List<String>): Source {
         val dir = File(context.cacheDir, "repo-$name").apply { mkdirs() }
         return Source(FdroidRepo(url, fingerprint, dir, Build.SUPPORTED_ABIS.toList(), ::download)::latest, apps)
+    }
+
+    /** Signs this phone up at `url`, the home's sign-up service. */
+    fun signUp(context: Context, url: String, token: String) = SignUp(token, PhoneKey.get(context, token), { path, json -> ask("$url/$path", json) }, Thread::sleep)
+
+    /** POSTs `json`, or GETs without it. */
+    private fun ask(url: String, json: String? = null): HttpReply {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
+            if (json != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { it.write(json.toByteArray()) }
+            }
+            val status = connection.responseCode
+            // Reason: HttpURLConnection puts a refusal's body on errorStream, and has neither when the body is empty
+            val body = if (status < HttpURLConnection.HTTP_BAD_REQUEST) connection.inputStream else connection.errorStream
+            return HttpReply(status, body?.use { it.readBytes().decodeToString() }.orEmpty())
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun installedVersion(context: Context, packageName: String): Long? = try {

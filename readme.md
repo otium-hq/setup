@@ -49,6 +49,21 @@ adb install setup.apk
 adb shell dpm set-device-owner run.otium.setup/.AdminReceiver
 adb shell pm grant run.otium.setup android.permission.WRITE_SECURE_SETTINGS
 adb shell "content call --uri content://run.otium.setup.owner --method configure \
-  --extra domain:s:example.org --extra 'gatewayUrl:s:wss\://claw.example.org' --extra pairingToken:s:<token>"
+  --extra domain:s:example.org --extra enrolToken:s:<token> --extra pairingToken:s:<OpenClaw setup code>"
 adb shell am start -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity
+adb shell cmd deviceidle whitelist +io.heckel.ntfy   # once ntfy is installed; OTIUM's ROM does this itself
+```
+
+Without that last line, Android can stop ntfy from starting in the background, and pushes don't arrive.
+
+## Device tests
+
+On an emulator only, API 34 or newer. Name it, or Gradle runs the tests on every phone adb can see:
+
+```sh
+export ANDROID_SERIAL=emulator-5554
+adb install io.heckel.ntfy.apk   # from ../ntfy-android/build/out
+./gradlew installLocalDebug && adb shell dpm set-device-owner run.otium.setup/.AdminReceiver
+./test-home.sh &                 # a sign-up service and ntfy on this laptop, fresh each time
+./gradlew connectedLocalDebugAndroidTest
 ```

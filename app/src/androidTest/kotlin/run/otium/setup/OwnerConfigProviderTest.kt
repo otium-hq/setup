@@ -21,10 +21,10 @@ class OwnerConfigProviderTest {
         // act: `content` splits bindings on ':', so a colon inside a value is escaped as '\:'
         shell(
             "content call --uri content://run.otium.setup.owner --method configure " +
-                "--extra domain:s:example.org --extra gatewayUrl:s:wss\\://claw.example.org --extra pairingToken:s:t0k3n",
+                "--extra domain:s:example.org --extra enrolToken:s:t0k3n",
         )
         // assert
-        assertThat(OwnerConfig.load(context)).isEqualTo(OwnerConfig("example.org", "wss://claw.example.org", "t0k3n"))
+        assertThat(OwnerConfig.load(context)).isEqualTo(OwnerConfig("example.org", "t0k3n", null))
     }
 
     @Test

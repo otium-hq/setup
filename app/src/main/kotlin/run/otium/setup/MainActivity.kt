@@ -9,14 +9,17 @@ import android.os.Looper
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.thread
@@ -30,56 +33,103 @@ private const val PAIRING_CLIPBOARD_MS = 2 * 60 * 1000L
 const val ACTION_PROVISION = "run.otium.setup.PROVISION"
 
 /**
- * Provisioning status. Opening it only shows status; installs run on
- * `adb shell am start -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity`, as device owner.
+ * Provisioning status. As device owner, installs and signs up on
+ * `adb shell am start -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity`.
+ * Opening it again finishes a sign-up that was cut short, and otherwise only shows status.
  */
 class MainActivity : ComponentActivity() {
-    private val outcomes = mutableStateListOf<String>()
+    private var domain by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val owner = OwnerConfig.load(this)
+        domain = owner?.domain
         val deviceOwner = getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(packageName)
         Log.i(TAG, "started, deviceOwner=$deviceOwner, configured=${owner != null}")
-        if (intent.action == ACTION_PROVISION && deviceOwner && savedInstanceState == null) {
-            thread(name = "provision") {
-                val results = Phone.provisioner(this).run()
-                results.forEach { outcomes += "${it.packageName}: ${it.state}" }
-                Grants.grant(this, results.map { it.packageName })
-                owner?.let { setUpPush(Push.serverUrl(it.domain)) }
-                // Reason: only after the installs; Android drops services that aren't installed from the enabled list
-                if (checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
-                    Accessibility.enable(this, Accessibility.OPENCLAW)
-                    outcomes += "OpenClaw UI control: enabled"
-                } else {
-                    outcomes += "OpenClaw UI control: WRITE_SECURE_SETTINGS not granted"
-                }
-                owner?.let { handOffPairing(it.pairingToken) }
-                outcomes += "Done"
-            }
+        val asked = intent.action == ACTION_PROVISION
+        when {
+            !deviceOwner -> outcomes += "Not device owner."
+            asked || owner?.signedUp == false -> if (savedInstanceState == null) startProvision(owner)
         }
         setContent {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Text("OTIUM Setup")
-                Text(owner?.let { "Server: ${it.domain}" } ?: "Not configured. Provision from the laptop.")
-                if (!deviceOwner) Text("Not device owner.")
+                domain?.let { Text("Server: $it") }
                 outcomes.forEach { Text(it) }
-                Spacer(Modifier.height(16.dp))
-                Text("About & licenses")
-                Licenses.entries.forEach { entry ->
-                    Text(entry.name)
-                    Text(entry.text)
-                }
+                About()
             }
         }
     }
 
-    /** Points ntfy at the home's server, then opens it once: a never-launched app ignores UnifiedPush registrations. */
-    private fun setUpPush(serverUrl: String) {
-        Push.configure(this, serverUrl)
-        val ntfy = packageManager.getLaunchIntentForPackage(Push.NTFY) ?: return
+    private fun startProvision(owner: OwnerConfig?) {
+        // Reason: a run outlives the screen, so closing and reopening setup must not start a second one beside it
+        if (provisioning) return
+        provisioning = true
+        outcomes.clear()
+        thread(name = "provision") {
+            try {
+                provision(owner)
+            } finally {
+                provisioning = false
+            }
+        }
+    }
+
+    private fun provision(owner: OwnerConfig?) {
+        if (owner == null) {
+            installApps()
+        } else if (!joinHome(owner)) {
+            return
+        }
+        // Reason: only after the installs; Android drops services that aren't installed from the enabled list
+        if (checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
+            Accessibility.enable(this, Accessibility.OPENCLAW)
+            outcomes += "OpenClaw UI control: enabled"
+        } else {
+            outcomes += "OpenClaw UI control: WRITE_SECURE_SETTINGS not granted"
+        }
+        owner?.pairingToken?.let { handOffPairing(it) }
+        outcomes += "Done"
+    }
+
+    /** Signs up, installs the apps and signs them in. False if the home refused this phone. */
+    private fun joinHome(owner: OwnerConfig): Boolean {
+        outcomes += "Waiting for your home at ${owner.domain}. It can take a few minutes."
+        val result = Phone.signUp(this, "https://signup.${owner.domain}", owner.enrolToken).run { signIns ->
+            outcomes += "Your home let this phone in."
+            installApps()
+            signIns.ntfy?.let(::setUpPush) ?: true
+        }
+        when (result) {
+            SignUpResult.SignedUp -> {
+                OwnerConfig.save(this, owner.copy(signedUp = true))
+                outcomes += "Signed up"
+            }
+
+            SignUpResult.Unfinished -> outcomes += "Some apps aren't signed in yet. Open setup again to finish."
+
+            is SignUpResult.Refused -> outcomes += result.message
+        }
+        return result !is SignUpResult.Refused
+    }
+
+    private fun installApps() {
+        val results = Phone.provisioner(this).run()
+        results.forEach { outcomes += "${it.packageName}: ${it.state}" }
+        Grants.grant(this, results.map { it.packageName })
+    }
+
+    /**
+     * Signs ntfy in, then opens it once: a never-launched app ignores UnifiedPush registrations.
+     * False if ntfy isn't installed.
+     */
+    private fun setUpPush(signIn: NtfySignIn): Boolean {
+        val ntfy = packageManager.getLaunchIntentForPackage(Push.NTFY) ?: return false
+        Push.configure(this, signIn)
         Handler(Looper.getMainLooper()).post { startActivity(ntfy) }
-        outcomes += "Push: ntfy uses $serverUrl"
+        outcomes += "Push: ntfy uses ${signIn.url}"
+        return true
     }
 
     /** OpenClaw pairs only from its own UI: put the code on the clipboard, open OpenClaw, clear the code later. */
@@ -90,5 +140,11 @@ class MainActivity : ComponentActivity() {
         val main = Handler(Looper.getMainLooper())
         main.post { startActivity(openClaw) }
         main.postDelayed({ PairingHandoff.clear(applicationContext) }, PAIRING_CLIPBOARD_MS)
+    }
+
+    private companion object {
+        /** One run per process, and what it has brought so far, shown by whichever screen is open. */
+        var provisioning by mutableStateOf(false)
+        val outcomes = mutableStateListOf<String>()
     }
 }

@@ -9,8 +9,11 @@ import android.os.Binder
 import android.os.Bundle
 import android.os.Process
 
-/** The owner's server, handed over from their laptop at provisioning. pairingToken is a secret. */
-data class OwnerConfig(val domain: String, val gatewayUrl: String, val pairingToken: String) {
+/**
+ * The owner's home, found on the Wi-Fi or handed over by a laptop. enrolToken signs the phone up and is a secret; so is
+ * pairingToken, OpenClaw's setup code, which only a laptop hands over.
+ */
+data class OwnerConfig(val domain: String, val enrolToken: String, val pairingToken: String?, val signedUp: Boolean = false) {
     companion object {
         private const val PREFS = "owner"
 
@@ -18,8 +21,9 @@ data class OwnerConfig(val domain: String, val gatewayUrl: String, val pairingTo
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             return OwnerConfig(
                 prefs.getString("domain", null) ?: return null,
-                prefs.getString("gatewayUrl", null) ?: return null,
-                prefs.getString("pairingToken", null) ?: return null,
+                prefs.getString("enrolToken", null) ?: return null,
+                prefs.getString("pairingToken", null),
+                prefs.getBoolean("signedUp", false),
             )
         }
 
@@ -27,8 +31,9 @@ data class OwnerConfig(val domain: String, val gatewayUrl: String, val pairingTo
             // Reason: commit, not apply: adb may kill the app right after the call returns
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("domain", config.domain)
-                .putString("gatewayUrl", config.gatewayUrl)
+                .putString("enrolToken", config.enrolToken)
                 .putString("pairingToken", config.pairingToken)
+                .putBoolean("signedUp", config.signedUp)
                 .commit()
         }
     }
@@ -47,7 +52,7 @@ class OwnerConfigProvider : ContentProvider() {
     private fun configure(extras: Bundle?): Bundle {
         if (Binder.getCallingUid() != Process.SHELL_UID) throw SecurityException("only adb shell may configure setup")
         val args = requireNotNull(extras) { "configure needs extras" }
-        OwnerConfig.save(requireContext(), OwnerConfig(args.need("domain"), args.need("gatewayUrl"), args.need("pairingToken")))
+        OwnerConfig.save(requireContext(), OwnerConfig(args.need("domain"), args.need("enrolToken"), args.getString("pairingToken")))
         return Bundle.EMPTY
     }
 
