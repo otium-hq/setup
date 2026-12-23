@@ -22,8 +22,6 @@ product:
     - me.hackerchick.catima
     - org.schabi.newpipe
     - de.wger.flutter
-    - org.grakovne.lissen
-    - org.jellyfin.mobile
     - de.astubenbord.paperless_mobile
     - com.fsck.k9
     - org.fossify.contacts
@@ -32,6 +30,5 @@ product:
     - org.fossify.phone
     - io.element.android.x
     - app.comaps.fdroid
-    - com.eddyizm.degoogled.tempus
     - at.bitfire.davdroid
     - su.mya.sms_matrix
