@@ -11,8 +11,8 @@ data class Invite(val code: String, val domain: String, val signsOutPhone: Boole
 
 /** Looks for the home on the Wi-Fi. `get` reads its code page and throws IOException when nobody answers. Blocking. */
 class HomeFinder(private val get: () -> HttpReply, private val wait: (Long) -> Unit) {
-    /** The home's invite, or null once `keepLooking` says no. */
-    fun find(keepLooking: () -> Boolean): Invite? {
+    /** Gives `show` the home's invite, or null while there is none, over and over until `keepLooking` says no. */
+    fun watch(keepLooking: () -> Boolean, show: (Invite?) -> Unit) {
         while (keepLooking()) {
             val reply = try {
                 get()
@@ -20,10 +20,11 @@ class HomeFinder(private val get: () -> HttpReply, private val wait: (Long) -> U
                 // Reason: the page is up for only 10 minutes after a press, so silence is normal
                 null
             }
-            if (reply?.status == HttpURLConnection.HTTP_OK) return invite(JSONObject(reply.body))
+            val invite = reply?.takeIf { it.status == HttpURLConnection.HTTP_OK }?.let { invite(JSONObject(it.body)) }
+            if (!keepLooking()) return
+            show(invite)
             wait(LOOK_AGAIN_MS)
         }
-        return null
     }
 
     private fun invite(body: JSONObject) = Invite(body.getString("code"), body.getString("domain"), body.getBoolean("signs_out_phone"))

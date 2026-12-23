@@ -38,7 +38,7 @@ const val ACTION_PROVISION = "run.otium.setup.PROVISION"
 class MainActivity : ComponentActivity() {
     private var domain by mutableStateOf<String?>(null)
     private var invite by mutableStateOf<Invite?>(null)
-    private var looking by mutableStateOf(false)
+    private var looker by mutableStateOf<Thread?>(null)
     private var pushAtRisk by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,8 +66,7 @@ class MainActivity : ComponentActivity() {
                 Text("OTIUM Setup")
                 domain?.let { Text("Server: $it") }
                 if (!deviceOwner) NoControl()
-                if (looking) Text("Looking for your home server. Press its power button.")
-                invite?.let { Offer(it, ::join) }
+                if (looker != null) invite?.let { Offer(it, ::join) } ?: Text("Looking for your home server. Press its power button.")
                 outcomes.forEach { Text(it) }
                 Installs(apps)
                 if (pushAtRisk) PushWarning()
@@ -87,15 +86,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun lookForHome() {
-        looking = true
-        thread(name = "look") {
-            invite = Phone.homeFinder().find { !isDestroyed }
-            looking = false
-        }
+        invite = null
+        // Reason: keeps looking while the offer shows, or a tap after 10 minutes or a second press would send an old code
+        looker = thread(start = false, name = "look") {
+            Phone.homeFinder().watch({ looker == Thread.currentThread() && !isDestroyed }) { invite = it }
+        }.apply { start() }
     }
 
     private fun join(accepted: Invite) {
-        invite = null
+        looker = null
         val owner = OwnerConfig(accepted.domain, accepted.code, pairingToken = null)
         OwnerConfig.save(this, owner)
         domain = owner.domain

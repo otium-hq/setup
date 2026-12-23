@@ -8,24 +8,29 @@ import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 class HomeFinderTest {
-    private val invite = """{"code": "c0de", "domain": "example.org", "signs_out_phone": true}"""
+    private fun reply(code: String) = HttpReply(200, """{"code": "$code", "domain": "example.org", "signs_out_phone": true}""")
+
+    private fun invite(code: String) = Invite(code, domain = "example.org", signsOutPhone = true)
 
     @Test
-    fun `keeps looking until the home shows a code`() {
+    fun `shows the home's current code, and nothing while it shows none`() {
         // arrange
-        val answers = mutableListOf({ throw IOException("nobody at otium.local") }, { HttpReply(403, "") }, { HttpReply(200, invite) })
+        val answers = mutableListOf({ throw IOException("nobody at otium.local") }, { HttpReply(403, "") }, { reply("old") }, { reply("new") }, { throw IOException("the page closed") })
+        val shown = mutableListOf<Invite?>()
         // act
-        val found = HomeFinder(get = { answers.removeAt(0)() }, wait = {}).find { true }
+        HomeFinder(get = { answers.removeAt(0)() }, wait = {}).watch({ shown.size < 5 }) { shown += it }
         // assert
-        assertThat(found).isEqualTo(Invite(code = "c0de", domain = "example.org", signsOutPhone = true))
-        assertThat(answers).isEmpty()
+        assertThat(shown).containsExactly(null, null, invite("old"), invite("new"), null)
     }
 
     @Test
-    fun `stops looking when nobody waits for the answer`() {
+    fun `an answer that comes after the owner said yes is dropped`() {
+        // arrange
+        var watching = true
+        val shown = mutableListOf<Invite?>()
         // act
-        val found = HomeFinder(get = { HttpReply(200, invite) }, wait = {}).find { false }
+        HomeFinder(get = { reply("late").also { watching = false } }, wait = {}).watch({ watching }) { shown += it }
         // assert
-        assertThat(found).isNull()
+        assertThat(shown).isEmpty()
     }
 }
