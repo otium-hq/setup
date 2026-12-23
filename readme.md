@@ -19,7 +19,7 @@ participant kernelsu
 
 rom -> setup: first boot (privileged system app, device owner)
 setup -> setup: read the pairing flashed at order (domain, one-time token)
-setup -> home_server: enrol over the home network (token)
+setup -> home_server: enrol (token)
 home_server --> setup: each app's sign-in, OpenClaw's gateway setup code, ntfy URL
 setup -> repos: signed indexes (pinned fingerprints)
 repos --> setup: each listed APK, sha256 checked, installed with no prompt
@@ -36,7 +36,7 @@ setup -> home_server: done
 ## Trust
 
 - Installs only what a repo's signed index lists: `entry.jar` signed by the pinned fingerprint, `index-v2.json` matching `entry.json`'s hash, each APK matching its hash in the index.
-- The enrol token works once, and only from the home network, so a phone lost in shipping can't join anyone's home.
+- The enrol token is the only thing that lets a phone sign up. It works for one phone, from any network, so until it's used, whoever holds it can sign up.
 - When the owner picks another assistant, setup moves the root grant to it.
 - Repo URLs, fingerprints and app lists are product constants in `cfg.yml`.
 
