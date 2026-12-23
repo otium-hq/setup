@@ -19,11 +19,12 @@ class FdroidRepo(
     private val url: String,
     private val fingerprint: String,
     private val dir: File,
+    private val abis: List<String>,
     private val download: (String, File) -> Unit,
 ) {
     private val newest: Map<String, Release> by lazy { verifiedIndex() }
 
-    /** Highest versionCode of the package, or null if the repo doesn't carry it. */
+    /** Highest versionCode of the package that runs on this phone's processor (`abis`), or null if the repo has none. */
     fun latest(packageName: String): Release? = newest[packageName]
 
     private fun verifiedIndex(): Map<String, Release> {
@@ -46,7 +47,7 @@ class FdroidRepo(
                 json.obj { field ->
                     if (field != "versions") return@obj json.skipValue()
                     json.obj { _ ->
-                        val release = version(json, packageName)
+                        val release = version(json, packageName) ?: return@obj
                         if (release.versionCode > (newest[packageName]?.versionCode ?: -1)) newest[packageName] = release
                     }
                 }
@@ -55,10 +56,12 @@ class FdroidRepo(
         return newest
     }
 
-    private fun version(json: JsonReader, packageName: String): Release {
+    /** Null if it's built only for other processors: some apps ship one APK for each, under one name. */
+    private fun version(json: JsonReader, packageName: String): Release? {
         var file = ""
         var sha256 = ""
         var versionCode = -1L
+        val nativeCode = mutableListOf<String>()
         json.obj { field ->
             when (field) {
                 "file" -> json.obj {
@@ -71,11 +74,24 @@ class FdroidRepo(
                     }
                 }
 
-                "manifest" -> json.obj { if (it == "versionCode") versionCode = json.nextLong() else json.skipValue() }
+                "manifest" -> json.obj {
+                    when (it) {
+                        "versionCode" -> versionCode = json.nextLong()
+
+                        "nativecode" -> {
+                            json.beginArray()
+                            while (json.hasNext()) nativeCode += json.nextString()
+                            json.endArray()
+                        }
+
+                        else -> json.skipValue()
+                    }
+                }
 
                 else -> json.skipValue()
             }
         }
+        if (nativeCode.isNotEmpty() && nativeCode.none(abis::contains)) return null
         return Release(packageName, versionCode, url.trimEnd('/') + file, sha256)
     }
 

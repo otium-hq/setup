@@ -2,6 +2,7 @@ package run.otium.setup
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -27,7 +28,7 @@ object Phone {
 
     fun source(context: Context, name: String, url: String, fingerprint: String, apps: List<String>): Source {
         val dir = File(context.cacheDir, "repo-$name").apply { mkdirs() }
-        return Source(FdroidRepo(url, fingerprint, dir, ::download)::latest, apps)
+        return Source(FdroidRepo(url, fingerprint, dir, Build.SUPPORTED_ABIS.toList(), ::download)::latest, apps)
     }
 
     private fun installedVersion(context: Context, packageName: String): Long? = try {

@@ -21,7 +21,9 @@ class FdroidRepoTest {
     private fun repo(
         entry: String = "entry.jar",
         index: ByteArray = fixture("index-v2.json"),
-    ) = FdroidRepo("https://repo.example.org/repo", fingerprint, dir.root) { url, file ->
+        signer: String = fingerprint,
+        abis: List<String> = listOf("arm64-v8a"),
+    ) = FdroidRepo("https://repo.example.org/repo", signer, dir.root, abis) { url, file ->
         file.writeBytes(
             when (url) {
                 "https://repo.example.org/repo/entry.jar" -> fixture(entry)
@@ -52,6 +54,18 @@ class FdroidRepoTest {
         val release = repo(entry = "entry-fdroidserver-order.jar").latest("ai.openclaw.app")
         // assert
         assertThat(release?.versionCode).isEqualTo(2026120601)
+    }
+
+    @Test
+    fun `an app with one APK per processor gives each phone its own`() {
+        // arrange
+        val signer = "D00D82FFD6B7BA7024BCF8EE47D64ABE7647956E587F36CECA235950525BD376"
+        // act
+        val releases = listOf("arm64-v8a", "x86_64", "riscv64").map { abi ->
+            repo("entry-abis.jar", fixture("index-abis.json"), signer, listOf(abi)).latest("org.example.chat")
+        }
+        // assert
+        assertThat(releases.map { it?.versionCode }).containsExactly(12L, 14L, null)
     }
 
     @Test
