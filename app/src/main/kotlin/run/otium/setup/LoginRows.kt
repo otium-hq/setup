@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -12,17 +13,34 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 private const val HIDDEN = "••••••••"
 
-/** Each login with a copy button per field and one that opens the app. `copy` gets a label and the text; `canOpen` is false if it isn't installed. */
+/** The button that has setup sign the owner in, and how it went. */
 @Composable
-fun LoginRows(logins: List<Login>, copy: (String, String) -> Unit, canOpen: (LoginApp) -> Boolean, open: (LoginApp) -> Unit) {
+fun SignMeIn(logins: List<Login>, ready: Boolean) {
+    val context = LocalContext.current
+    val possible = SignIn.possible(context, logins)
+    if (possible.isNotEmpty()) {
+        Text("Setup can sign you in to ${possible.keys.joinToString(" and ") { it.label }}. Each app opens by itself; don't touch the screen until setup is back.")
+        Button(onClick = { SignIn.start(context.applicationContext, possible) }, enabled = ready && !SignIn.running) { Text("Sign me in") }
+    }
+    SignIn.results.forEach { (app, signedIn) ->
+        Text(if (signedIn) "${app.label}: signed in" else "${app.label}: setup couldn't sign you in. Open it: if it asks you to sign in, copy the lines below.")
+    }
+}
+
+/** Each login with a copy button per field and one that opens the app. `copy` gets a label and the text; `canOpen` is false if it isn't installed;
+ * `ready` is false while the installs still bring other apps to the front. */
+@Composable
+fun LoginRows(logins: List<Login>, ready: Boolean, copy: (String, String) -> Unit, canOpen: (LoginApp) -> Boolean, open: (LoginApp) -> Unit) {
     Text("Sign in to your apps", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
-    Text("Copy each line, then paste it into the app. The clipboard is cleared after about 3 minutes.")
+    SignMeIn(logins, ready)
+    Text("To sign in by hand, copy each line, then paste it into the app. The clipboard is cleared after about 3 minutes.")
     logins.forEach { login ->
         Column(Modifier.padding(top = 16.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {

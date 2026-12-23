@@ -20,18 +20,21 @@ sealed interface Step {
 data class SignInScript(val packageName: String, val open: Intent, val steps: List<Step>)
 
 /** Null for an app setup can't sign in, or one that isn't installed. */
-fun signInScript(context: Context, login: Login): SignInScript? = when (login.app) {
-    // Reason: the link fills in the server; Element X ignores a user name in it
-    LoginApp.ELEMENT -> SignInScript(
-        login.app.packageName,
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://mobile.element.io/element/?account_provider=${Uri.encode(login.url)}")).setPackage(login.app.packageName),
-        listOf(Step.Tap("Sign in to"), Step.Type(0, 2, login.user.orEmpty()), Step.Type(1, 2, login.secret), Step.Tap("Continue"), Step.See("Help improve Element X")),
-    )
+fun signInScript(context: Context, login: Login): SignInScript? {
+    val app = login.app.packageName
+    val open = context.packageManager.getLaunchIntentForPackage(app) ?: return null
+    return when (login.app) {
+        // Reason: the link fills in the server; Element X ignores a user name in it
+        LoginApp.ELEMENT -> SignInScript(
+            app,
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://mobile.element.io/element/?account_provider=${Uri.encode(login.url)}")).setPackage(app),
+            listOf(Step.Tap("Sign in to"), Step.Type(0, 2, login.user.orEmpty()), Step.Type(1, 2, login.secret), Step.Tap("Continue"), Step.See("Help improve Element X")),
+        )
 
-    // Reason: user name, password, API key; the key alone is enough
-    LoginApp.PAPERLESS -> context.packageManager.getLaunchIntentForPackage(login.app.packageName)?.let { open ->
-        SignInScript(login.app.packageName, open, listOf(Step.Type(0, 1, login.url), Step.Tap("Continue"), Step.Type(2, 3, login.secret), Step.Tap("Sign In"), Step.See("Changelog")))
+        // Reason: user name, password, API key; the key alone is enough
+        LoginApp.PAPERLESS ->
+            SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap("Continue"), Step.Type(2, 3, login.secret), Step.Tap("Sign In"), Step.See("Changelog")))
+
+        LoginApp.DAVX5 -> null
     }
-
-    LoginApp.DAVX5 -> null
 }

@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                 Installs(apps)
                 if (pushAtRisk) PushWarning()
                 if (logins.isNotEmpty()) {
-                    LoginRows(logins, { label, text -> SecretClipboard.copy(this@MainActivity, label, text) }, { launcher(it) != null }, { startActivity(launcher(it)) })
+                    LoginRows(logins, !provisioning, { label, text -> SecretClipboard.copy(this@MainActivity, label, text) }, { launcher(it) != null }, { startActivity(launcher(it)) })
                 }
                 About()
             }

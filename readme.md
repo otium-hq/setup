@@ -34,8 +34,11 @@ setup -> apps: notifications on; ntfy's default_base_url = https://ntfy.<domain>
 setup -> apps: OpenClaw: accessibility on, joins the gateway
 setup -> kernelsu: App Profile: root for the chosen agent (OpenClaw by default)
 setup -> setup: hand the owner the KernelSU manager for their own root
-setup -> setup: list the logins the owner enters by hand (Element X, DAVx5, Paperless), each with a copy button
+setup -> setup: list the logins (Element X, DAVx5, Paperless), each with a copy button
 setup -> home_server: done
+opt the owner taps "Sign me in"
+    setup -> setup: fill in the login screens of Element X and Paperless
+end
 ```
 
 > repos: OTIUM's F-Droid repo and f-droid.org · apps: everything in `cfg.yml`'s app lists
