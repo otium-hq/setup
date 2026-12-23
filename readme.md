@@ -78,3 +78,11 @@ adb install io.heckel.ntfy.apk   # from ../ntfy-android/build/out
 ./test-home.sh &                 # a sign-up service and ntfy on this laptop, fresh each time
 ./gradlew connectedLocalDebugAndroidTest
 ```
+
+`SignInTest` signs the real apps in through their own login screens. It also needs, on the emulator, Element X and Paperless from f-droid.org and platform's test plug-in, and on the laptop:
+
+```sh
+./test-apps.sh &                                              # Matrix and Paperless at a real home's versions; wait for "ready"
+../platform/e2e/plugin/app/build.sh plugin.apk && adb install plugin.apk
+python3 ../platform/e2e/plugin/web.py 8020 ada web-pass &
+```

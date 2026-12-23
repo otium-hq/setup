@@ -146,6 +146,11 @@ kover {
                     "*.AdminReceiver",
                     "*.OwnerConfig*",
                     "*.Accessibility",
+                    "*.SignIn",
+                    "*.SignInService*",
+                    "*.SignInScript",
+                    "*.SignInStepsKt",
+                    "*.Step*",
                 )
             }
         }

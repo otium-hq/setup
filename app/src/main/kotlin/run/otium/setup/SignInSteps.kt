@@ -1,0 +1,37 @@
+package run.otium.setup
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+
+/** One move on an app's login screen, tried until it works or time runs out. */
+sealed interface Step {
+    /** Fills text field number `field`, on the screen that has `of` of them: that tells one login page from the next. */
+    data class Type(val field: Int, val of: Int, val text: String) : Step
+
+    /** Presses the button whose label starts with `label`. */
+    data class Tap(val label: String) : Step
+
+    /** Waits for `label`, which the app shows only once the login went through. */
+    data class See(val label: String) : Step
+}
+
+/** How setup signs an app in: the screen to open, then the steps. */
+data class SignInScript(val packageName: String, val open: Intent, val steps: List<Step>)
+
+/** Null for an app setup can't sign in, or one that isn't installed. */
+fun signInScript(context: Context, login: Login): SignInScript? = when (login.app) {
+    // Reason: the link fills in the server; Element X ignores a user name in it
+    LoginApp.ELEMENT -> SignInScript(
+        login.app.packageName,
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://mobile.element.io/element/?account_provider=${Uri.encode(login.url)}")).setPackage(login.app.packageName),
+        listOf(Step.Tap("Sign in to"), Step.Type(0, 2, login.user.orEmpty()), Step.Type(1, 2, login.secret), Step.Tap("Continue"), Step.See("Help improve Element X")),
+    )
+
+    // Reason: user name, password, API key; the key alone is enough
+    LoginApp.PAPERLESS -> context.packageManager.getLaunchIntentForPackage(login.app.packageName)?.let { open ->
+        SignInScript(login.app.packageName, open, listOf(Step.Type(0, 1, login.url), Step.Tap("Continue"), Step.Type(2, 3, login.secret), Step.Tap("Sign In"), Step.See("Changelog")))
+    }
+
+    LoginApp.DAVX5 -> null
+}

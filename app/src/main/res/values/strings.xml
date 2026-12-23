@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_in_service">Signs you in to your apps while setup runs. Off the rest of the time.</string>
+</resources>
