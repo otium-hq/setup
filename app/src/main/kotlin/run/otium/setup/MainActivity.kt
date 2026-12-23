@@ -33,12 +33,14 @@ private const val PAIRING_CLIPBOARD_MS = 2 * 60 * 1000L
 const val ACTION_PROVISION = "run.otium.setup.PROVISION"
 
 /**
- * Provisioning status. As device owner, installs and signs up on
- * `adb shell am start -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity`.
+ * First boot and provisioning status. As device owner, a new phone looks for its home on the Wi-Fi and joins after a yes;
+ * a laptop can start it instead with `adb shell am start -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity`.
  * Opening it again finishes a sign-up that was cut short, and otherwise only shows status.
  */
 class MainActivity : ComponentActivity() {
     private var domain by mutableStateOf<String?>(null)
+    private var invite by mutableStateOf<Invite?>(null)
+    private var looking by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,19 +49,40 @@ class MainActivity : ComponentActivity() {
         domain = owner?.domain
         val deviceOwner = getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(packageName)
         Log.i(TAG, "started, deviceOwner=$deviceOwner, configured=${owner != null}")
+        // Reason: Android 17 drops connections to the home's own network without it
+        if (deviceOwner) Grants.grant(this, listOf(packageName))
         val asked = intent.action == ACTION_PROVISION
         when {
             !deviceOwner -> outcomes += "Not device owner."
             asked || owner?.signedUp == false -> if (savedInstanceState == null) startProvision(owner)
+            owner == null -> lookForHome()
         }
         setContent {
             Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Text("OTIUM Setup")
                 domain?.let { Text("Server: $it") }
+                if (looking) Text("Looking for your home server. Press its power button.")
+                invite?.let { Offer(it, ::join) }
                 outcomes.forEach { Text(it) }
                 About()
             }
         }
+    }
+
+    private fun lookForHome() {
+        looking = true
+        thread(name = "look") {
+            invite = Phone.homeFinder().find { !isDestroyed }
+            looking = false
+        }
+    }
+
+    private fun join(accepted: Invite) {
+        invite = null
+        val owner = OwnerConfig(accepted.domain, accepted.code, pairingToken = null)
+        OwnerConfig.save(this, owner)
+        domain = owner.domain
+        startProvision(owner)
     }
 
     private fun startProvision(owner: OwnerConfig?) {
@@ -80,6 +103,9 @@ class MainActivity : ComponentActivity() {
         if (owner == null) {
             installApps()
         } else if (!joinHome(owner)) {
+            OwnerConfig.clear(this)
+            domain = null
+            runOnUiThread(::lookForHome)
             return
         }
         // Reason: only after the installs; Android drops services that aren't installed from the enabled list

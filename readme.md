@@ -18,7 +18,13 @@ participant apps
 participant kernelsu
 
 rom -> setup: first boot (privileged system app, device owner)
-setup -> setup: read the pairing flashed at order (domain, one-time token)
+alt the phone shipped with the server
+    setup -> setup: read the pairing flashed at order (domain, one-time token)
+else a new phone
+    setup -> home_server: http://otium.local:8788/code, up for 10 minutes after a press of the power button
+    home_server --> setup: domain, one-time code, whether an old phone gets signed out
+    setup -> setup: the owner says yes
+end
 setup -> home_server: enrol (token)
 home_server --> setup: each app's sign-in, OpenClaw's gateway setup code, ntfy URL
 setup -> repos: signed indexes (pinned fingerprints)
@@ -37,6 +43,7 @@ setup -> home_server: done
 
 - Installs only what a repo's signed index lists: `entry.jar` signed by the pinned fingerprint, `index-v2.json` matching `entry.json`'s hash, each APK matching its hash in the index.
 - The enrol token is the only thing that lets a phone sign up. It works for one phone, from any network, so until it's used, whoever holds it can sign up.
+- A new phone finds its home over plain http on the Wi-Fi, where anything can answer to otium.local. So setup shows the home's domain and waits for a yes. Plain http works for that one name only.
 - When the owner picks another assistant, setup moves the root grant to it.
 - Repo URLs, fingerprints and app lists are product constants in `cfg.yml`.
 
@@ -55,6 +62,8 @@ adb shell cmd deviceidle whitelist +io.heckel.ntfy   # once ntfy is installed; O
 ```
 
 Without that last line, Android can stop ntfy from starting in the background, and pushes don't arrive.
+
+On the tower there's no power button to press. Over SSH, `sudo otium-phone new-code` makes a code, valid for 10 minutes, and prints the `content call` line with the domain and code filled in. Run that and the `PROVISION` line.
 
 ## Device tests
 

@@ -11,6 +11,7 @@ import java.net.URL
 /** Real-world wiring for the provisioner: the HTTP, PackageManager and PackageInstaller behind its functions. */
 object Phone {
     private const val TIMEOUT_MS = 15_000
+    private const val CODE_PAGE = "http://otium.local:8788/code"
 
     /** The OTIUM repo, then f-droid.org. */
     fun provisioner(context: Context): Provisioner {
@@ -32,6 +33,9 @@ object Phone {
         val dir = File(context.cacheDir, "repo-$name").apply { mkdirs() }
         return Source(FdroidRepo(url, fingerprint, dir, Build.SUPPORTED_ABIS.toList(), ::download)::latest, apps)
     }
+
+    /** Looks for the home on the Wi-Fi, at `url`. */
+    fun homeFinder(url: String = CODE_PAGE) = HomeFinder({ ask(url) }, Thread::sleep)
 
     /** Signs this phone up at `url`, the home's sign-up service. */
     fun signUp(context: Context, url: String, token: String) = SignUp(token, PhoneKey.get(context, token), { path, json -> ask("$url/$path", json) }, Thread::sleep)

@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Reason: finds the home at otium.local; setup grants it to itself as device owner -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Reason: enables the agent's accessibility service; granted only by `adb shell pm grant` at provisioning -->
     <uses-permission
@@ -17,6 +19,7 @@
     <application
         android:allowBackup="false"
         android:label="OTIUM Setup"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"

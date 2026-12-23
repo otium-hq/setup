@@ -36,6 +36,11 @@ data class OwnerConfig(val domain: String, val enrolToken: String, val pairingTo
                 .putBoolean("signedUp", config.signedUp)
                 .commit()
         }
+
+        /** Forgets a home that said no, so the next code starts clean. */
+        fun clear(context: Context) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+        }
     }
 }
 
