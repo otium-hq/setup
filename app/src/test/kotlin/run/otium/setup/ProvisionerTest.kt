@@ -4,8 +4,12 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.IOException
 import java.security.MessageDigest
 
+@RunWith(RobolectricTestRunner::class)
 class ProvisionerTest {
     @get:Rule
     val dir = TemporaryFolder()
@@ -13,14 +17,17 @@ class ProvisionerTest {
     private val apk = "apk bytes".toByteArray()
     private val sha = MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it) }
     private val installs = mutableListOf<String>()
+    private val waits = mutableListOf<Long>()
 
     private fun provisioner(
         release: Release?,
         installed: Long? = null,
+        dropouts: Int = 0,
     ) = Provisioner(
         sources = listOf(Source({ release }, listOf("org.example.app"))),
         installedVersion = { installed },
         fetch = { url ->
+            if (waits.size < dropouts) throw IOException("Wi-Fi dropped")
             check(url == "https://repo.example.org/repo/app.apk")
             dir.newFile().apply { writeBytes(apk) }
         },
@@ -29,6 +36,7 @@ class ProvisionerTest {
             check(file.readBytes().contentEquals(apk))
             0
         },
+        wait = { waits += it },
     )
 
     private fun release(sha256: String = sha) = Release("org.example.app", 5, "https://repo.example.org/repo/app.apk", sha256)
@@ -40,6 +48,42 @@ class ProvisionerTest {
         // assert
         assertThat(outcomes).containsExactly(Outcome("org.example.app", Outcome.State.INSTALLED))
         assertThat(installs).containsExactly("org.example.app")
+    }
+
+    @Test
+    fun `a dropped connection is tried again until the app is in`() {
+        // act
+        val outcomes = provisioner(release(), dropouts = 2).run()
+        // assert
+        assertThat(outcomes).containsExactly(Outcome("org.example.app", Outcome.State.INSTALLED))
+        assertThat(waits).hasSize(2)
+    }
+
+    @Test
+    fun `a dead repo doesn't hold up the other one`() {
+        // arrange
+        var deadLookups = 0
+        val passes = mutableListOf<List<Outcome>>()
+        val dead = Source({ if (deadLookups++ == 0) throw IOException("repo down") else release() }, listOf("org.example.late", "org.example.later"))
+        val provisioner = Provisioner(
+            sources = listOf(dead, Source({ release() }, listOf("org.example.app"))),
+            installedVersion = { null },
+            fetch = { dir.newFile().apply { writeBytes(apk) } },
+            install = { pkg, _ ->
+                installs += pkg
+                0
+            },
+            wait = { waits += it },
+        )
+        // act
+        provisioner.run { passes += it }
+        // assert
+        assertThat(installs).containsExactly("org.example.app", "org.example.late", "org.example.later")
+        assertThat(passes.map { pass -> pass.map { it.state } }).containsExactly(
+            listOf(Outcome.State.WAITING, Outcome.State.WAITING, Outcome.State.INSTALLED),
+            listOf(Outcome.State.INSTALLED, Outcome.State.INSTALLED, Outcome.State.INSTALLED),
+        )
+        assertThat(waits).hasSize(1)
     }
 
     @Test

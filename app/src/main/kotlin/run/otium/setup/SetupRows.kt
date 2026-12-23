@@ -15,6 +15,14 @@ fun Offer(invite: Invite, join: (Invite) -> Unit) {
     Button(onClick = { join(invite) }) { Text("Set up this phone") }
 }
 
+/** What happened to each app, and which ones are still missing. */
+@Composable
+fun Installs(apps: List<Outcome>) {
+    val (missing, settled) = apps.partition { it.state == Outcome.State.WAITING }
+    settled.forEach { Text("${it.name}: ${it.state}") }
+    if (missing.isNotEmpty()) Text("Couldn't download yet: ${missing.joinToString { it.name }}. Keep setup open; it keeps trying.")
+}
+
 @Composable
 fun About() {
     Text("About & licenses", Modifier.padding(top = 16.dp))

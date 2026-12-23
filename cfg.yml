@@ -14,7 +14,6 @@ product:
     # OTIUM's ntfy build (managed default server), the only UnifiedPush distributor
     - io.heckel.ntfy
     - ai.openclaw.app
-    - run.otium.launcher
   # The owner's list: launcher grid, dock, then installed but off the launcher.
   # Lineage Messaging ships in the ROM, not from a repo.
   fdroidOrgApps:

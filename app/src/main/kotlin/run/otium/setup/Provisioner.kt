@@ -1,32 +1,62 @@
 package run.otium.setup
 
+import android.util.Log
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
+
+private const val TAG = "Provisioner"
+private const val RETRY_MS = 10_000L
 
 /** A repo (its latest-release lookup) and the apps setup takes from it. */
 class Source(val latest: (String) -> Release?, val apps: List<String>)
 
-data class Outcome(val packageName: String, val state: State) {
-    enum class State { INSTALLED, CURRENT, NOT_IN_REPO, BAD_HASH, FAILED }
+/** What happened to an app. `name` is its package name while its repo can't be reached. */
+data class Outcome(val packageName: String, val state: State, val name: String = packageName) {
+    enum class State { INSTALLED, CURRENT, NOT_IN_REPO, BAD_HASH, FAILED, WAITING }
 }
 
-/** Brings every listed app to its repo's latest version. Blocking. */
+/** Brings every listed app to its repo's latest version. Blocking, and waits as long as the downloads need. */
 class Provisioner(
     private val sources: List<Source>,
     private val installedVersion: (String) -> Long?,
     private val fetch: (String) -> File,
     private val install: (String, File) -> Int,
+    private val wait: (Long) -> Unit,
 ) {
-    fun run(): List<Outcome> = sources.flatMap { source -> source.apps.map { provision(source, it) } }
+    /** Goes over the apps until each is settled. `afterPass` gets every outcome so far; WAITING ones are tried again. */
+    fun run(afterPass: (List<Outcome>) -> Unit = {}): List<Outcome> {
+        val outcomes = sources.flatMap { it.apps }.associateWithTo(linkedMapOf()) { Outcome(it, Outcome.State.WAITING) }
+        while (true) {
+            sources.forEach { source -> provision(source, source.apps.filter { outcomes[it]?.state == Outcome.State.WAITING }).associateByTo(outcomes) { it.packageName } }
+            val soFar = outcomes.values.toList()
+            afterPass(soFar)
+            if (soFar.none { it.state == Outcome.State.WAITING }) return soFar
+            wait(RETRY_MS)
+        }
+    }
 
-    private fun provision(source: Source, packageName: String): Outcome {
-        val release = source.latest(packageName) ?: return Outcome(packageName, Outcome.State.NOT_IN_REPO)
-        if ((installedVersion(packageName) ?: -1) >= release.versionCode) return Outcome(packageName, Outcome.State.CURRENT)
-        val apk = fetch(release.apkUrl)
+    private fun provision(source: Source, apps: List<String>): List<Outcome> {
+        // Reason: looked up before any download, so a dead repo costs one timeout a pass, not one per app
+        val releases = online { apps.associateWith { source.latest(it) } } ?: return apps.map { Outcome(it, Outcome.State.WAITING) }
+        return apps.map { Outcome(it, provision(it, releases[it]), releases[it]?.name ?: it) }
+    }
+
+    private fun provision(packageName: String, release: Release?): Outcome.State {
+        if (release == null) return Outcome.State.NOT_IN_REPO
+        if ((installedVersion(packageName) ?: -1) >= release.versionCode) return Outcome.State.CURRENT
+        val apk = online { fetch(release.apkUrl) } ?: return Outcome.State.WAITING
         // Reason: the signed index vouches for this hash; installing anything else would trust the network
-        if (sha256(apk) != release.sha256.lowercase()) return Outcome(packageName, Outcome.State.BAD_HASH)
-        val status = install(packageName, apk)
-        return Outcome(packageName, if (status == 0) Outcome.State.INSTALLED else Outcome.State.FAILED)
+        if (sha256(apk) != release.sha256.lowercase()) return Outcome.State.BAD_HASH
+        return if (install(packageName, apk) == 0) Outcome.State.INSTALLED else Outcome.State.FAILED
+    }
+
+    /** Null if the connection failed. */
+    private fun <T> online(download: () -> T): T? = try {
+        download()
+    } catch (dropped: IOException) {
+        Log.i(TAG, "download failed, trying again later: ${dropped.message}")
+        null
     }
 
     private fun sha256(file: File): String {

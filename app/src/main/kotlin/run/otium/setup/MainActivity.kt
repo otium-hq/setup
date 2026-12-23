@@ -22,12 +22,14 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.thread
 
 private const val TAG = "MainActivity"
 
 private const val OPENCLAW_PACKAGE = "ai.openclaw.app"
+private const val NTFY_OPEN_MS = 3_000L
 
 /** Intent action that starts the installs; the laptop sends it after `configure`. */
 const val ACTION_PROVISION = "run.otium.setup.PROVISION"
@@ -59,12 +61,15 @@ class MainActivity : ComponentActivity() {
             owner == null -> lookForHome()
         }
         setContent {
-            Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            // Reason: a phone that dozes stops downloading
+            val awake = if (provisioning) Modifier.keepScreenOn() else Modifier
+            Column(awake.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Text("OTIUM Setup")
                 domain?.let { Text("Server: $it") }
                 if (looking) Text("Looking for your home server. Press its power button.")
                 invite?.let { Offer(it, ::join) }
                 outcomes.forEach { Text(it) }
+                Installs(apps)
                 if (logins.isNotEmpty()) {
                     LoginRows(logins, { label, text -> SecretClipboard.copy(this@MainActivity, label, text) }, { launcher(it) != null }, { startActivity(launcher(it)) })
                 }
@@ -96,6 +101,7 @@ class MainActivity : ComponentActivity() {
         if (provisioning) return
         provisioning = true
         outcomes.clear()
+        apps = emptyList()
         thread(name = "provision") {
             try {
                 provision(owner)
@@ -131,9 +137,12 @@ class MainActivity : ComponentActivity() {
         val result = Phone.signUp(this, "https://signup.${owner.domain}", owner.enrolToken).run { signIns ->
             outcomes += "Your home let this phone in."
             Logins.save(this, owner.enrolToken, signIns.logins)
-            installApps()
-            logins = Logins.load(this)
-            signIns.ntfy?.let(::setUpPush) ?: true
+            var pushReady = signIns.ntfy == null
+            installApps {
+                if (!pushReady) pushReady = signIns.ntfy?.let(::setUpPush) ?: true
+                logins = Logins.load(this).filter { launcher(it.app) != null }
+            }
+            pushReady
         }
         when (result) {
             SignUpResult.SignedUp -> {
@@ -148,20 +157,26 @@ class MainActivity : ComponentActivity() {
         return result !is SignUpResult.Refused
     }
 
-    private fun installApps() {
-        val results = Phone.provisioner(this).run()
-        results.forEach { outcomes += "${it.packageName}: ${it.state}" }
-        Grants.grant(this, results.map { it.packageName })
+    /** Installs every app. `afterPass` runs each time some are in, even while others can't be downloaded. */
+    private fun installApps(afterPass: () -> Unit = {}) {
+        outcomes += "Installing your apps. Stay on the Wi-Fi; this can take a while."
+        Phone.provisioner(this).run { soFar ->
+            Grants.grant(this, soFar.map { it.packageName })
+            apps = soFar
+            afterPass()
+        }
     }
 
     /**
-     * Signs ntfy in, then opens it once: a never-launched app ignores UnifiedPush registrations.
+     * Signs ntfy in, then opens it for a moment: a never-launched app ignores UnifiedPush registrations.
      * False if ntfy isn't installed.
      */
     private fun setUpPush(signIn: NtfySignIn): Boolean {
         val ntfy = packageManager.getLaunchIntentForPackage(Push.NTFY) ?: return false
         Push.configure(this, signIn)
-        Handler(Looper.getMainLooper()).post { startActivity(ntfy) }
+        val main = Handler(Looper.getMainLooper())
+        main.post { startActivity(ntfy) }
+        main.postDelayed({ startActivity(packageManager.getLaunchIntentForPackage(packageName)) }, NTFY_OPEN_MS)
         outcomes += "Push: ntfy uses ${signIn.url}"
         return true
     }
@@ -171,13 +186,15 @@ class MainActivity : ComponentActivity() {
         val openClaw = packageManager.getLaunchIntentForPackage(OPENCLAW_PACKAGE) ?: return
         SecretClipboard.copy(this, "OpenClaw setup code", setupCode)
         outcomes += "OpenClaw: tap Enter setup code and paste. The code leaves the clipboard after a few minutes."
-        Handler(Looper.getMainLooper()).post { startActivity(openClaw) }
+        // Reason: after setup comes back from ntfy, or it would cover OpenClaw
+        Handler(Looper.getMainLooper()).postDelayed({ startActivity(openClaw) }, NTFY_OPEN_MS)
     }
 
     private companion object {
         /** One run per process, and what it has brought so far, shown by whichever screen is open. */
         var provisioning by mutableStateOf(false)
         val outcomes = mutableStateListOf<String>()
+        var apps by mutableStateOf(emptyList<Outcome>())
         var logins by mutableStateOf(emptyList<Login>())
     }
 }

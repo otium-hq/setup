@@ -37,6 +37,6 @@ class ProvisionFromFdroidTest {
         // act
         val outcomes = Phone.provisioner(context, listOf(source)).run()
         // assert
-        assertThat(outcomes).containsExactly(Outcome("me.hackerchick.catima", Outcome.State.INSTALLED))
+        assertThat(outcomes.map { it.packageName to it.state }).containsExactly("me.hackerchick.catima" to Outcome.State.INSTALLED)
     }
 }

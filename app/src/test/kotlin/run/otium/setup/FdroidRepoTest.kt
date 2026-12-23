@@ -66,6 +66,7 @@ class FdroidRepoTest {
         }
         // assert
         assertThat(releases.map { it?.versionCode }).containsExactly(12L, 14L, null)
+        assertThat(releases.first()?.name).isEqualTo("Example Chat")
     }
 
     @Test

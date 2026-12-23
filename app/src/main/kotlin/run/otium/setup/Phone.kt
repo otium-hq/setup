@@ -27,6 +27,7 @@ object Phone {
         installedVersion = { installedVersion(context, it) },
         fetch = { url -> File(context.cacheDir, "download.apk").also { download(url, it) } },
         install = Installer(context)::install,
+        wait = Thread::sleep,
     )
 
     fun source(context: Context, name: String, url: String, fingerprint: String, apps: List<String>): Source {
@@ -69,6 +70,8 @@ object Phone {
     private fun download(url: String, file: File) {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
             if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("GET $url: HTTP ${connection.responseCode}")
             connection.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
         } finally {
