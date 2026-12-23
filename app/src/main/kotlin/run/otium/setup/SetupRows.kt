@@ -32,8 +32,9 @@ fun NoControl() {
 }
 
 @Composable
-fun PushWarning() {
-    Text("Notifications can stop arriving: battery saving is on for ntfy. Open ntfy and tap Fix now.")
+fun PushWarning(allow: () -> Unit) {
+    Text("Messages won't reach this phone yet: Android has to let ntfy run in the background.")
+    Button(onClick = allow) { Text("Let messages through") }
 }
 
 @Composable

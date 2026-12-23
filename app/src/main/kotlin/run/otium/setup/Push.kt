@@ -1,10 +1,19 @@
 package run.otium.setup
 
+import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import android.provider.Settings
+
+/** How long ntfy stays on screen before setup comes back. */
+const val NTFY_OPEN_MS = 3_000L
 
 /** Push: ntfy is the phone's only UnifiedPush distributor, pointed at the home's ntfy server. Device owner only. */
 object Push {
@@ -15,9 +24,22 @@ object Push {
     private const val DEFAULT_USERNAME = "default_username"
     private const val DEFAULT_PASSWORD = "default_password"
 
-    /** Whether ntfy is installed but not exempt from battery saving, which can stop pushes. OTIUM's ROM exempts it. */
+    /** Whether ntfy is installed but not exempt from battery saving: Android then won't let it start listening. OTIUM's ROM exempts it. */
     fun atRisk(context: Context): Boolean = context.packageManager.getLaunchIntentForPackage(NTFY) != null &&
         !context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(NTFY)
+
+    /** Android's own question whether ntfy may always run. Only the owner can say yes. */
+    // Reason: lint warns for the Play Store, and setup isn't on it
+    @SuppressLint("BatteryLife")
+    fun askToRun() = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$NTFY"))
+
+    /** Opens ntfy for a moment, then setup again: ntfy starts listening, and only a launched app gets UnifiedPush registrations. */
+    fun wake(context: Context) {
+        val ntfy = context.packageManager.getLaunchIntentForPackage(NTFY) ?: return
+        val main = Handler(Looper.getMainLooper())
+        main.post { context.startActivity(ntfy) }
+        main.postDelayed({ context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)) }, NTFY_OPEN_MS)
+    }
 
     /** Presets ntfy's default server, and the login it uses there, through its managed configuration. */
     fun configure(context: Context, signIn: NtfySignIn) {

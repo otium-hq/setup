@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.concurrent.thread
 
 private const val TAG = "MainActivity"
-private const val NTFY_OPEN_MS = 3_000L
 
 /** Intent action that starts the installs; the laptop sends it after `configure`. */
 const val ACTION_PROVISION = "run.otium.setup.PROVISION"
@@ -69,7 +68,7 @@ class MainActivity : ComponentActivity() {
                 if (looker != null) invite?.let { Offer(it, ::join) } ?: Text("Looking for your home server. Press its power button.")
                 outcomes.forEach { Text(it) }
                 Installs(apps)
-                if (pushAtRisk) PushWarning()
+                if (pushAtRisk) PushWarning { startActivity(Push.askToRun()) }
                 if (logins.isNotEmpty()) {
                     LoginRows(logins, !provisioning, { label, text -> SecretClipboard.copy(this@MainActivity, label, text) }, { launcher(it) != null }, { startActivity(launcher(it)) })
                 }
@@ -82,7 +81,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        val wasAtRisk = pushAtRisk
         pushAtRisk = Push.atRisk(this)
+        // Reason: Element X may have registered already, while ntfy wasn't allowed to start
+        if (wasAtRisk && !pushAtRisk) Push.wake(this)
     }
 
     private fun lookForHome() {
@@ -167,15 +169,13 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Signs ntfy in, then opens it for a moment: a never-launched app ignores UnifiedPush registrations.
+     * Signs ntfy in, then opens it for a moment.
      * False if ntfy isn't installed.
      */
     private fun setUpPush(signIn: NtfySignIn): Boolean {
-        val ntfy = packageManager.getLaunchIntentForPackage(Push.NTFY) ?: return false
+        packageManager.getLaunchIntentForPackage(Push.NTFY) ?: return false
         Push.configure(this, signIn)
-        val main = Handler(Looper.getMainLooper())
-        main.post { startActivity(ntfy) }
-        main.postDelayed({ startActivity(packageManager.getLaunchIntentForPackage(packageName)) }, NTFY_OPEN_MS)
+        Push.wake(this)
         outcomes += "Push: ntfy uses ${signIn.url}"
         return true
     }
