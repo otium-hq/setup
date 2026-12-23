@@ -35,6 +35,19 @@ class MainActivityTest {
     }
 
     @Test
+    fun aSignUpCutShortGoesOnWhenAndroidRestoresTheScreen() {
+        // arrange
+        OwnerConfig.save(context, OwnerConfig("home.invalid", "t", pairingToken = null, signedUp = true))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            OwnerConfig.save(context, OwnerConfig("home.invalid", "t", pairingToken = null))
+            // act: like reopening setup from recents after Android killed it
+            scenario.recreate()
+            // assert
+            compose.onNodeWithText("Waiting for your home at home.invalid", substring = true).assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun aLoginCanBeCopiedAfterSignUpWithoutShowingIt() {
         // arrange
         OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))

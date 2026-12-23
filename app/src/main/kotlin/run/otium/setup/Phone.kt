@@ -24,6 +24,7 @@ object Phone {
 
     fun provisioner(context: Context, sources: List<Source>) = Provisioner(
         sources,
+        Build.VERSION.SDK_INT,
         installedVersion = { installedVersion(context, it) },
         fetch = { url -> File(context.cacheDir, "download.apk").also { download(url, it) } },
         install = Installer(context)::install,

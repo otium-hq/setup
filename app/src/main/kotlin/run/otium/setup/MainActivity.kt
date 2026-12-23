@@ -1,9 +1,7 @@
 package run.otium.setup
 
-import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -27,8 +25,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.concurrent.thread
 
 private const val TAG = "MainActivity"
-
-private const val OPENCLAW_PACKAGE = "ai.openclaw.app"
 private const val NTFY_OPEN_MS = 3_000L
 
 /** Intent action that starts the installs; the laptop sends it after `configure`. */
@@ -43,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private var domain by mutableStateOf<String?>(null)
     private var invite by mutableStateOf<Invite?>(null)
     private var looking by mutableStateOf(false)
+    private var pushAtRisk by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,24 +49,28 @@ class MainActivity : ComponentActivity() {
         if (owner?.signedUp == true) logins = Logins.load(this)
         val deviceOwner = getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(packageName)
         Log.i(TAG, "started, deviceOwner=$deviceOwner, configured=${owner != null}")
-        // Reason: Android 17 drops connections to the home's own network without it
-        if (deviceOwner) Grants.grant(this, listOf(packageName))
-        val asked = intent.action == ACTION_PROVISION
-        when {
-            !deviceOwner -> outcomes += "Not device owner."
-            asked || owner?.signedUp == false -> if (savedInstanceState == null) startProvision(owner)
-            owner == null -> lookForHome()
+        if (deviceOwner) {
+            // Reason: Android 17 drops connections to the home's own network without it
+            Grants.grant(this, listOf(packageName))
+            val asked = intent.action == ACTION_PROVISION
+            // Reason: with a saved state too: Android may have killed setup halfway, and startProvision ignores a second start
+            if (owner?.signedUp == false || (asked && savedInstanceState == null)) {
+                startProvision(owner)
+            } else if (owner == null && !asked) {
+                lookForHome()
+            }
         }
         setContent {
             // Reason: a phone that dozes stops downloading
-            val awake = if (provisioning) Modifier.keepScreenOn() else Modifier
-            Column(awake.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Column((if (provisioning) Modifier.keepScreenOn() else Modifier).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Text("OTIUM Setup")
                 domain?.let { Text("Server: $it") }
+                if (!deviceOwner) NoControl()
                 if (looking) Text("Looking for your home server. Press its power button.")
                 invite?.let { Offer(it, ::join) }
                 outcomes.forEach { Text(it) }
                 Installs(apps)
+                if (pushAtRisk) PushWarning()
                 if (logins.isNotEmpty()) {
                     LoginRows(logins, { label, text -> SecretClipboard.copy(this@MainActivity, label, text) }, { launcher(it) != null }, { startActivity(launcher(it)) })
                 }
@@ -79,6 +80,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launcher(app: LoginApp): Intent? = packageManager.getLaunchIntentForPackage(app.packageName)
+
+    override fun onResume() {
+        super.onResume()
+        pushAtRisk = Push.atRisk(this)
+    }
 
     private fun lookForHome() {
         looking = true
@@ -120,13 +126,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread(::lookForHome)
             return
         }
-        // Reason: only after the installs; Android drops services that aren't installed from the enabled list
-        if (checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
-            Accessibility.enable(this, Accessibility.OPENCLAW)
-            outcomes += "OpenClaw UI control: enabled"
-        } else {
-            outcomes += "OpenClaw UI control: WRITE_SECURE_SETTINGS not granted"
-        }
+        outcomes += Accessibility.enableOpenClaw(this)
         owner?.pairingToken?.let { handOffPairing(it) }
         outcomes += "Done"
     }
@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity() {
 
     /** OpenClaw pairs only from its own UI: put the code on the clipboard and open OpenClaw. */
     private fun handOffPairing(setupCode: String) {
-        val openClaw = packageManager.getLaunchIntentForPackage(OPENCLAW_PACKAGE) ?: return
+        val openClaw = packageManager.getLaunchIntentForPackage(Accessibility.OPENCLAW_PACKAGE) ?: return
         SecretClipboard.copy(this, "OpenClaw setup code", setupCode)
         outcomes += "OpenClaw: tap Enter setup code and paste. The code leaves the clipboard after a few minutes."
         // Reason: after setup comes back from ntfy, or it would cover OpenClaw

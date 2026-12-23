@@ -13,12 +13,13 @@ class Source(val latest: (String) -> Release?, val apps: List<String>)
 
 /** What happened to an app. `name` is its package name while its repo can't be reached. */
 data class Outcome(val packageName: String, val state: State, val name: String = packageName) {
-    enum class State { INSTALLED, CURRENT, NOT_IN_REPO, BAD_HASH, FAILED, WAITING }
+    enum class State { INSTALLED, CURRENT, NOT_IN_REPO, BAD_HASH, FAILED, NEEDS_NEWER_ANDROID, WAITING }
 }
 
 /** Brings every listed app to its repo's latest version. Blocking, and waits as long as the downloads need. */
 class Provisioner(
     private val sources: List<Source>,
+    private val sdk: Int,
     private val installedVersion: (String) -> Long?,
     private val fetch: (String) -> File,
     private val install: (String, File) -> Int,
@@ -45,6 +46,7 @@ class Provisioner(
     private fun provision(packageName: String, release: Release?): Outcome.State {
         if (release == null) return Outcome.State.NOT_IN_REPO
         if ((installedVersion(packageName) ?: -1) >= release.versionCode) return Outcome.State.CURRENT
+        if (release.minSdk > sdk) return Outcome.State.NEEDS_NEWER_ANDROID
         val apk = online { fetch(release.apkUrl) } ?: return Outcome.State.WAITING
         // Reason: the signed index vouches for this hash; installing anything else would trust the network
         if (sha256(apk) != release.sha256.lowercase()) return Outcome.State.BAD_HASH

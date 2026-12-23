@@ -1,12 +1,29 @@
 package run.otium.setup
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.provider.Settings
 
 /** Switches on an accessibility service. Needs WRITE_SECURE_SETTINGS, granted by `pm grant` at provisioning. */
 object Accessibility {
+    const val OPENCLAW_PACKAGE = "ai.openclaw.app"
+
     /** OpenClaw's UI-control service (thirdParty build): lets the owner's agent observe and act on apps. */
-    const val OPENCLAW = "ai.openclaw.app/ai.openclaw.app.accessibility.OpenClawAccessibilityService"
+    const val OPENCLAW = "$OPENCLAW_PACKAGE/ai.openclaw.app.accessibility.OpenClawAccessibilityService"
+
+    /** Lets OpenClaw control the screen, once it's installed: Android drops services that aren't. Returns what to tell the owner. */
+    fun enableOpenClaw(context: Context): String = when {
+        context.packageManager.getLaunchIntentForPackage(OPENCLAW_PACKAGE) == null -> "OpenClaw can't control the screen: it isn't installed."
+
+        context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED ->
+            "OpenClaw can't control the screen: setup needs the WRITE_SECURE_SETTINGS permission, granted from a computer."
+
+        else -> {
+            enable(context, OPENCLAW)
+            "OpenClaw can control the screen."
+        }
+    }
 
     fun enable(context: Context, service: String) {
         val resolver = context.contentResolver

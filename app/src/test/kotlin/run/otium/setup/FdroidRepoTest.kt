@@ -59,7 +59,7 @@ class FdroidRepoTest {
     @Test
     fun `an app with one APK per processor gives each phone its own`() {
         // arrange
-        val signer = "D00D82FFD6B7BA7024BCF8EE47D64ABE7647956E587F36CECA235950525BD376"
+        val signer = "259066909DF2B18ADE1BB8496BA5DEB7085725C9A79DB9F6DBB43B547911ACF2"
         // act
         val releases = listOf("arm64-v8a", "x86_64", "riscv64").map { abi ->
             repo("entry-abis.jar", fixture("index-abis.json"), signer, listOf(abi)).latest("org.example.chat")
@@ -67,6 +67,7 @@ class FdroidRepoTest {
         // assert
         assertThat(releases.map { it?.versionCode }).containsExactly(12L, 14L, null)
         assertThat(releases.first()?.name).isEqualTo("Example Chat")
+        assertThat(releases.first()?.minSdk).isEqualTo(31)
     }
 
     @Test

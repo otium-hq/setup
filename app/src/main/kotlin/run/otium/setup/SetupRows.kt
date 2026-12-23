@@ -19,8 +19,21 @@ fun Offer(invite: Invite, join: (Invite) -> Unit) {
 @Composable
 fun Installs(apps: List<Outcome>) {
     val (missing, settled) = apps.partition { it.state == Outcome.State.WAITING }
-    settled.forEach { Text("${it.name}: ${it.state}") }
+    settled.forEach { Text(if (it.state == Outcome.State.NEEDS_NEWER_ANDROID) "${it.name}: not installed, it needs a newer Android" else "${it.name}: ${it.state}") }
     if (missing.isNotEmpty()) Text("Couldn't download yet: ${missing.joinToString { it.name }}. Keep setup open; it keeps trying.")
+}
+
+@Composable
+fun NoControl() {
+    Text(
+        "Setup can't do anything yet: it doesn't control this device. Reset the device or remove every account from it, " +
+            "then make setup the device owner from a computer (see Dev phone in setup's readme).",
+    )
+}
+
+@Composable
+fun PushWarning() {
+    Text("Notifications can stop arriving: battery saving is on for ntfy. Open ntfy and tap Fix now.")
 }
 
 @Composable

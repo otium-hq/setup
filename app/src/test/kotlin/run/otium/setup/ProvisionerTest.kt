@@ -25,6 +25,7 @@ class ProvisionerTest {
         dropouts: Int = 0,
     ) = Provisioner(
         sources = listOf(Source({ release }, listOf("org.example.app"))),
+        sdk = 30,
         installedVersion = { installed },
         fetch = { url ->
             if (waits.size < dropouts) throw IOException("Wi-Fi dropped")
@@ -67,6 +68,7 @@ class ProvisionerTest {
         val dead = Source({ if (deadLookups++ == 0) throw IOException("repo down") else release() }, listOf("org.example.late", "org.example.later"))
         val provisioner = Provisioner(
             sources = listOf(dead, Source({ release() }, listOf("org.example.app"))),
+            sdk = 30,
             installedVersion = { null },
             fetch = { dir.newFile().apply { writeBytes(apk) } },
             install = { pkg, _ ->
@@ -84,6 +86,14 @@ class ProvisionerTest {
             listOf(Outcome.State.INSTALLED, Outcome.State.INSTALLED, Outcome.State.INSTALLED),
         )
         assertThat(waits).hasSize(1)
+    }
+
+    @Test
+    fun `an app that needs a newer Android says so and isn't downloaded`() {
+        // act
+        val outcomes = provisioner(release().copy(minSdk = 31, apkUrl = "https://repo.example.org/not-fetched")).run()
+        // assert
+        assertThat(outcomes).containsExactly(Outcome("org.example.app", Outcome.State.NEEDS_NEWER_ANDROID))
     }
 
     @Test

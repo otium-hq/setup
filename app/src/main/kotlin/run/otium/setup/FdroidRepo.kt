@@ -7,8 +7,9 @@ import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.jar.JarFile
 
-/** One installable APK from a repo index. `name` is what people call the app; the package name if the repo has none. */
-data class Release(val packageName: String, val versionCode: Long, val apkUrl: String, val sha256: String, val name: String = packageName)
+/** One installable APK from a repo index. `name` is what people call the app; the package name if the repo has none.
+ * `minSdk` is the oldest Android it runs on. */
+data class Release(val packageName: String, val versionCode: Long, val apkUrl: String, val sha256: String, val name: String = packageName, val minSdk: Int = 1)
 
 /**
  * An F-Droid repo (index v2), trusted only through its signing key: entry.jar must be signed by `fingerprint`
@@ -77,6 +78,7 @@ class FdroidRepo(
         var file = ""
         var sha256 = ""
         var versionCode = -1L
+        var minSdk = 1
         val nativeCode = mutableListOf<String>()
         json.obj { field ->
             when (field) {
@@ -100,6 +102,8 @@ class FdroidRepo(
                             json.endArray()
                         }
 
+                        "usesSdk" -> json.obj { sdk -> if (sdk == "minSdkVersion") minSdk = json.nextInt() else json.skipValue() }
+
                         else -> json.skipValue()
                     }
                 }
@@ -108,7 +112,7 @@ class FdroidRepo(
             }
         }
         if (nativeCode.isNotEmpty() && nativeCode.none(abis::contains)) return null
-        return Release(packageName, versionCode, url.trimEnd('/') + file, sha256)
+        return Release(packageName, versionCode, url.trimEnd('/') + file, sha256, minSdk = minSdk)
     }
 
     private inline fun JsonReader.obj(each: (String) -> Unit) {
