@@ -1,5 +1,6 @@
 package run.otium.setup
 
+import android.Manifest
 import android.content.pm.PackageInstaller
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -26,16 +27,37 @@ class InstallerTest {
     @After
     fun cleanUp() {
         shell("pm uninstall run.otium.setup.fixture")
+        shell("pm uninstall org.fdroid.fdroid")
     }
+
+    private fun fixture() = java.io.File(context.cacheDir, "fixture.apk").apply { writeBytes(instrumentation.context.assets.open("fixture.apk").readBytes()) }
 
     @Test
     fun deviceOwnerInstallsWithoutPrompt() {
         // arrange
-        val apk = java.io.File(context.cacheDir, "fixture.apk").apply { writeBytes(instrumentation.context.assets.open("fixture.apk").readBytes()) }
+        val apk = fixture()
         // act
         val status = Installer(context).install("run.otium.setup.fixture", apk)
         // assert
         assertThat(status).isEqualTo(PackageInstaller.STATUS_SUCCESS)
         assertThat(context.packageManager.getPackageInfo("run.otium.setup.fixture", 0).versionName).isEqualTo("1")
+    }
+
+    @Test
+    fun recordsFdroidAsInstallerWhereTheRomAllowsIt() {
+        // arrange
+        val apk = fixture()
+        // Reason: Android records an installer only if it's on the phone
+        Phone.provisioner(context, listOf(Phone.source(context, "fdroid", BuildConfig.FDROID_ORG_URL, BuildConfig.FDROID_ORG_FINGERPRINT, listOf(FDROID)))).run()
+        // act
+        instrumentation.uiAutomation.adoptShellPermissionIdentity(Manifest.permission.INSTALL_PACKAGES)
+        val status = try {
+            Installer(context).install("run.otium.setup.fixture", apk)
+        } finally {
+            instrumentation.uiAutomation.dropShellPermissionIdentity()
+        }
+        // assert
+        assertThat(status).isEqualTo(PackageInstaller.STATUS_SUCCESS)
+        assertThat(context.packageManager.getInstallSourceInfo("run.otium.setup.fixture").installingPackageName).isEqualTo(FDROID)
     }
 }

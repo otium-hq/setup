@@ -70,6 +70,16 @@ Without that last line, Android can stop ntfy from starting in the background, a
 
 On the tower there's no power button to press. Over SSH, `sudo otium-phone new-code` makes a code, valid for 10 minutes, and prints the `content call` line with the domain and code filled in. Run that and the `PROVISION` line.
 
+## In a ROM
+
+As a privileged system app on Android 14 or newer, setup names F-Droid as the installer of every app it installs. F-Droid then updates them in the background without asking. The ROM needs:
+
+- **setup's APK from our F-Droid repo in `priv-app`, with its own signature.** Re-signed with the platform key, it could never take an update from the repo.
+- **a privileged permission allowlist** for `run.otium.setup`: `INSTALL_PACKAGES`, and `WRITE_SECURE_SETTINGS`, which a laptop grants otherwise.
+- **F-Droid 2 on the phone before setup runs.** Android records no installer at all if the named one isn't there.
+- **F-Droid allowed to install apps**: `appops set org.fdroid.fdroid REQUEST_INSTALL_PACKAGES allow`, as root. Otherwise its background updates do nothing, and its first manual one sends the owner to Settings. Setup can't do it: a privileged app may not change app-ops.
+- **our repo in F-Droid's `additional_repos.json`**, or our own apps get no updates.
+
 ## Device tests
 
 On an emulator only, API 34 or newer. Name it, or Gradle runs the tests on every phone adb can see:
