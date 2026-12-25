@@ -12,7 +12,7 @@ product:
   fdroidOrgFingerprint: 43238D512C1E5EB2D6569F4A3AFBF5523418B82E0A3ED1552770ABB9A9C9CCAB
   otiumApps:
     # OTIUM's ntfy build (managed default server), the only UnifiedPush distributor
-    - io.heckel.ntfy
+    - run.otium.ntfy
     - ai.openclaw.app
   # The owner's list: launcher grid, dock, then installed but off the launcher.
   # Lineage Messaging ships in the ROM, not from a repo.

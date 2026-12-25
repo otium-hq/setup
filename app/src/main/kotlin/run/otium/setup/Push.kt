@@ -17,7 +17,7 @@ const val NTFY_OPEN_MS = 3_000L
 
 /** Push: ntfy is the phone's only UnifiedPush distributor, pointed at the home's ntfy server. Device owner only. */
 object Push {
-    const val NTFY = "io.heckel.ntfy"
+    const val NTFY = "run.otium.ntfy"
 
     // ntfy's managed-config keys, added by the patches in OTIUM's ntfy build
     private const val DEFAULT_BASE_URL = "default_base_url"
