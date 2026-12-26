@@ -62,11 +62,13 @@ adb shell dpm set-device-owner run.otium.setup/.AdminReceiver
 adb shell pm grant run.otium.setup android.permission.WRITE_SECURE_SETTINGS
 adb shell "content call --uri content://run.otium.setup.owner --method configure \
   --extra domain:s:example.org --extra enrolToken:s:<token> --extra pairingToken:s:<OpenClaw setup code>"
-adb shell am start -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity
+adb shell am start --activity-clear-task -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity
 adb shell cmd deviceidle whitelist +run.otium.ntfy   # once ntfy is installed; OTIUM's ROM does this itself
 ```
 
-Without that last line, Android can stop ntfy from starting in the background, and pushes don't arrive.
+`--activity-clear-task`, or a setup that's already open only comes to the front and never starts. Rooted debugging must be off: setup takes a code from adb's normal user only.
+
+Without the last line, Android can stop ntfy from starting in the background, and pushes don't arrive.
 
 On the tower there's no power button to press. Over SSH, `sudo otium-phone new-code` makes a code, valid for 10 minutes, and prints the `content call` line with the domain and code filled in. Run that and the `PROVISION` line.
 

@@ -31,7 +31,7 @@ const val ACTION_PROVISION = "run.otium.setup.PROVISION"
 
 /**
  * First boot and provisioning status. As device owner, a new phone looks for its home on the Wi-Fi and joins after a yes;
- * a laptop can start it instead with `adb shell am start -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity`.
+ * a laptop can start it instead with `adb shell am start --activity-clear-task -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity`.
  * Opening it again finishes a sign-up that was cut short, and otherwise only shows status.
  */
 class MainActivity : ComponentActivity() {
