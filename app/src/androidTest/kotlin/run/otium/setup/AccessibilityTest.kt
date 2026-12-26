@@ -1,7 +1,10 @@
 package run.otium.setup
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.UiAutomation
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.assertj.core.api.Assertions.assertThat
@@ -17,9 +20,21 @@ class AccessibilityTest {
     private val service = "run.otium.setup.test/run.otium.setup.TestAccessibilityService"
     private var before: String? = null
 
-    private fun shell(command: String) {
-        // Reason: the command runs asynchronously; reading its output to the end waits for it
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+    // Reason: a test's UiAutomation switches every accessibility service off unless it asks not to
+    private val automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+
+    // Reason: the command runs asynchronously; reading its output to the end waits for it
+    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
+
+    private fun running() = context.getSystemService(AccessibilityManager::class.java)
+        .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).any { it.id.startsWith("run.otium.setup.test/") }
+
+    private fun waitUntil(what: String, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (!condition()) {
+            check(System.currentTimeMillis() < deadline) { "never happened: $what" }
+            Thread.sleep(100)
+        }
     }
 
     @Before
@@ -41,5 +56,18 @@ class AccessibilityTest {
         val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).split(':')
         assertThat(enabled).contains(service)
         assertThat(Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED)).isEqualTo(1)
+    }
+
+    @Test
+    fun aServiceThatDiedStartsAgain() {
+        // arrange
+        Accessibility.enable(context, service)
+        waitUntil("the service runs") { running() }
+        shell("run-as run.otium.setup.test kill -9 ${shell("pidof run.otium.setup.test:accessibility").trim()}")
+        waitUntil("Android gives up on it") { "Crashed services:{{" in shell("dumpsys accessibility") }
+        // act
+        Accessibility.restart(context, service)
+        // assert
+        waitUntil("the service runs again") { running() }
     }
 }

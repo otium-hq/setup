@@ -3,9 +3,11 @@
     <!-- Reason: a real requester for the device-owner notification grant -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
-        <!-- Reason: Android scrubs uninstalled services from the enabled list, so the test needs a real one -->
+        <!-- Reason: Android scrubs uninstalled services from the enabled list, so the test needs a real one;
+             in its own process, so a test can kill it and live -->
         <service
             android:name="run.otium.setup.TestAccessibilityService"
+            android:process=":accessibility"
             android:exported="false"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

@@ -41,7 +41,7 @@ object SignIn {
     fun run(context: Context, scripts: List<SignInScript>): List<String> {
         running = true
         try {
-            Accessibility.enable(context, "${context.packageName}/${SignInService::class.java.name}")
+            Accessibility.restart(context, "${context.packageName}/${SignInService::class.java.name}")
             val service = connect() ?: return emptyList()
             return scripts.filter(service::signIn).map { it.packageName }
         } finally {

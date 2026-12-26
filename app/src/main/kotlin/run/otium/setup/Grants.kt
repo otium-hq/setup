@@ -28,6 +28,8 @@ object Grants {
         val admin = ComponentName(context, AdminReceiver::class.java)
         packages.forEach { pkg ->
             forApp(Build.VERSION.SDK_INT, requested(context, pkg)).forEach {
+                // Reason: Android skips a grant it has already made, even if the app was removed and installed again since
+                dpm.setPermissionGrantState(admin, pkg, it, DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT)
                 // Reason: returns false (no throw) for apps that don't request it; those just stay as they are
                 dpm.setPermissionGrantState(admin, pkg, it, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
             }
