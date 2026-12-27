@@ -38,6 +38,7 @@ setup -> setup: list the logins (Element X, DAVx5, Paperless), each with a copy 
 setup -> home_server: done
 opt the owner taps "Sign me in"
     setup -> setup: fill in the login screens of Element X and Paperless
+    setup -> home_server: sign Mercury in to chat, once Element X is; hand Mercury's app the token
 end
 ```
 
@@ -94,7 +95,7 @@ adb install run.otium.ntfy.apk   # from ../ntfy-android/build/out
 ./gradlew connectedLocalDebugAndroidTest
 ```
 
-`SignInTest` signs the real apps in through their own login screens. It also needs, on the emulator, Element X and Paperless from f-droid.org and platform's test plug-in, and on the laptop:
+`SignInTest` signs the real apps in through their own login screens, and `MercuryAppTest` signs Mercury in. They also need, on the emulator, Element X and Paperless from f-droid.org, Mercury from `../mercury` and platform's test plug-in, and on the laptop:
 
 ```sh
 ./test-apps.sh &                                              # Matrix and Paperless at a real home's versions; wait for "ready"
