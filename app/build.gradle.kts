@@ -152,6 +152,8 @@ kover {
                     "*.SignInScript",
                     "*.SignInStepsKt",
                     "*.Step*",
+                    "*.Cover",
+                    "*.Cover\$*",
                 )
             }
         }

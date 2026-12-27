@@ -38,7 +38,7 @@ sequenceDiagram
     setup ->> setup: list the logins (Element X, DAVx5, Paperless), each with a copy button
     setup ->> home_server: done
     opt the owner taps "Sign me in"
-        setup ->> setup: fill in the login screens of Element X and Paperless
+        setup ->> setup: fill in the login screens of Element X and Paperless, behind a cover with Stop and Emergency call
         setup ->> home_server: sign Mercury in to chat, once Element X is, hand Mercury's app the token
     end
 ```
@@ -80,6 +80,7 @@ As a privileged system app on Android 14 or newer, setup names F-Droid as the in
 
 - **setup's APK from our F-Droid repo in `priv-app`, with its own signature.** Re-signed with the platform key, it could never take an update from the repo.
 - **a privileged permission allowlist** for `run.otium.setup`: `INSTALL_PACKAGES`, and `WRITE_SECURE_SETTINGS`, which a laptop grants otherwise.
+- **setup allowed to draw over other apps**: `appops set run.otium.setup SYSTEM_ALERT_WINDOW allow`, as root. Without it the owner watches setup fill in each app's login screen. The cover gets out of the way of calls, emergency screens and anything else that comes to the front.
 - **F-Droid 2 on the phone before setup runs.** Android records no installer at all if the named one isn't there.
 - **F-Droid allowed to install apps**: `appops set org.fdroid.fdroid REQUEST_INSTALL_PACKAGES allow`, as root. Otherwise its background updates do nothing, and its first manual one sends the owner to Settings. Setup can't do it: a privileged app may not change app-ops.
 - **our repo in F-Droid's `additional_repos.json`**, or our own apps get no updates.

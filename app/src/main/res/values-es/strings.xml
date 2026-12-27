@@ -45,4 +45,8 @@
     <string name="token">Token</string>
     <string name="copy">Copiar</string>
     <string name="copy_what">Copiar %1$s: %2$s</string>
+    <string name="cover_title">Conectándote a %1$s</string>
+    <string name="cover_text">OTIUM Setup está rellenando la pantalla de inicio de sesión. Tarda un minuto, más o menos; no tienes que hacer nada.</string>
+    <string name="stop">Parar</string>
+    <string name="emergency_call">Llamada de emergencia</string>
 </resources>

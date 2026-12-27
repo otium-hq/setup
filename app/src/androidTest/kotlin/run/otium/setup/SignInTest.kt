@@ -112,6 +112,40 @@ class SignInTest {
         assertThat(shell("ls $mark")).contains(mark)
     }
 
+    /** Like a long call: setup must not push itself in front of it. */
+    @Test
+    fun anOwnerWhoLeftIsLeftAloneAndTheSignInStartsAgainWithSetup() {
+        // arrange
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        shell("cmd appops set run.otium.setup SYSTEM_ALERT_WINDOW allow")
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
+        Logins.save(context, "left-${System.nanoTime()}", listOf(Login(LoginApp.PAPERLESS, "http://10.0.2.2:1", null, "t")))
+        instrumentation.runOnMainSync { SignIn.start(context, SignIn.possible(context, Logins.load(context))) }
+        waitUntil(20_000) { SignInService.connected?.cover?.view?.isShown == true }
+        // act
+        shell("input keyevent KEYCODE_HOME")
+        waitUntil(100_000) { !SignIn.running }
+        Thread.sleep(2_000)
+        // assert
+        assertThat(shell("dumpsys activity activities").lines().first { "topResumedActivity" in it }).doesNotContain("run.otium.setup")
+        assertThat(SignIn.results).doesNotContainKey(LoginApp.PAPERLESS)
+        // act
+        shell("am start -n run.otium.setup/.MainActivity")
+        // assert
+        waitUntil(20_000) { SignInService.connected != null }
+        SignInService.connected?.stop()
+        waitUntil(20_000) { !SignIn.running }
+    }
+
+    private fun waitUntil(ms: Long, met: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + ms
+        while (!met()) {
+            check(System.currentTimeMillis() < deadline) { "didn't happen in $ms ms" }
+            Thread.sleep(200)
+        }
+    }
+
     /** What a new code does to the owner's devices. */
     private fun signOutEverywhere() {
         val login = """{"type": "m.login.password", "identifier": {"type": "m.id.user", "user": "ada"}, "password": "ada-pass"}"""

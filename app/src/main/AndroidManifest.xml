@@ -14,6 +14,8 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Reason: covers an app while setup signs it in; OTIUM's ROM allows it -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Reason: setup compares installed versions of every app on its (configurable) list -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"

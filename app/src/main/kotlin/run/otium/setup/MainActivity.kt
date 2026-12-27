@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val wasAtRisk = pushAtRisk
         pushAtRisk = Push.atRisk(this)
+        if (!provisioning) SignIn.resume(applicationContext)
         if (!provisioning && !SignIn.running) MercuryApp.start(applicationContext)
         // Reason: Element X may have registered already, while ntfy wasn't allowed to start
         if (wasAtRisk && !pushAtRisk) Push.wake(this)

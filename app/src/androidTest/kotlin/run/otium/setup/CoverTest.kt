@@ -1,0 +1,133 @@
+package run.otium.setup
+
+import android.app.UiAutomation
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.View
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.concurrent.thread
+
+/** The cover over an app being signed in must never keep the owner from an emergency call. */
+@RunWith(AndroidJUnit4::class)
+class CoverTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+    private var signedIn: List<String>? = null
+    private lateinit var signIn: Thread
+
+    /** A sign-in that never gets anywhere: Android's Contacts, waiting for a label it doesn't have. Not Settings, which hides every cover. */
+    @Before
+    fun coveredSignIn() {
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        shell("pm grant run.otium.setup android.permission.WRITE_SECURE_SETTINGS")
+        shell("cmd appops set run.otium.setup SYSTEM_ALERT_WINDOW allow")
+        // Reason: setup does this for its own apps too, or Android's question comes first
+        shell("pm grant $CONTACTS android.permission.POST_NOTIFICATIONS")
+        val open = checkNotNull(context.packageManager.getLaunchIntentForPackage(CONTACTS))
+        val contacts = SignInScript(CONTACTS, open, listOf(Step.See("not there")))
+        signIn = thread { signedIn = SignIn.run(context, listOf(contacts)) }
+        assertThat(within(10_000) { covered() && front().contains(CONTACTS) }).isTrue()
+    }
+
+    @After
+    fun over() {
+        SignInService.connected?.stop()
+        signIn.join(10_000)
+        shell("input keyevent KEYCODE_HOME")
+    }
+
+    @Test
+    fun anEmergencyScreenIsNeverCovered() {
+        // act
+        shell("am start -a com.android.phone.EmergencyDialer.DIAL")
+        // assert
+        assertThat(within(LIFT_MS) { lifted() }).isTrue()
+        // act: the owner is done there
+        // Reason: Back pressed while the dialer still opens gets lost
+        within(LIFT_MS) { front().contains("EmergencyDialer") }
+        shell("input keyevent KEYCODE_BACK")
+        // assert
+        assertThat(within(5_000) { covered() }).isTrue()
+    }
+
+    @Test
+    fun aCallIsNeverCovered() {
+        // act
+        shell("am start -n com.android.server.telecom/.components.UserCallActivity -a android.intent.action.CALL -d tel:5551234")
+        // assert
+        val lifted = within(LIFT_MS) { lifted() }
+        hangUp()
+        assertThat(lifted).isTrue()
+    }
+
+    @Test
+    fun stopEndsTheSignIn() {
+        // act
+        tap(R.id.cover_stop)
+        signIn.join(3_000)
+        // assert
+        assertThat(signedIn).isEmpty()
+        assertThat(within(LIFT_MS) { !covered() }).isTrue()
+    }
+
+    @Test
+    fun emergencyOpensAndroidsEmergencyDialer() {
+        // act
+        tap(R.id.cover_emergency)
+        // assert
+        assertThat(within(LIFT_MS) { lifted() && front().contains("EmergencyDialer") }).isTrue()
+    }
+
+    /** Reason: a call still going comes to the front in the next test; and with none, the key switches the screen off. */
+    private fun hangUp() {
+        within(5_000) { calling() }
+        within(20_000) {
+            if (calling()) shell("input keyevent KEYCODE_ENDCALL")
+            Thread.sleep(1_000)
+            !calling()
+        }
+    }
+
+    private fun calling(): Boolean = "[Call id=" in shell("dumpsys telecom")
+
+    // Reason: Android's word, not setup's: Android can hide a cover that setup thinks is showing
+    private fun covered(): Boolean = shell("dumpsys window windows").split("  Window #").any { "ty=APPLICATION_OVERLAY" in it && "package=run.otium.setup " in it && "isOnScreen=true" in it }
+
+    private fun lifted(): Boolean = SignInService.connected?.cover?.view?.isShown == false
+
+    private fun front(): String = shell("dumpsys window displays").lines().firstOrNull { "mCurrentFocus" in it }.orEmpty()
+
+    /** A real touch, so a cover that lets touches through or swallows them fails. */
+    private fun tap(button: Int) {
+        // Reason: Android sends touches to a new window only some 100 ms after it shows
+        Thread.sleep(1_000)
+        // Reason: a late word from the last test's screen can lift it for a second
+        check(within(5_000) { covered() }) { "the cover is gone" }
+        val view = checkNotNull(SignInService.connected?.cover?.view?.findViewById<View>(button))
+        val at = IntArray(2).also(view::getLocationOnScreen)
+        shell("input tap ${at[0] + view.width / 2} ${at[1] + view.height / 2}")
+    }
+
+    private fun within(ms: Long, met: () -> Boolean): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + ms
+        while (SystemClock.elapsedRealtime() < deadline) if (met()) return true else Thread.sleep(50)
+        return false
+    }
+
+    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
+
+    private companion object {
+        const val CONTACTS = "com.android.contacts"
+
+        /** Generous for a slow emulator: opening the other screen counts too. */
+        const val LIFT_MS = 4_000L
+    }
+}

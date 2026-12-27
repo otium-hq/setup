@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -12,40 +13,106 @@ private const val TAG = "SignInService"
 private const val POLL_MS = 300L
 private const val STEP_TIMEOUT_MS = 30_000L
 
+/** How long the cover stays off once something else came to the front, and how long the owner can be away before setup gives up. */
+private const val LIFT_MS = 1_000L
+private const val AWAY_MS = 60_000L
+
+/** Android's own bars and panels: they show above the cover anyway. */
+private const val SYSTEM_UI = "com.android.systemui"
+
 /** Fills in apps' login screens. On only while [SignIn] runs; reads only the screen of the app being signed in. */
 class SignInService : AccessibilityService() {
     override fun onServiceConnected() {
         // Reason: Android turns it back on if setup died halfway through signing in
-        if (SignIn.running) connected = this else disableSelf()
+        if (!SignIn.running) return disableSelf()
+        if (Settings.canDrawOverlays(this)) cover = Cover(this, ::stop)
+        connected = this
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         connected = null
+        cover?.remove()
+        cover = null
         return super.onUnbind(intent)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    /** Gets out of the way of anything that isn't an app being signed in: a call, an emergency screen, Android asking something. */
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        val app = event.packageName?.toString() ?: return
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || app in opened || app == packageName || app == SYSTEM_UI) return
+        cover?.lift()
+        liftedAt = SystemClock.elapsedRealtime()
+        // Reason: whatever came to the front may need the keyboard
+        softKeyboardController.showMode = SHOW_MODE_AUTO
+    }
 
     override fun onInterrupt() = Unit
 
+    /** Null where setup may not draw over other apps. */
+    var cover: Cover? = null
+        private set
+
+    private val opened = mutableSetOf<String>()
+
+    /** When something else came to the front; null while the app being signed in is there. */
+    @Volatile
+    private var liftedAt: Long? = null
+
+    /** Whether the owner pressed Stop, or went off to something else. No more apps get opened after that. */
+    @Volatile
+    var stopped = false
+        private set
+
+    @Volatile
+    var left = false
+        private set
+
+    fun stop() {
+        stopped = true
+        mainExecutor.execute { cover?.lift() }
+    }
+
     /** Runs `script`. Blocking. False if a step didn't work in time. */
     fun signIn(script: SignInScript, stepTimeoutMs: Long = STEP_TIMEOUT_MS): Boolean {
+        if (stopped || left) return false
+        val label = packageManager.getApplicationLabel(packageManager.getApplicationInfo(script.packageName, 0)).toString()
+        mainExecutor.execute {
+            opened += script.packageName
+            coverUp(label)
+        }
         startActivity(script.open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val stuck = script.steps.withIndex().firstOrNull { (_, step) -> !waitFor(script.packageName, step, stepTimeoutMs) } ?: return true
+        val stuck = script.steps.withIndex().firstOrNull { (_, step) -> !waitFor(script.packageName, label, step, stepTimeoutMs) } ?: return true
         // Reason: the step's number, not the step: it holds the password
         Log.w(TAG, "${script.packageName}: step ${stuck.index + 1} didn't work")
         return false
     }
 
-    private fun waitFor(packageName: String, step: Step, timeoutMs: Long): Boolean {
+    private fun waitFor(packageName: String, label: String, step: Step, timeoutMs: Long): Boolean {
         // Reason: the clock, not a number of tries: reading a frozen app's screen takes seconds
-        val deadline = SystemClock.elapsedRealtime() + timeoutMs
-        while (SystemClock.elapsedRealtime() < deadline) {
+        var deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (SystemClock.elapsedRealtime() < deadline && !stopped) {
             val screen = rootInActiveWindow?.takeIf { it.packageName == packageName }
+            liftedAt?.let { since ->
+                val away = SystemClock.elapsedRealtime() - since
+                left = screen == null && away > AWAY_MS
+                if (left) return false
+                if (screen != null && away > LIFT_MS) mainExecutor.execute { coverUp(label) }
+                // Reason: the app gets its full time again once the owner is back from a call
+                deadline = SystemClock.elapsedRealtime() + timeoutMs
+            }
             if (screen != null && perform(step, screen.all())) return true
             Thread.sleep(POLL_MS)
         }
         return false
+    }
+
+    private fun coverUp(label: String) {
+        if (stopped) return
+        liftedAt = null
+        val cover = cover ?: return
+        cover.show(label)
+        // Reason: the keyboard would show above the cover
+        softKeyboardController.showMode = SHOW_MODE_HIDDEN
     }
 
     private fun perform(step: Step, nodes: List<AccessibilityNodeInfo>): Boolean {

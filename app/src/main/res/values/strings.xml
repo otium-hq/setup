@@ -45,4 +45,8 @@
     <string name="token">Token</string>
     <string name="copy">Copy</string>
     <string name="copy_what">Copy %1$s: %2$s</string>
+    <string name="cover_title">Signing you in to %1$s</string>
+    <string name="cover_text">Setup is filling in the login screen. It takes about a minute; you don\'t have to do anything.</string>
+    <string name="stop">Stop</string>
+    <string name="emergency_call">Emergency call</string>
 </resources>

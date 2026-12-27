@@ -31,6 +31,10 @@ object SignIn {
     var homeAway by mutableStateOf(false)
         private set
 
+    /** Whether the owner went off to something else, like a call, before setup was done. */
+    @Volatile
+    private var left = false
+
     /** The apps among `logins` setup can sign in now and hasn't yet. */
     fun possible(context: Context, logins: List<Login>): Map<LoginApp, SignInScript> = if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
         emptyMap()
@@ -47,13 +51,26 @@ object SignIn {
             homeAway = false
             // Reason: puts back what endProcess took, should setup have died right in between
             if (context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)) Grants.grant(context, scripts.values.map { it.packageName })
+            var cutShort = false
             val signedIn = withService(context) { service ->
                 scripts.filter { (app, script) -> service.signIn(script) || (app == LoginApp.ELEMENT && secondTry(context, service, script)) }.keys
+                    .also {
+                        left = service.left
+                        cutShort = service.left || service.stopped
+                    }
             }.orEmpty()
             Logins.addSignedIn(context, signedIn)
-            results = results + scripts.keys.associateWith { it in signedIn }
-            context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName))
+            results = results + scripts.keys.associateWith { it in signedIn }.filterValues { it || !cutShort }
+            // Reason: never in front of whatever the owner left for
+            if (!left) context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName))
         }
+    }
+
+    /** Starts again what the owner left. Call from the main thread, once they opened setup. */
+    fun resume(context: Context) {
+        if (!left) return
+        left = false
+        start(context, possible(context, Logins.load(context)))
     }
 
     /**
@@ -62,6 +79,8 @@ object SignIn {
      * emptying it helps; the chats are all on the home. Emptied for no other reason, or the owner would lose drafts.
      */
     private fun secondTry(context: Context, service: SignInService, script: SignInScript): Boolean {
+        // Reason: the owner stopped setup or went elsewhere; Element X isn't stuck
+        if (service.left || service.stopped) return false
         // Reason: CLEAR_TASK, or a page it got stuck on just comes back
         val open = context.packageManager.getLaunchIntentForPackage(script.packageName)?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
         fun goesThrough(vararg steps: Step) = service.signIn(SignInScript(script.packageName, open, steps.toList()), LOOK_MS)
