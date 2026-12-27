@@ -39,7 +39,7 @@ class SignInTest {
     }
 
     @Test
-    fun elementXSignsIn() = assertSignsIn(ELEMENT)
+    fun elementXSignsIn() = tapSignMeIn(ELEMENT, "Element X: signed in")
 
     @Test
     fun paperlessSignsIn() = assertSignsIn(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN))
@@ -66,7 +66,7 @@ class SignInTest {
     @Test
     fun elementXThatIsSignedInIsLeftAlone() {
         // arrange
-        assertSignsIn(ELEMENT)
+        tapSignMeIn(ELEMENT, "Element X: signed in")
         val mark = markElement()
         // act
         // Reason: signed in or not, depending on push: without it Element X covers its chats with an error
@@ -75,10 +75,23 @@ class SignInTest {
         assertThat(shell("ls $mark")).contains(mark)
     }
 
+    /** Element X's login form sometimes hangs once the home has let it in. The rest of the steps are then still to do. */
+    @Test
+    fun elementXThatGotStuckHalfwayIsFinished() {
+        // arrange
+        val whole = requireNotNull(signInScript(context, ELEMENT))
+        SignIn.run(context, listOf(whole.copy(steps = whole.steps.takeWhile { it != Step.Tap("Not now") } + Step.See("Not now"))))
+        val mark = markElement()
+        // act
+        tapSignMeIn(ELEMENT, "Element X: signed in")
+        // assert
+        assertThat(shell("ls $mark")).contains(mark)
+    }
+
     @Test
     fun elementXThatANewCodeSignedOutSignsInAgain() {
         // arrange
-        assertSignsIn(ELEMENT)
+        tapSignMeIn(ELEMENT, "Element X: signed in")
         val mark = markElement()
         signOutEverywhere()
         // act
@@ -90,7 +103,7 @@ class SignInTest {
     @Test
     fun elementXIsNotEmptiedWhileTheHomeIsAway() {
         // arrange
-        assertSignsIn(ELEMENT)
+        tapSignMeIn(ELEMENT, "Element X: signed in")
         val mark = markElement()
         signOutEverywhere()
         // act

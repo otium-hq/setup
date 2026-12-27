@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,8 @@ object SignIn {
         running = true
         thread(name = "sign-in") {
             homeAway = false
+            // Reason: puts back what endProcess took, should setup have died right in between
+            if (context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)) Grants.grant(context, scripts.values.map { it.packageName })
             val signedIn = withService(context) { service ->
                 scripts.filter { (app, script) -> service.signIn(script) || (app == LoginApp.ELEMENT && secondTry(context, service, script)) }.keys
             }.orEmpty()
@@ -54,14 +57,21 @@ object SignIn {
     }
 
     /**
-     * For an Element X whose login form didn't come up. True if it's signed in already. After a new code it shows a page without a form, and only
+     * For an Element X that didn't get through its login form. True if it's signed in after all: sometimes it locks up once the home has let it in,
+     * and only a new process goes on. After a new code it shows a page without a form, and only
      * emptying it helps; the chats are all on the home. Emptied for no other reason, or the owner would lose drafts.
      */
     private fun secondTry(context: Context, service: SignInService, script: SignInScript): Boolean {
-        val open = context.packageManager.getLaunchIntentForPackage(script.packageName) ?: return false
-        fun shows(label: String) = service.signIn(SignInScript(script.packageName, open, listOf(Step.See(label))), LOOK_MS)
-        if (shows("Chats")) return true
-        if (!shows("Device removed")) return false
+        // Reason: CLEAR_TASK, or a page it got stuck on just comes back
+        val open = context.packageManager.getLaunchIntentForPackage(script.packageName)?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
+        fun goesThrough(vararg steps: Step) = service.signIn(SignInScript(script.packageName, open, steps.toList()), LOOK_MS)
+        if (goesThrough(Step.See("Chats")) || goesThrough(Step.Tap("Not now"), Step.See("Chats"))) return true
+        if (!goesThrough(Step.See("Device removed"))) {
+            endProcess(context, script.packageName)
+            // Reason: it locked up before it saved the sign-in, and is back at its welcome page
+            if (goesThrough(Step.See("Sign in manually"))) return service.signIn(script)
+            return service.signIn(SignInScript(script.packageName, open, listOf(Step.Tap("Not now"), Step.See("Chats"))))
+        }
         // Reason: emptied while the home is away, Element X couldn't sign in again
         homeAway = !homeAnswers(context)
         if (homeAway) return false
@@ -92,6 +102,16 @@ object SignIn {
             running = false
             SignInService.connected?.disableSelf()
         }
+    }
+
+    /** Ends an app's process and keeps its data: Android does that when a permission is taken away. Device owner only. */
+    private fun endProcess(context: Context, packageName: String) {
+        val dpm = context.getSystemService(DevicePolicyManager::class.java)
+        if (!dpm.isDeviceOwnerApp(context.packageName)) return
+        val admin = ComponentName(context, AdminReceiver::class.java)
+        // Reason: not by hiding the app, which takes its icon off the home screen
+        dpm.setPermissionGrantState(admin, packageName, Grants.ACCESS_LOCAL_NETWORK, DevicePolicyManager.PERMISSION_GRANT_STATE_DENIED)
+        Grants.grant(context, listOf(packageName))
     }
 
     /** Empties an app, as if just installed. Device owner only. */
