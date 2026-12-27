@@ -8,14 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-// Reason: always asks, even with no old phone: anything on the Wi-Fi can answer to otium.local, so the owner sees whose home it is
-@Composable
-fun Offer(invite: Invite, join: (Invite) -> Unit) {
-    Text(stringResource(R.string.found_home, invite.domain))
-    if (invite.signsOutPhone) Text(stringResource(R.string.signs_out_phone))
-    Button(onClick = { join(invite) }) { Text(stringResource(R.string.set_up_phone)) }
-}
-
 /** What happened to each app, and which ones are still missing. */
 @Composable
 fun Installs(apps: List<Outcome>) {

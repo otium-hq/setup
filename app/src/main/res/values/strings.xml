@@ -2,10 +2,6 @@
 <resources>
     <string name="sign_in_service">Signs you in to your apps while setup runs. Off the rest of the time.</string>
     <string name="server_is">Server: %1$s</string>
-    <string name="looking">Looking for your home server. Press its power button.</string>
-    <string name="found_home">Found your home: %1$s</string>
-    <string name="signs_out_phone">This signs out your current phone.</string>
-    <string name="set_up_phone">Set up this phone</string>
     <string name="app_installed">%1$s: installed</string>
     <string name="app_current">%1$s: up to date</string>
     <string name="app_not_in_repo">%1$s: not installed, our store doesn\'t have it</string>
@@ -49,4 +45,16 @@
     <string name="cover_text">Setup is filling in the login screen. It takes about a minute; you don\'t have to do anything.</string>
     <string name="stop">Stop</string>
     <string name="emergency_call">Emergency call</string>
+    <string name="looking_title">Looking for your home</string>
+    <string name="looking">Press the power button on your home server once. This phone has to be on the same Wi-Fi.</string>
+    <string name="found_home">Is this your home?</string>
+    <string name="signs_out_phone">This signs out your current phone.</string>
+    <string name="my_home">Yes, this is my home</string>
+    <string name="wifi_title">Connect to your Wi-Fi</string>
+    <string name="wifi_text">Use the Wi-Fi your home server is on.</string>
+    <string name="choose_wifi">Choose a Wi-Fi</string>
+    <string name="lock_title">Lock your phone</string>
+    <string name="lock_text">With a PIN, and your fingerprint if you like, only you can open it. Android asks you for both.</string>
+    <string name="choose_lock">Choose a PIN</string>
+    <string name="not_now">Not now</string>
 </resources>
