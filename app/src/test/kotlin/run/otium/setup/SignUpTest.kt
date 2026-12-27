@@ -98,7 +98,7 @@ class SignUpTest {
         // act
         val result = signUp(reply(403, """{"detail": "That code isn't right."}""")).run { error("nothing to apply") }
         // assert
-        assertThat(result).isEqualTo(SignUpResult.Refused("That code isn't right."))
+        assertThat(result).isEqualTo(SignUpResult.Refused(403, "That code isn't right."))
         assertThat(waits).isEmpty()
     }
 
@@ -107,7 +107,7 @@ class SignUpTest {
         // act
         val result = signUp(reply(422, """{"detail": [{"loc": ["body", "token"]}]}""")).run { error("nothing to apply") }
         // assert
-        assertThat(result).isEqualTo(SignUpResult.Refused("Your home couldn't read this phone's request (422)."))
+        assertThat(result).isEqualTo(SignUpResult.Refused(422, null))
     }
 
     @Test

@@ -14,16 +14,16 @@ object Accessibility {
     /** OpenClaw's UI-control service (thirdParty build): lets the owner's agent observe and act on apps. */
     const val OPENCLAW = "$OPENCLAW_PACKAGE/ai.openclaw.app.accessibility.OpenClawAccessibilityService"
 
-    /** Lets OpenClaw control the screen, once it's installed: Android drops services that aren't. Returns what to tell the owner. */
-    fun enableOpenClaw(context: Context): String = when {
-        context.packageManager.getLaunchIntentForPackage(OPENCLAW_PACKAGE) == null -> "OpenClaw can't control the screen: it isn't installed."
+    /** Lets OpenClaw control the screen, once it's installed: Android drops services that aren't. Returns what to tell the owner, a string resource. */
+    fun enableOpenClaw(context: Context): Int = when {
+        context.packageManager.getLaunchIntentForPackage(OPENCLAW_PACKAGE) == null -> R.string.openclaw_missing
 
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED ->
-            "OpenClaw can't control the screen: setup needs the WRITE_SECURE_SETTINGS permission, granted from a computer."
+            R.string.openclaw_no_permission
 
         else -> {
             enable(context, OPENCLAW)
-            "OpenClaw can control the screen."
+            R.string.openclaw_ready
         }
     }
 

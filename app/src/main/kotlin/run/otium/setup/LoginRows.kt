@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -26,17 +27,17 @@ fun SignMeIn(logins: List<Login>, ready: Boolean) {
     val context = LocalContext.current
     val possible = SignIn.possible(context, logins)
     if (possible.isNotEmpty()) {
-        Text("Setup can sign you in to ${possible.keys.joinToString(" and ") { it.label }}. Each app opens by itself; don't touch the screen until setup is back.")
-        Button(onClick = { SignIn.start(context.applicationContext, possible) }, enabled = ready && !SignIn.running) { Text("Sign me in") }
+        Text(stringResource(R.string.can_sign_in, possible.keys.joinToString { it.label }))
+        Button(onClick = { SignIn.start(context.applicationContext, possible) }, enabled = ready && !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
     }
     SignIn.results.forEach { (app, signedIn) ->
-        Text(if (signedIn) "${app.label}: signed in" else "${app.label}: setup couldn't sign you in. Open it: if it asks you to sign in, copy the lines below.")
+        Text(stringResource(if (signedIn) R.string.app_signed_in else R.string.app_not_signed_in, app.label))
     }
-    if (SignIn.homeAway) Text("Your home doesn't answer right now, so setup left Element X as it was. Check the connection and try again.")
+    if (SignIn.homeAway) Text(stringResource(R.string.home_away))
     when (MercuryApp.state) {
-        MercuryApp.State.TRYING -> Text("Mercury: your home isn't taking the sign-in yet. Keep setup open; it keeps trying.")
-        MercuryApp.State.SIGNED_IN -> Text("Mercury: signed in")
-        MercuryApp.State.REFUSED -> Text("Mercury: your home has new passwords. Set this phone up again with a new code.")
+        MercuryApp.State.TRYING -> Text(stringResource(R.string.mercury_trying))
+        MercuryApp.State.SIGNED_IN -> Text(stringResource(R.string.app_signed_in, "Mercury"))
+        MercuryApp.State.REFUSED -> Text(stringResource(R.string.mercury_refused))
         null -> Unit
     }
 }
@@ -45,31 +46,31 @@ fun SignMeIn(logins: List<Login>, ready: Boolean) {
  * `ready` is false while the installs still bring other apps to the front. */
 @Composable
 fun LoginRows(logins: List<Login>, ready: Boolean, copy: (String, String) -> Unit, canOpen: (LoginApp) -> Boolean, open: (LoginApp) -> Unit) {
-    Text("Sign in to your apps", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.sign_in_title), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
     SignMeIn(logins, ready)
-    Text("To sign in by hand, copy each line, then paste it into the app. The clipboard is cleared after about 3 minutes.")
+    Text(stringResource(R.string.by_hand))
     logins.forEach { login ->
         Column(Modifier.padding(top = 16.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(login.app.label, style = MaterialTheme.typography.titleSmall)
-                OutlinedButton(onClick = { open(login.app) }, enabled = canOpen(login.app)) { Text("Open app") }
+                OutlinedButton(onClick = { open(login.app) }, enabled = canOpen(login.app)) { Text(stringResource(R.string.open_app)) }
             }
-            Field(login, "server", login.url, login.url, copy)
-            login.user?.let { Field(login, "user name", it, it, copy) }
-            Field(login, login.app.secret, HIDDEN, login.secret, copy)
+            Field(login, stringResource(R.string.server), login.url, login.url, copy)
+            login.user?.let { Field(login, stringResource(R.string.user_name), it, it, copy) }
+            Field(login, stringResource(if (login.app == LoginApp.PAPERLESS) R.string.token else R.string.password), HIDDEN, login.secret, copy)
         }
     }
 }
 
 @Composable
 private fun Field(login: Login, name: String, shown: String, text: String, copy: (String, String) -> Unit) {
-    val label = "${login.app.label} $name"
+    val copyWhat = stringResource(R.string.copy_what, login.app.label, name)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(name.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.labelMedium)
+            Text(name, style = MaterialTheme.typography.labelMedium)
             Text(shown)
         }
         // Reason: a screen reader would otherwise read a list of identical "Copy" buttons
-        TextButton(onClick = { copy(label, text) }, Modifier.semantics { contentDescription = "Copy $label" }) { Text("Copy") }
+        TextButton(onClick = { copy("${login.app.label} $name", text) }, Modifier.semantics { contentDescription = copyWhat }) { Text(stringResource(R.string.copy)) }
     }
 }

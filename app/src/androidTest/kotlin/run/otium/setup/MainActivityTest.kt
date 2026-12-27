@@ -1,7 +1,9 @@
 package run.otium.setup
 
+import android.app.LocaleManager
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.os.LocaleList
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -35,6 +37,23 @@ class MainActivityTest {
     }
 
     @Test
+    fun setupSpeaksThePhonesLanguage() {
+        // arrange
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
+        val language = context.getSystemService(LocaleManager::class.java)
+        language.applicationLocales = LocaleList.forLanguageTags("es")
+        try {
+            // act
+            ActivityScenario.launch(MainActivity::class.java).use {
+                // assert
+                compose.onNodeWithText("Servidor: example.org").assertIsDisplayed()
+            }
+        } finally {
+            language.applicationLocales = LocaleList.getEmptyLocaleList()
+        }
+    }
+
+    @Test
     fun aSignUpCutShortGoesOnWhenAndroidRestoresTheScreen() {
         // arrange
         OwnerConfig.save(context, OwnerConfig("home.invalid", "t", pairingToken = null, signedUp = true))
@@ -54,7 +73,7 @@ class MainActivityTest {
         Logins.save(context, "t", listOf(Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "t0k-123")))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             // act
-            compose.onNodeWithContentDescription("Copy Paperless token").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Copy Paperless: Token").performScrollTo().performClick()
             // assert
             compose.onNodeWithText("t0k-123").assertDoesNotExist()
             scenario.onActivity { activity ->

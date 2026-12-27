@@ -24,8 +24,8 @@ sealed interface SignUpResult {
     /** A sign-in didn't reach its app; the home keeps it for the next run. */
     data object Unfinished : SignUpResult
 
-    /** The home said no; `message` is for the owner. */
-    data class Refused(val message: String) : SignUpResult
+    /** The home said no; `sentence` is the home's own, for the owner. Null if it couldn't read the request. */
+    data class Refused(val status: Int, val sentence: String?) : SignUpResult
 }
 
 /**
@@ -41,7 +41,7 @@ class SignUp(
     /** `apply` puts the sign-ins into the apps and returns whether every one got there. */
     fun run(apply: (SignIns) -> Boolean): SignUpResult {
         val reply = ask("enrol", JSONObject().put("token", token).put("phone_key", phoneKey))
-        if (reply.status != HttpURLConnection.HTTP_OK) return SignUpResult.Refused(sentence(reply))
+        if (reply.status != HttpURLConnection.HTTP_OK) return SignUpResult.Refused(reply.status, sentence(reply))
         val body = JSONObject(reply.body)
         val signIns = signIns(body)
         if (!apply(signIns)) return SignUpResult.Unfinished
@@ -77,8 +77,8 @@ class SignUp(
     }
 
     /** 403 and 409 carry a sentence for the owner; anything else is a bug between us and the home. */
-    private fun sentence(reply: HttpReply): String = when (reply.status) {
+    private fun sentence(reply: HttpReply): String? = when (reply.status) {
         HttpURLConnection.HTTP_FORBIDDEN, HttpURLConnection.HTTP_CONFLICT -> JSONObject(reply.body).getString("detail")
-        else -> "Your home couldn't read this phone's request (${reply.status})."
+        else -> null
     }
 }

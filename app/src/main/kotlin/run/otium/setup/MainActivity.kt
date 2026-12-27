@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.thread
 
@@ -63,10 +64,10 @@ class MainActivity : ComponentActivity() {
             // Reason: a phone that dozes stops downloading
             Column((if (provisioning) Modifier.keepScreenOn() else Modifier).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Text("OTIUM Setup")
-                domain?.let { Text("Server: $it") }
+                domain?.let { Text(stringResource(R.string.server_is, it)) }
                 if (!deviceOwner) NoControl()
-                if (looker != null) invite?.let { Offer(it, ::join) } ?: Text("Looking for your home server. Press its power button.")
-                outcomes.forEach { Text(it) }
+                if (looker != null) invite?.let { Offer(it, ::join) } ?: Text(stringResource(R.string.looking))
+                outcomes.forEach { Text(it.text()) }
                 Installs(apps)
                 if (pushAtRisk) PushWarning { startActivity(Push.askToRun()) }
                 if (logins.isNotEmpty()) {
@@ -128,16 +129,16 @@ class MainActivity : ComponentActivity() {
             runOnUiThread(::lookForHome)
             return
         }
-        outcomes += Accessibility.enableOpenClaw(this)
+        outcomes += Note(Accessibility.enableOpenClaw(this))
         owner?.pairingToken?.let { handOffPairing(it) }
-        outcomes += "Done"
+        outcomes += Note(R.string.done)
     }
 
     /** Signs up, installs the apps and signs them in. False if the home refused this phone. */
     private fun joinHome(owner: OwnerConfig): Boolean {
-        outcomes += "Waiting for your home at ${owner.domain}. It can take a few minutes."
+        outcomes += Note(R.string.waiting_for_home, owner.domain)
         val result = Phone.signUp(this, "https://signup.${owner.domain}", owner.enrolToken).run { signIns ->
-            outcomes += "Your home let this phone in."
+            outcomes += Note(R.string.home_let_in)
             Logins.save(this, owner.enrolToken, signIns.logins)
             var pushReady = signIns.ntfy == null
             installApps {
@@ -149,19 +150,19 @@ class MainActivity : ComponentActivity() {
         when (result) {
             SignUpResult.SignedUp -> {
                 OwnerConfig.save(this, owner.copy(signedUp = true))
-                outcomes += "Signed up"
+                outcomes += Note(R.string.signed_up)
             }
 
-            SignUpResult.Unfinished -> outcomes += "Some apps aren't signed in yet. Open setup again to finish."
+            SignUpResult.Unfinished -> outcomes += Note(R.string.unfinished)
 
-            is SignUpResult.Refused -> outcomes += result.message
+            is SignUpResult.Refused -> outcomes += result.sentence?.let { Note(null, it) } ?: Note(R.string.home_misread, "${result.status}")
         }
         return result !is SignUpResult.Refused
     }
 
     /** Installs every app. `afterPass` runs each time some are in, even while others can't be downloaded. */
     private fun installApps(afterPass: () -> Unit = {}) {
-        outcomes += "Installing your apps. Stay on the Wi-Fi; this can take a while."
+        outcomes += Note(R.string.installing)
         Phone.provisioner(this).run { soFar ->
             Grants.grant(this, soFar.map { it.packageName })
             apps = soFar
@@ -169,15 +170,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Signs ntfy in, then opens it for a moment.
-     * False if ntfy isn't installed.
-     */
+    /** Signs ntfy in, then opens it for a moment. False if ntfy isn't installed. */
     private fun setUpPush(signIn: NtfySignIn): Boolean {
         packageManager.getLaunchIntentForPackage(Push.NTFY) ?: return false
         Push.configure(this, signIn)
         Push.wake(this)
-        outcomes += "Push: ntfy uses ${signIn.url}"
+        outcomes += Note(R.string.push_uses, signIn.url)
         return true
     }
 
@@ -185,7 +183,7 @@ class MainActivity : ComponentActivity() {
     private fun handOffPairing(setupCode: String) {
         val openClaw = packageManager.getLaunchIntentForPackage(Accessibility.OPENCLAW_PACKAGE) ?: return
         SecretClipboard.copy(this, "OpenClaw setup code", setupCode)
-        outcomes += "OpenClaw: tap Enter setup code and paste. The code leaves the clipboard after a few minutes."
+        outcomes += Note(R.string.openclaw_code)
         // Reason: after setup comes back from ntfy, or it would cover OpenClaw
         Handler(Looper.getMainLooper()).postDelayed({ startActivity(openClaw) }, NTFY_OPEN_MS)
     }
@@ -193,7 +191,7 @@ class MainActivity : ComponentActivity() {
     private companion object {
         /** One run per process, and what it has brought so far, shown by whichever screen is open. */
         var provisioning by mutableStateOf(false)
-        val outcomes = mutableStateListOf<String>()
+        val outcomes = mutableStateListOf<Note>()
         var apps by mutableStateOf(emptyList<Outcome>())
         var logins by mutableStateOf(emptyList<Login>())
     }
