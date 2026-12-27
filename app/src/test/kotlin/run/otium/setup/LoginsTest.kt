@@ -31,4 +31,18 @@ class LoginsTest {
         // assert
         assertThat(Logins.load(context)).containsExactly(documents)
     }
+
+    @Test
+    fun `an app stays signed in until a new code changes the passwords`() {
+        // arrange
+        Logins.save(context, "code-1", listOf(chat, documents))
+        Logins.addSignedIn(context, setOf(LoginApp.ELEMENT))
+        Logins.addSignedIn(context, setOf(LoginApp.PAPERLESS))
+        Logins.save(context, "code-1", emptyList())
+        assertThat(Logins.signedIn(context)).containsExactlyInAnyOrder(LoginApp.ELEMENT, LoginApp.PAPERLESS)
+        // act
+        Logins.save(context, "code-2", listOf(chat))
+        // assert
+        assertThat(Logins.signedIn(context)).isEmpty()
+    }
 }

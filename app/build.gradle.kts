@@ -143,6 +143,7 @@ kover {
                     "*.SetupRows*",
                     "*.Installer*",
                     "*.Phone*",
+                    "*.MercuryApp*",
                     "*.AdminReceiver",
                     "*.OwnerConfig*",
                     "*.Accessibility",

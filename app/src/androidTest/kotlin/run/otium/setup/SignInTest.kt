@@ -63,7 +63,7 @@ class SignInTest {
     fun theButtonSignsInAndComesBack() {
         // arrange
         OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
-        Logins.save(context, "button", listOf(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN)))
+        Logins.save(context, "button-${System.nanoTime()}", listOf(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN)))
         ActivityScenario.launch(MainActivity::class.java).use {
             // act
             compose.onNodeWithText("Sign me in").performScrollTo().performClick()

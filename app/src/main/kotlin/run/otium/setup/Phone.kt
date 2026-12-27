@@ -42,12 +42,13 @@ object Phone {
     /** Signs this phone up at `url`, the home's sign-up service. */
     fun signUp(context: Context, url: String, token: String) = SignUp(token, PhoneKey.get(context, token), { path, json -> ask("$url/$path", json) }, Thread::sleep)
 
-    /** POSTs `json`, or GETs without it. */
-    private fun ask(url: String, json: String? = null): HttpReply {
+    /** POSTs `json`, or GETs without it. `token` signs the request. */
+    fun ask(url: String, json: String? = null, token: String? = null): HttpReply {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
+            if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
             if (json != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
@@ -62,7 +63,7 @@ object Phone {
         }
     }
 
-    private fun installedVersion(context: Context, packageName: String): Long? = try {
+    fun installedVersion(context: Context, packageName: String): Long? = try {
         context.packageManager.getPackageInfo(packageName, 0).longVersionCode
     } catch (missing: PackageManager.NameNotFoundException) {
         null

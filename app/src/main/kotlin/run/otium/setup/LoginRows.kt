@@ -32,6 +32,12 @@ fun SignMeIn(logins: List<Login>, ready: Boolean) {
     SignIn.results.forEach { (app, signedIn) ->
         Text(if (signedIn) "${app.label}: signed in" else "${app.label}: setup couldn't sign you in. Open it: if it asks you to sign in, copy the lines below.")
     }
+    when (MercuryApp.state) {
+        MercuryApp.State.TRYING -> Text("Mercury: your home isn't taking the sign-in yet. Keep setup open; it keeps trying.")
+        MercuryApp.State.SIGNED_IN -> Text("Mercury: signed in")
+        MercuryApp.State.REFUSED -> Text("Mercury: your home has new passwords. Set this phone up again with a new code.")
+        null -> Unit
+    }
 }
 
 /** Each login with a copy button per field and one that opens the app. `copy` gets a label and the text; `canOpen` is false if it isn't installed;

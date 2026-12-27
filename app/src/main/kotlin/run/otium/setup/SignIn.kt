@@ -15,7 +15,7 @@ object SignIn {
     var running by mutableStateOf(false)
         private set
 
-    /** Whether each app the owner had signed in, since setup started, got in. */
+    /** Whether each app got in that the owner had signed in since setup started. */
     var results by mutableStateOf(emptyMap<LoginApp, Boolean>())
         private set
 
@@ -23,7 +23,8 @@ object SignIn {
     fun possible(context: Context, logins: List<Login>): Map<LoginApp, SignInScript> = if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
         emptyMap()
     } else {
-        logins.filter { results[it.app] != true }.mapNotNull { login -> signInScript(context, login)?.let { login.app to it } }.toMap()
+        val signedIn = Logins.signedIn(context)
+        logins.filter { it.app !in signedIn }.mapNotNull { login -> signInScript(context, login)?.let { login.app to it } }.toMap()
     }
 
     /** Runs `scripts` in the background, then brings setup back. Call from the main thread. */
@@ -32,6 +33,7 @@ object SignIn {
         running = true
         thread(name = "sign-in") {
             val signedIn = run(context, scripts.values.toList())
+            Logins.addSignedIn(context, scripts.filterValues { it.packageName in signedIn }.keys)
             results = results + scripts.mapValues { it.value.packageName in signedIn }
             context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName))
         }

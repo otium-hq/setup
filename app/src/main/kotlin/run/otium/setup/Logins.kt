@@ -18,6 +18,7 @@ object Logins {
     private const val PREFS = "logins"
     private const val CODE = "code"
     private const val LOGINS = "logins"
+    private const val SIGNED_IN = "signed_in"
 
     /** The logins in the home's reply, which `save` stores in the same shape. */
     fun read(reply: JSONObject): List<Login> = LoginApp.entries.filter { reply.has("${it.service}_url") }.map { app ->
@@ -34,14 +35,29 @@ object Logins {
 
     /** Adds `logins` to what this sign-up `code` brought before. A new code starts over: the home changed every password. */
     fun save(context: Context, code: String, logins: List<Login>) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val all = if (prefs.getString(CODE, null) == code) stored(context) else JSONObject()
+        val prefs = prefs(context)
+        val sameCode = prefs.getString(CODE, null) == code
+        val all = if (sameCode) stored(context) else JSONObject()
         logins.forEach { (app, url, user, secret) ->
             all.put("${app.service}_url", url).putOpt("${app.service}_user", user).put("${app.service}_${app.secret}", secret)
         }
         // Reason: commit, not apply: the home forgets the logins right after this
-        check(prefs.edit().putString(CODE, code).putString(LOGINS, all.toString()).commit()) { "couldn't save the logins" }
+        val edit = prefs.edit()
+        if (!sameCode) edit.remove(SIGNED_IN)
+        check(edit.putString(CODE, code).putString(LOGINS, all.toString()).commit()) { "couldn't save the logins" }
     }
 
-    private fun stored(context: Context) = JSONObject(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(LOGINS, null) ?: "{}")
+    /** The apps this sign-up's logins got in to. */
+    fun signedIn(context: Context): Set<LoginApp> {
+        val names = prefs(context).getStringSet(SIGNED_IN, null).orEmpty()
+        return LoginApp.entries.filter { it.name in names }.toSet()
+    }
+
+    fun addSignedIn(context: Context, apps: Set<LoginApp>) {
+        prefs(context).edit().putStringSet(SIGNED_IN, (signedIn(context) + apps).map { it.name }.toSet()).apply()
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun stored(context: Context) = JSONObject(prefs(context).getString(LOGINS, null) ?: "{}")
 }
