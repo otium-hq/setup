@@ -28,7 +28,15 @@ fun signInScript(context: Context, login: Login): SignInScript? {
         LoginApp.ELEMENT -> SignInScript(
             app,
             Intent(Intent.ACTION_VIEW, Uri.parse("https://mobile.element.io/element/?account_provider=${Uri.encode(login.url)}")).setPackage(app),
-            listOf(Step.Tap("Sign in to"), Step.Type(0, 2, login.user.orEmpty()), Step.Type(1, 2, login.secret), Step.Tap("Continue"), Step.See("Help improve Element X")),
+            listOf(
+                Step.Tap("Sign in to"),
+                Step.Type(0, 2, login.user.orEmpty()),
+                Step.Type(1, 2, login.secret),
+                Step.Tap("Continue"),
+                // Reason: Element X asks for usage data, and gets no notifications until that's answered
+                Step.Tap("Not now"),
+                Step.See("Chats"),
+            ),
         )
 
         // Reason: user name, password, API key; the key alone is enough
