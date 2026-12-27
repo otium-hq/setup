@@ -140,6 +140,7 @@ class MainActivity : ComponentActivity() {
         val result = Phone.signUp(this, "https://signup.${owner.domain}", owner.enrolToken).run { signIns ->
             outcomes += Note(R.string.home_let_in)
             Logins.save(this, owner.enrolToken, signIns.logins)
+            nameOwner(this, Logins.load(this))
             var pushReady = signIns.ntfy == null
             installApps {
                 if (!pushReady) pushReady = signIns.ntfy?.let(::setUpPush) ?: true
