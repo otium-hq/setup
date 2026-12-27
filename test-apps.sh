@@ -25,20 +25,16 @@ registration_shared_secret: throwaway
 trusted_key_servers: []
 modules: [{module: refuse_encryption.RefuseEncryption, config: {}}]
 extra_well_known_client_content: {"io.element.e2ee": {"default": false, "force_disable": true}}
+# Reason: Synapse takes 5 sign-ins, then one every few minutes; the tests need more
+rc_login: {address: {per_second: 100, burst_count: 100}, account: {per_second: 100, burst_count: 100}}
 YAML
-# Reason: a real home's Caddy refuses these too, or Element X asks the owner to confirm their identity
-cat > "$DIR/Caddyfile" <<'CADDY'
-:80
-@keys {
-	method POST PUT
-	path_regexp ^/_matrix/client/[^/]+/(keys/device_signing/upload$|room_keys/)
-}
-handle @keys {
-	header Content-Type application/json
-	respond `{"errcode": "M_FORBIDDEN", "error": "off"}` 403
-}
-reverse_proxy matrix:8008
-CADDY
+# Reason: the home's own rules, or Element X asks the owner to confirm their identity
+{
+	echo ":80 {"
+	sed -n "/virtualHosts.\"matrix\./,/^  '';/p" ../homecloud/server/synapse.nix | sed '1d;$d' \
+		| sed 's/${noKeys}/{"errcode": "M_FORBIDDEN", "error": "off"}/; s/127.0.0.1:${toString cfg.port}/matrix:8008/'
+	echo "}"
+} > "$DIR/Caddyfile"
 chmod -R a+rX "$DIR"
 
 MATRIX=$(docker run -d --rm --network "$NET" --network-alias matrix -v "$DIR:/config:ro" -e PYTHONPATH=/config \
@@ -49,7 +45,7 @@ docker run -d --rm --network "$NET" --network-alias redis redis:7-alpine > /dev/
 PAPERLESS=$(docker run -d --rm --network "$NET" -p 127.0.0.1:8010:8000 -e PAPERLESS_REDIS=redis://redis:6379 \
 	-e PAPERLESS_URL=http://10.0.2.2:8010 -e PAPERLESS_ALLOWED_HOSTS='*' -e PAPERLESS_SECRET_KEY=throwaway "$(image ghcr.io/paperless-ngx/paperless-ngx)")
 
-until curl -fsS -o /dev/null http://127.0.0.1:8018/health 2> /dev/null; do sleep 1; done
+until curl -fsS -o /dev/null http://127.0.0.1:8018/_matrix/client/versions 2> /dev/null; do sleep 1; done
 docker exec "$MATRIX" register_new_matrix_user -u ada -p ada-pass --no-admin -c /config/homeserver.yaml http://127.0.0.1:8008 > /dev/null
 until curl -fsS -o /dev/null http://127.0.0.1:8010/accounts/login/ 2> /dev/null; do sleep 1; done
 docker exec -u paperless "$PAPERLESS" python3 manage.py shell -v 0 -c "
