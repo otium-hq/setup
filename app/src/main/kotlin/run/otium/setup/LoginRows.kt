@@ -32,6 +32,7 @@ fun SignMeIn(logins: List<Login>, ready: Boolean) {
     SignIn.results.forEach { (app, signedIn) ->
         Text(if (signedIn) "${app.label}: signed in" else "${app.label}: setup couldn't sign you in. Open it: if it asks you to sign in, copy the lines below.")
     }
+    if (SignIn.homeAway) Text("Your home doesn't answer right now, so setup left Element X as it was. Check the connection and try again.")
     when (MercuryApp.state) {
         MercuryApp.State.TRYING -> Text("Mercury: your home isn't taking the sign-in yet. Keep setup open; it keeps trying.")
         MercuryApp.State.SIGNED_IN -> Text("Mercury: signed in")

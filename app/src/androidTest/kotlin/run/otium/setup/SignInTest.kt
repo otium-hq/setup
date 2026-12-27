@@ -11,6 +11,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.assertj.core.api.Assertions.assertThat
+import org.json.JSONObject
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -38,7 +39,7 @@ class SignInTest {
     }
 
     @Test
-    fun elementXSignsIn() = assertSignsIn(Login(LoginApp.ELEMENT, "http://10.0.2.2:8018", "ada", "ada-pass"))
+    fun elementXSignsIn() = assertSignsIn(ELEMENT)
 
     @Test
     fun paperlessSignsIn() = assertSignsIn(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN))
@@ -60,16 +61,67 @@ class SignInTest {
     }
 
     @Test
-    fun theButtonSignsInAndComesBack() {
+    fun theButtonSignsInAndComesBack() = tapSignMeIn(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN), "Paperless: signed in")
+
+    @Test
+    fun elementXThatIsSignedInIsLeftAlone() {
         // arrange
+        assertSignsIn(ELEMENT)
+        val mark = markElement()
+        // act
+        // Reason: signed in or not, depending on push: without it Element X covers its chats with an error
+        tapSignMeIn(ELEMENT, "Element X: ")
+        // assert
+        assertThat(shell("ls $mark")).contains(mark)
+    }
+
+    @Test
+    fun elementXThatANewCodeSignedOutSignsInAgain() {
+        // arrange
+        assertSignsIn(ELEMENT)
+        val mark = markElement()
+        signOutEverywhere()
+        // act
+        tapSignMeIn(ELEMENT, "Element X: signed in")
+        // assert
+        assertThat(shell("ls $mark")).doesNotContain(mark)
+    }
+
+    @Test
+    fun elementXIsNotEmptiedWhileTheHomeIsAway() {
+        // arrange
+        assertSignsIn(ELEMENT)
+        val mark = markElement()
+        signOutEverywhere()
+        // act
+        tapSignMeIn(ELEMENT.copy(url = "http://10.0.2.2:1"), "Your home doesn't answer")
+        // assert
+        assertThat(shell("ls $mark")).contains(mark)
+    }
+
+    /** What a new code does to the owner's devices. */
+    private fun signOutEverywhere() {
+        val login = """{"type": "m.login.password", "identifier": {"type": "m.id.user", "user": "ada"}, "password": "ada-pass"}"""
+        val token = JSONObject(Phone.ask("${ELEMENT.url}/_matrix/client/v3/login", login).body).getString("access_token")
+        assertThat(Phone.ask("${ELEMENT.url}/_matrix/client/v3/logout/all", "{}", token).status).isEqualTo(200)
+    }
+
+    /** Leaves a file in Element X's data, which is gone once the app is emptied. */
+    private fun markElement(): String {
+        val dir = "/sdcard/Android/data/${LoginApp.ELEMENT.packageName}/files"
+        shell("mkdir -p $dir")
+        shell("touch $dir/mark")
+        return "$dir/mark"
+    }
+
+    /** Taps "Sign me in" and waits until setup is back and says `outcome`. */
+    private fun tapSignMeIn(login: Login, outcome: String) {
         OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
-        Logins.save(context, "button-${System.nanoTime()}", listOf(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN)))
+        Logins.save(context, "tap-${System.nanoTime()}", listOf(login))
         ActivityScenario.launch(MainActivity::class.java).use {
-            // act
             compose.onNodeWithText("Sign me in").performScrollTo().performClick()
-            // assert
-            compose.waitUntil(60_000) { SignIn.results.isNotEmpty() && !SignIn.running }
-            compose.onNodeWithText("Paperless: signed in").performScrollTo().assertIsDisplayed()
+            compose.waitUntil(150_000) { !SignIn.running && login.app in SignIn.results }
+            compose.onNodeWithText(outcome, substring = true).performScrollTo().assertIsDisplayed()
         }
     }
 
@@ -84,6 +136,7 @@ class SignInTest {
     }
 
     private companion object {
+        val ELEMENT = Login(LoginApp.ELEMENT, "http://10.0.2.2:8018", "ada", "ada-pass")
         const val PAPERLESS_TOKEN = "0123456789abcdef0123456789abcdef01234567"
         const val PLUGIN = "run.otium.e2e.plugin"
     }

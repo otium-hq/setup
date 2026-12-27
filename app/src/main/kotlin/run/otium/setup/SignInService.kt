@@ -29,17 +29,17 @@ class SignInService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     /** Runs `script`. Blocking. False if a step didn't work in time. */
-    fun signIn(script: SignInScript): Boolean {
+    fun signIn(script: SignInScript, stepTimeoutMs: Long = STEP_TIMEOUT_MS): Boolean {
         startActivity(script.open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val stuck = script.steps.withIndex().firstOrNull { (_, step) -> !waitFor(script.packageName, step) } ?: return true
+        val stuck = script.steps.withIndex().firstOrNull { (_, step) -> !waitFor(script.packageName, step, stepTimeoutMs) } ?: return true
         // Reason: the step's number, not the step: it holds the password
         Log.w(TAG, "${script.packageName}: step ${stuck.index + 1} didn't work")
         return false
     }
 
-    private fun waitFor(packageName: String, step: Step): Boolean {
+    private fun waitFor(packageName: String, step: Step, timeoutMs: Long): Boolean {
         // Reason: the clock, not a number of tries: reading a frozen app's screen takes seconds
-        val deadline = SystemClock.elapsedRealtime() + STEP_TIMEOUT_MS
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
         while (SystemClock.elapsedRealtime() < deadline) {
             val screen = rootInActiveWindow?.takeIf { it.packageName == packageName }
             if (screen != null && perform(step, screen.all())) return true

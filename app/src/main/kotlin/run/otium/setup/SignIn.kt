@@ -1,14 +1,21 @@
 package run.otium.setup
 
 import android.Manifest
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 private const val CONNECT_TIMEOUT_MS = 10_000L
+private const val LOOK_MS = 4_000L
 
 /** Signs the owner in to their apps through the apps' own login screens. Needs WRITE_SECURE_SETTINGS. */
 object SignIn {
@@ -17,6 +24,10 @@ object SignIn {
 
     /** Whether each app got in that the owner had signed in since setup started. */
     var results by mutableStateOf(emptyMap<LoginApp, Boolean>())
+        private set
+
+    /** Whether the home didn't answer when setup last tried. */
+    var homeAway by mutableStateOf(false)
         private set
 
     /** The apps among `logins` setup can sign in now and hasn't yet. */
@@ -32,24 +43,64 @@ object SignIn {
         if (running) return
         running = true
         thread(name = "sign-in") {
-            val signedIn = run(context, scripts.values.toList())
-            Logins.addSignedIn(context, scripts.filterValues { it.packageName in signedIn }.keys)
-            results = results + scripts.mapValues { it.value.packageName in signedIn }
+            homeAway = false
+            val signedIn = withService(context) { service ->
+                scripts.filter { (app, script) -> service.signIn(script) || (app == LoginApp.ELEMENT && secondTry(context, service, script)) }.keys
+            }.orEmpty()
+            Logins.addSignedIn(context, signedIn)
+            results = results + scripts.keys.associateWith { it in signedIn }
             context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName))
         }
     }
 
+    /**
+     * For an Element X whose login form didn't come up. True if it's signed in already. After a new code it shows a page without a form, and only
+     * emptying it helps; the chats are all on the home. Emptied for no other reason, or the owner would lose drafts.
+     */
+    private fun secondTry(context: Context, service: SignInService, script: SignInScript): Boolean {
+        val open = context.packageManager.getLaunchIntentForPackage(script.packageName) ?: return false
+        fun shows(label: String) = service.signIn(SignInScript(script.packageName, open, listOf(Step.See(label))), LOOK_MS)
+        if (shows("Chats")) return true
+        if (!shows("Device removed")) return false
+        // Reason: emptied while the home is away, Element X couldn't sign in again
+        homeAway = !homeAnswers(context)
+        if (homeAway) return false
+        startOver(context, script.packageName)
+        return service.signIn(script)
+    }
+
+    /** Asks without a sign-in: the home takes only a few in a row. */
+    private fun homeAnswers(context: Context): Boolean {
+        val home = Logins.load(context).firstOrNull { it.app == LoginApp.ELEMENT } ?: return false
+        return try {
+            Phone.ask("${home.url}/_matrix/client/versions").status == HttpURLConnection.HTTP_OK
+        } catch (_: IOException) {
+            false
+        }
+    }
+
     /** Runs each of `scripts`, one after the other on the screen. Blocking. Returns the packages that are signed in. */
-    fun run(context: Context, scripts: List<SignInScript>): List<String> {
+    fun run(context: Context, scripts: List<SignInScript>): List<String> = withService(context) { service -> scripts.filter { service.signIn(it) }.map { it.packageName } }.orEmpty()
+
+    /** Null if the service didn't start. */
+    private fun <T> withService(context: Context, work: (SignInService) -> T): T? {
         running = true
         try {
             Accessibility.restart(context, "${context.packageName}/${SignInService::class.java.name}")
-            val service = connect() ?: return emptyList()
-            return scripts.filter(service::signIn).map { it.packageName }
+            return connect()?.let(work)
         } finally {
             running = false
             SignInService.connected?.disableSelf()
         }
+    }
+
+    /** Empties an app, as if just installed. Device owner only. */
+    private fun startOver(context: Context, packageName: String) {
+        val dpm = context.getSystemService(DevicePolicyManager::class.java)
+        if (!dpm.isDeviceOwnerApp(context.packageName)) return
+        val done = CountDownLatch(1)
+        dpm.clearApplicationUserData(ComponentName(context, AdminReceiver::class.java), packageName, Runnable::run) { _, _ -> done.countDown() }
+        done.await(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
     }
 
     private fun connect(): SignInService? {
