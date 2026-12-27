@@ -23,16 +23,18 @@ private const val HIDDEN = "••••••••"
 
 /** The button that has setup sign the owner in, and how it went. */
 @Composable
-fun SignMeIn(logins: List<Login>, ready: Boolean) {
+fun SignMeIn(logins: List<Login>) {
     val context = LocalContext.current
     val possible = SignIn.possible(context, logins)
     if (possible.isNotEmpty()) {
         Text(stringResource(R.string.can_sign_in, possible.keys.joinToString { it.label }))
-        Button(onClick = { SignIn.start(context.applicationContext, possible) }, enabled = ready && !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
+        Button(onClick = { SignIn.start(context.applicationContext, possible) }, enabled = !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
     }
     SignIn.results.forEach { (app, signedIn) ->
         Text(stringResource(if (signedIn) R.string.app_signed_in else R.string.app_not_signed_in, app.label))
     }
+    val byHand = logins.map { it.app } - possible.keys - SignIn.results.keys - Logins.signedIn(context)
+    byHand.forEach { Text(stringResource(R.string.app_by_hand, it.label)) }
     if (SignIn.homeAway) Text(stringResource(R.string.home_away))
     when (MercuryApp.state) {
         MercuryApp.State.TRYING -> Text(stringResource(R.string.mercury_trying))
@@ -42,12 +44,9 @@ fun SignMeIn(logins: List<Login>, ready: Boolean) {
     }
 }
 
-/** Each login with a copy button per field and one that opens the app. `copy` gets a label and the text; `canOpen` is false if it isn't installed;
- * `ready` is false while the installs still bring other apps to the front. */
+/** Each login with a copy button per field and one that opens the app. `copy` gets a label and the text; `canOpen` is false if it isn't installed. */
 @Composable
-fun LoginRows(logins: List<Login>, ready: Boolean, copy: (String, String) -> Unit, canOpen: (LoginApp) -> Boolean, open: (LoginApp) -> Unit) {
-    Text(stringResource(R.string.sign_in_title), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
-    SignMeIn(logins, ready)
+fun LoginRows(logins: List<Login>, copy: (String, String) -> Unit, canOpen: (LoginApp) -> Boolean, open: (LoginApp) -> Unit) {
     Text(stringResource(R.string.by_hand))
     logins.forEach { login ->
         Column(Modifier.padding(top = 16.dp)) {

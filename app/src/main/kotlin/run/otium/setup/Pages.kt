@@ -1,7 +1,7 @@
 package run.otium.setup
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,72 +16,77 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-/** A title and text at the top, `actions` at the bottom under the thumb. */
+private val Reading: TextStyle
+    @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 28.sp)
+
+/** A title and content at the top, `actions` at the bottom under the thumb. */
 @Composable
-private fun Step(title: String, text: String, actions: @Composable () -> Unit) {
+private fun Step(title: Int, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 48.dp)) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(16.dp))
-            Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 48.dp), Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+            content()
         }
         actions()
     }
 }
 
 @Composable
-private fun MainButton(label: Int, onClick: () -> Unit) {
+private fun Body(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = Reading)
+}
+
+@Composable
+fun MainButton(label: Int, onClick: () -> Unit) {
     Button(onClick, Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(label)) }
 }
 
 @Composable
-fun WifiPage(choose: () -> Unit) {
-    Step(stringResource(R.string.wifi_title), stringResource(R.string.wifi_text)) { MainButton(R.string.choose_wifi, choose) }
-}
+fun WifiPage(choose: () -> Unit) = Step(R.string.wifi_title, { MainButton(R.string.choose_wifi, choose) }) { Body(stringResource(R.string.wifi_text)) }
 
-/** `refusal` is why a home said no before, if one did. */
+/** `refusal` is why a home said no before, if one did; it says itself what to do. */
 @Composable
-fun LookingPage(refusal: Note?) {
-    val text = listOfNotNull(refusal?.text(), stringResource(R.string.looking)).joinToString("\n\n")
-    Step(stringResource(R.string.looking_title), text) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 26.dp)) }
+fun LookingPage(refusal: Note?) = Step(R.string.looking_title, { LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 26.dp)) }) {
+    Body(refusal?.text() ?: stringResource(R.string.looking))
 }
 
 // Reason: always asks, even with no old phone: anything on the Wi-Fi can answer to otium.local, so the owner sees whose home it is
 @Composable
-fun YourHomePage(invite: Invite, refusal: Note?, join: (Invite) -> Unit) {
-    val text = listOfNotNull(refusal?.text(), invite.domain, stringResource(R.string.signs_out_phone).takeIf { invite.signsOutPhone }).joinToString("\n\n")
-    Step(stringResource(R.string.found_home), text) { MainButton(R.string.my_home) { join(invite) } }
+fun YourHomePage(invite: Invite, join: (Invite) -> Unit) = Step(R.string.found_home, { MainButton(R.string.my_home) { join(invite) } }) {
+    Text(invite.domain, style = MaterialTheme.typography.headlineSmall)
+    if (invite.signsOutPhone) Body(stringResource(R.string.signs_out_phone))
 }
 
 @Composable
-fun LockPage(choose: () -> Unit, skip: () -> Unit) {
-    Step(stringResource(R.string.lock_title), stringResource(R.string.lock_text)) {
+fun LockPage(choose: () -> Unit, skip: () -> Unit) = Step(
+    R.string.lock_title,
+    {
         MainButton(R.string.choose_lock, choose)
         TextButton(skip, Modifier.fillMaxWidth()) { Text(stringResource(R.string.not_now)) }
-    }
-}
+    },
+) { Body(stringResource(R.string.lock_text)) }
 
-/** What setup did, and the logins. */
+/** `doing` is what setup is at; `ownPasswords` is false where a laptop does the sign-up. */
 @Composable
-fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean) {
-    val context = LocalContext.current
-    fun launcher(app: LoginApp) = context.packageManager.getLaunchIntentForPackage(app.packageName)
-    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("OTIUM Setup")
-        domain?.let { Text(stringResource(R.string.server_is, it)) }
-        if (!deviceOwner) NoControl()
-        Joining.outcomes.forEach { Text(it.text()) }
-        Installs(Joining.apps)
-        if (pushAtRisk) PushWarning { context.startActivity(Push.askToRun()) }
-        if (Joining.logins.isNotEmpty()) {
-            LoginRows(Joining.logins, !Joining.running, { label, text -> SecretClipboard.copy(context, label, text) }, { launcher(it) != null }, { context.startActivity(launcher(it)) })
+fun ProgressPage(doing: Note?, apps: List<Outcome>, ownPasswords: Boolean) {
+    val done = apps.filter { it.state != Outcome.State.WAITING }
+    Step(R.string.progress_title, {
+        if (ownPasswords) Text(stringResource(R.string.your_passwords), Modifier.padding(bottom = 16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        if (apps.isEmpty() || done.size == apps.size) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else {
+            LinearProgressIndicator({ done.size / apps.size.toFloat() }, Modifier.fillMaxWidth())
         }
-        About()
+    }) {
+        doing?.let { Body(it.text()) }
+        if (done.isNotEmpty()) Text(stringResource(R.string.apps_done, done.size, apps.size), style = MaterialTheme.typography.titleMedium)
+        Text(done.joinToString { it.name }, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

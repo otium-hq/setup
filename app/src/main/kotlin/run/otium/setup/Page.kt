@@ -6,15 +6,18 @@ enum class Page {
     LOOKING,
     YOUR_HOME,
     LOCK,
+    PROGRESS,
     STATUS,
     ;
 
     companion object {
-        fun of(looking: Boolean, online: Boolean, invite: Invite?, lockDue: Boolean): Page = when {
+        /** `refused` is the code the home said no to: only a new press of its button helps. */
+        fun of(looking: Boolean, online: Boolean, invite: Invite?, lockDue: Boolean, refused: String? = null, busy: Boolean = false): Page = when {
             looking && !online -> WIFI
-            looking && invite == null -> LOOKING
+            looking && (invite == null || invite.code == refused) -> LOOKING
             looking -> YOUR_HOME
             lockDue -> LOCK
+            busy -> PROGRESS
             else -> STATUS
         }
     }

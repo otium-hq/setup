@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
             val asked = intent.action == ACTION_PROVISION
             // Reason: with a saved state too: Android may have killed setup halfway, and Joining ignores a second start
             if (owner?.signedUp == false || (asked && savedInstanceState == null)) {
-                Joining.start(applicationContext, owner)
+                Joining.start(applicationContext, owner, guided = !asked)
             } else if (owner == null && !asked) {
                 lookForHome()
             }
@@ -79,15 +79,17 @@ class MainActivity : ComponentActivity() {
             OtiumTheme {
                 // Reason: a phone that dozes stops downloading
                 Surface(if (Joining.running) Modifier.fillMaxSize().keepScreenOn() else Modifier.fillMaxSize()) {
-                    when (Page.of(looker != null, online, invite, Joining.lockDue)) {
+                    when (Page.of(looker != null, online, invite, Joining.lockDue, Joining.refusal?.code, Joining.running)) {
                         Page.WIFI -> WifiPage { startActivity(Intent(Settings.Panel.ACTION_WIFI)) }
 
-                        Page.LOOKING -> LookingPage(Joining.refusal)
+                        Page.LOOKING -> LookingPage(Joining.refusal?.reason)
 
-                        Page.YOUR_HOME -> invite?.let { YourHomePage(it, Joining.refusal, ::join) }
+                        Page.YOUR_HOME -> invite?.let { YourHomePage(it, ::join) }
 
                         // Reason: Android's own screens; they offer the fingerprint after the PIN
                         Page.LOCK -> LockPage({ startActivity(Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD)) }, Joining::settleLock)
+
+                        Page.PROGRESS -> ProgressPage(Joining.outcomes.lastOrNull(), Joining.apps, Joining.guided)
 
                         Page.STATUS -> StatusPage(domain, deviceOwner, pushAtRisk)
                     }
@@ -128,6 +130,6 @@ class MainActivity : ComponentActivity() {
         val owner = OwnerConfig(accepted.domain, accepted.code, pairingToken = null)
         OwnerConfig.save(this, owner)
         domain = owner.domain
-        Joining.start(applicationContext, owner, askForLock = !hasLock())
+        Joining.start(applicationContext, owner, guided = true, askForLock = !hasLock())
     }
 }

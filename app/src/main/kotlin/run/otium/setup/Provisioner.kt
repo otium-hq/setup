@@ -25,11 +25,19 @@ class Provisioner(
     private val install: (String, File) -> Int,
     private val wait: (Long) -> Unit,
 ) {
-    /** Goes over the apps until each is settled. `afterPass` gets every outcome so far; WAITING ones are tried again. */
-    fun run(afterPass: (List<Outcome>) -> Unit = {}): List<Outcome> {
+    /**
+     * Goes over the apps until each is settled. `afterPass` gets every outcome so far; WAITING ones are tried again.
+     * `show` gets them after each app, for the screen.
+     */
+    fun run(show: (List<Outcome>) -> Unit = {}, afterPass: (List<Outcome>) -> Unit = {}): List<Outcome> {
         val outcomes = sources.flatMap { it.apps }.associateWithTo(linkedMapOf()) { Outcome(it, Outcome.State.WAITING) }
         while (true) {
-            sources.forEach { source -> provision(source, source.apps.filter { outcomes[it]?.state == Outcome.State.WAITING }).associateByTo(outcomes) { it.packageName } }
+            sources.forEach { source ->
+                provision(source, source.apps.filter { outcomes[it]?.state == Outcome.State.WAITING }) {
+                    outcomes[it.packageName] = it
+                    show(outcomes.values.toList())
+                }
+            }
             val soFar = outcomes.values.toList()
             afterPass(soFar)
             if (soFar.none { it.state == Outcome.State.WAITING }) return soFar
@@ -37,10 +45,10 @@ class Provisioner(
         }
     }
 
-    private fun provision(source: Source, apps: List<String>): List<Outcome> {
+    private fun provision(source: Source, apps: List<String>, settle: (Outcome) -> Unit) {
         // Reason: looked up before any download, so a dead repo costs one timeout a pass, not one per app
-        val releases = online { apps.associateWith { source.latest(it) } } ?: return apps.map { Outcome(it, Outcome.State.WAITING) }
-        return apps.map { Outcome(it, provision(it, releases[it]), releases[it]?.name ?: it) }
+        val releases = online { apps.associateWith { source.latest(it) } } ?: return
+        apps.forEach { settle(Outcome(it, provision(it, releases[it]), releases[it]?.name ?: it)) }
     }
 
     private fun provision(packageName: String, release: Release?): Outcome.State {

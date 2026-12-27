@@ -142,6 +142,8 @@ kover {
                     "*.LoginRows*",
                     "*.SetupRows*",
                     "*.PagesKt*",
+                    "*.StatusPage*",
+                    "*.Refusal",
                     "*.ThemeKt*",
                     "*.Joining*",
                     "*.Installer*",

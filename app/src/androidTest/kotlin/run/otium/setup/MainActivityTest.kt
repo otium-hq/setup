@@ -14,6 +14,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +25,15 @@ class MainActivityTest {
     val compose = createEmptyComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    /** Ends a sign-up still waiting for a home that doesn't exist, or setup stays on its progress page for every later test. */
+    @After
+    fun endTheRun() {
+        val run = Thread.getAllStackTraces().keys.firstOrNull { it.name == "provision" } ?: return
+        run.setUncaughtExceptionHandler { _, _ -> }
+        run.interrupt()
+        run.join()
+    }
 
     @Test
     fun launchShowsTheOwnersServer() {
@@ -73,6 +83,7 @@ class MainActivityTest {
         Logins.save(context, "t", listOf(Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "t0k-123")))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             // act
+            compose.onNodeWithText("Sign in by hand").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Copy Paperless: Token").performScrollTo().performClick()
             // assert
             compose.onNodeWithText("t0k-123").assertDoesNotExist()

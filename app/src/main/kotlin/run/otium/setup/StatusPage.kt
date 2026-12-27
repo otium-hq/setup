@@ -1,0 +1,55 @@
+package run.otium.setup
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+/** After the first boot: what's left to do, the way to Mercury, and the logins. */
+@Composable
+fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean) {
+    val context = LocalContext.current
+    fun launcher(app: LoginApp) = context.packageManager.getLaunchIntentForPackage(app.packageName)
+    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(8.dp)) {
+        val title = stringResource(if (domain != null) R.string.ready else R.string.app_name)
+        Text(title, Modifier.padding(top = 48.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+        domain?.let { Text(stringResource(R.string.server_is, it)) }
+        if (!deviceOwner) NoControl()
+        if (!Joining.guided) Joining.outcomes.forEach { Text(it.text()) }
+        Installs(if (Joining.guided) Joining.apps.filter { it.state != Outcome.State.INSTALLED && it.state != Outcome.State.CURRENT } else Joining.apps)
+        if (pushAtRisk) PushWarning { context.startActivity(Push.askToRun()) }
+        if (Joining.logins.isNotEmpty()) {
+            SignMeIn(Joining.logins)
+            if (MercuryApp.chat != null) MainButton(R.string.to_mercury) { MercuryApp.openChat(context) }
+            Folded(R.string.sign_in_by_hand) {
+                LoginRows(Joining.logins, { label, text -> SecretClipboard.copy(context, label, text) }, { launcher(it) != null }, { context.startActivity(launcher(it)) })
+            }
+        }
+        Folded(R.string.about) { About() }
+    }
+}
+
+/** A link that opens and closes `content`. */
+@Composable
+private fun Folded(label: Int, content: @Composable () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    TextButton({ open = !open }, Modifier.fillMaxWidth()) { Text(stringResource(label)) }
+    if (open) content()
+}

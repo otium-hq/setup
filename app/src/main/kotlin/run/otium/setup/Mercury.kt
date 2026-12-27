@@ -3,8 +3,10 @@ package run.otium.setup
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.URLEncoder
 
 private const val API = "_matrix/client/v3"
+private const val LATEST = 20
 
 /** What the Mercury app needs to reach the owner's chat. `user` is the full id, `@ada:example.org`; `token` is a secret. */
 data class MercuryLogin(val url: String, val user: String, val token: String)
@@ -31,6 +33,26 @@ class Mercury(private val device: String, private val ask: (String, String?, Str
             else -> throw IOException("sign-in: the home answered ${reply.status}")
         }
     }
+
+    /** The owner's chat with Mercury, which the home made. Null if there is none yet. */
+    fun chat(login: MercuryLogin): String? {
+        val reply = ask("${login.url}/$API/user/${encode(login.user)}/account_data/m.direct", null, login.token)
+        if (reply.status == HttpURLConnection.HTTP_NOT_FOUND) return null
+        val chats = JSONObject(read(reply))
+        return chats.keys().asSequence().firstOrNull(::isMercury)?.let { chats.getJSONArray(it).optString(0) }?.ifEmpty { null }
+    }
+
+    /** Whether Mercury has said something in `chat`. */
+    fun hasWritten(login: MercuryLogin, chat: String): Boolean {
+        val events = JSONObject(read(ask("${login.url}/$API/rooms/${encode(chat)}/messages?dir=b&limit=$LATEST", null, login.token))).getJSONArray("chunk")
+        return (0 until events.length()).map(events::getJSONObject).any { it.getString("type") == "m.room.message" && isMercury(it.getString("sender")) }
+    }
+
+    private fun isMercury(user: String) = user.startsWith("@mercury:")
+
+    private fun read(reply: HttpReply): String = if (reply.status == HttpURLConnection.HTTP_OK) reply.body else throw IOException("the home answered ${reply.status}")
+
+    private fun encode(text: String): String = URLEncoder.encode(text, "UTF-8")
 
     private fun stillGood(login: MercuryLogin): Boolean {
         val reply = ask("${login.url}/$API/account/whoami", null, login.token)

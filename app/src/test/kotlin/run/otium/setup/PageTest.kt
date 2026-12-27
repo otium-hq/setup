@@ -27,4 +27,13 @@ class PageTest {
         // assert
         assertThat(page).isEqualTo(Page.STATUS)
     }
+
+    @Test
+    fun aCodeTheHomeRefusedWaitsForANewPress() {
+        // act
+        val same = Page.of(looking = true, online = true, invite = invite, lockDue = false, refused = "c0de")
+        val fresh = Page.of(looking = true, online = true, invite = invite.copy(code = "new"), lockDue = false, refused = "c0de")
+        // assert
+        assertThat(listOf(same, fresh)).containsExactly(Page.LOOKING, Page.YOUR_HOME)
+    }
 }

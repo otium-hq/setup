@@ -75,4 +75,19 @@ class MercuryTest {
         assertThatThrownBy { mercury(HttpReply(429, "{}")).signIn(owner, null) }.isInstanceOf(IOException::class.java)
         assertThatThrownBy { mercury(HttpReply(502, "")).signIn(owner, old) }.isInstanceOf(IOException::class.java)
     }
+
+    @Test
+    fun `his hello is there once Mercury himself wrote in the owner's chat`() {
+        // arrange
+        val chats = HttpReply(200, """{"@bob:example.org": ["!b"], "@mercury:example.org": ["!m"]}""")
+        val joined = """{"type": "m.room.member", "sender": "@mercury:example.org"}"""
+        val hello = """{"type": "m.room.message", "sender": "@mercury:example.org"}"""
+        // act
+        val chat = mercury(chats).chat(old)
+        val before = mercury(HttpReply(200, """{"chunk": [$joined]}""")).hasWritten(old, "!m")
+        val after = mercury(HttpReply(200, """{"chunk": [$hello, $joined]}""")).hasWritten(old, "!m")
+        // assert
+        assertThat(chat).isEqualTo("!m")
+        assertThat(listOf(before, after)).containsExactly(false, true)
+    }
 }

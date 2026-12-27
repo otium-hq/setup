@@ -3,7 +3,10 @@ package run.otium.setup
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +18,7 @@ import kotlin.concurrent.thread
 
 private const val TAG = "MercuryApp"
 private const val RETRY_MS = 20_000L
+private const val HELLO_POLL_MS = 3_000L
 
 /** The Mercury app on this phone: gets its sign-in through its managed configuration. Device owner only. */
 object MercuryApp {
@@ -34,6 +38,10 @@ object MercuryApp {
     var state by mutableStateOf<State?>(null)
         private set
 
+    /** The owner's chat with Mercury, once Mercury is signed in. */
+    var chat by mutableStateOf<String?>(null)
+        private set
+
     private val working = AtomicBoolean()
 
     /** Signs Mercury in, in the background, if that's due, and keeps trying. Safe to call every time setup comes to the front. */
@@ -46,6 +54,28 @@ object MercuryApp {
                 working.set(false)
             }
         }
+    }
+
+    /** Waits up to `timeoutMs` for Mercury's first words. Blocking. False if they aren't there by then. */
+    fun waitForHello(context: Context, timeoutMs: Long): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (SystemClock.elapsedRealtime() < deadline) {
+            try {
+                val login = load(context)
+                val chat = chat
+                if (login != null && chat != null && Mercury(device(context), Phone::ask).hasWritten(login, chat)) return true
+            } catch (later: IOException) {
+                Log.i(TAG, "can't look for the hello now: ${later.message}")
+            }
+            Thread.sleep(HELLO_POLL_MS)
+        }
+        return false
+    }
+
+    /** Shows the owner's chat with Mercury in Element. */
+    fun openChat(context: Context) {
+        val uri = Uri.parse("element://room/${chat ?: return}")
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(LoginApp.ELEMENT.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /** False if the home gave no answer, or wants us to come back later: it takes only a few sign-ins in a row. */
@@ -70,8 +100,10 @@ object MercuryApp {
         val owner = Logins.load(context).firstOrNull { it.app == LoginApp.ELEMENT } ?: return null
         Grants.grant(context, listOf(PACKAGE))
         val current = load(context)
-        val login = Mercury(device(context), Phone::ask).signIn(owner, current) ?: return false
+        val mercury = Mercury(device(context), Phone::ask)
+        val login = mercury.signIn(owner, current) ?: return false
         if (login != current) save(context, login)
+        chat = mercury.chat(login)
         return true
     }
 

@@ -32,7 +32,6 @@
     <string name="home_away">Tu casa no responde ahora, así que OTIUM Setup ha dejado Element X como estaba. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="mercury_trying">Mercury: tu casa aún no acepta la conexión. Deja OTIUM Setup abierto; lo sigue intentando.</string>
     <string name="mercury_refused">Mercury: tu casa tiene contraseñas nuevas. Vuelve a configurar este teléfono con un código nuevo.</string>
-    <string name="sign_in_title">Conéctate a tus apps</string>
     <string name="by_hand">Para conectarte a mano, copia cada línea y pégala en la app. El portapapeles se borra a los 3 minutos, más o menos.</string>
     <string name="open_app">Abrir app</string>
     <string name="server">Servidor</string>
@@ -52,9 +51,18 @@
     <string name="my_home">Sí, es mi casa</string>
     <string name="wifi_title">Conéctate a tu wifi</string>
     <string name="wifi_text">Usa el wifi en el que está el servidor de tu casa.</string>
-    <string name="choose_wifi">Elegir un wifi</string>
     <string name="lock_title">Bloquea tu teléfono</string>
     <string name="lock_text">Con un PIN, y tu huella si quieres, solo tú puedes abrirlo. Android te pide las dos cosas.</string>
     <string name="choose_lock">Elegir un PIN</string>
     <string name="not_now">Ahora no</string>
+    <string name="choose_wifi">Elegir wifi</string>
+    <string name="progress_title">Configurando tu teléfono</string>
+    <string name="your_passwords">Tu casa ha creado tus contraseñas. Nosotros nunca las hemos visto.</string>
+    <string name="apps_done">%1$d de %2$d apps</string>
+    <string name="ready">Listo</string>
+    <string name="to_mercury">Ir a Mercury</string>
+    <string name="sign_in_by_hand">Conectarme a mano</string>
+    <string name="signing_in">Conectándote a tus apps. Cada una se abre sola; no tienes que hacer nada.</string>
+    <string name="waiting_for_mercury">Casi listo. Mercury está a punto de saludarte.</string>
+    <string name="app_by_hand">%1$s: aún no conectada. Toca Conectarme a mano para ver qué escribir.</string>
 </resources>

@@ -39,7 +39,6 @@ fun PushWarning(allow: () -> Unit) {
 
 @Composable
 fun About() {
-    Text(stringResource(R.string.about), Modifier.padding(top = 16.dp))
     Licenses.entries.forEach { Text("${it.name}\n${it.text}") }
 }
 

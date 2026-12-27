@@ -33,7 +33,8 @@ object SignIn {
 
     /** Whether the owner went off to something else, like a call, before setup was done. */
     @Volatile
-    private var left = false
+    var left = false
+        private set
 
     /** The apps among `logins` setup can sign in now and hasn't yet. */
     fun possible(context: Context, logins: List<Login>): Map<LoginApp, SignInScript> = if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
@@ -47,23 +48,26 @@ object SignIn {
     fun start(context: Context, scripts: Map<LoginApp, SignInScript>) {
         if (running) return
         running = true
-        thread(name = "sign-in") {
-            homeAway = false
-            // Reason: puts back what endProcess took, should setup have died right in between
-            if (context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)) Grants.grant(context, scripts.values.map { it.packageName })
-            var cutShort = false
-            val signedIn = withService(context) { service ->
-                scripts.filter { (app, script) -> service.signIn(script) || (app == LoginApp.ELEMENT && secondTry(context, service, script)) }.keys
-                    .also {
-                        left = service.left
-                        cutShort = service.left || service.stopped
-                    }
-            }.orEmpty()
-            Logins.addSignedIn(context, signedIn)
-            results = results + scripts.keys.associateWith { it in signedIn }.filterValues { it || !cutShort }
-            // Reason: never in front of whatever the owner left for
-            if (!left) context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName))
-        }
+        thread(name = "sign-in") { run(context, scripts) }
+    }
+
+    /** Signs in to the apps of `scripts`, then brings setup back. Blocking. */
+    fun run(context: Context, scripts: Map<LoginApp, SignInScript>) {
+        homeAway = false
+        // Reason: puts back what endProcess took, should setup have died right in between
+        if (context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)) Grants.grant(context, scripts.values.map { it.packageName })
+        var cutShort = false
+        val signedIn = withService(context) { service ->
+            scripts.filter { (app, script) -> service.signIn(script) || (app == LoginApp.ELEMENT && secondTry(context, service, script)) }.keys
+                .also {
+                    left = service.left
+                    cutShort = service.left || service.stopped
+                }
+        }.orEmpty()
+        Logins.addSignedIn(context, signedIn)
+        results = results + scripts.keys.associateWith { it in signedIn }.filterValues { it || !cutShort }
+        // Reason: never in front of whatever the owner left for
+        if (!left) context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName))
     }
 
     /** Starts again what the owner left. Call from the main thread, once they opened setup. */
