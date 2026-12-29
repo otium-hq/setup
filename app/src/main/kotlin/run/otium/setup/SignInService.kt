@@ -13,6 +13,7 @@ private const val TAG = "SignInService"
 private const val POLL_MS = 300L
 private const val STEP_TIMEOUT_MS = 30_000L
 private const val SWITCH_MS = 1_000L
+private const val TAP_AGAIN_MS = 5_000L
 
 /** How long the cover stays off once something else came to the front, and how long the owner can be away before setup gives up. */
 private const val LIFT_MS = 1_000L
@@ -91,15 +92,19 @@ class SignInService : AccessibilityService() {
             coverUp()
         }
         startActivity(script.open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val stuck = script.steps.withIndex().firstOrNull { (_, step) -> !waitFor(script.packageName, step, stepTimeoutMs) } ?: return true
+        val stuck = script.steps.withIndex().firstOrNull { (index, step) ->
+            val again = script.steps.getOrNull(index - 1)?.takeIf { it is Step.Tap && it.again }
+            !waitFor(script.packageName, step, stepTimeoutMs, again)
+        } ?: return true
         // Reason: the step's number, not the step: it holds the password
         Log.w(TAG, "${script.packageName}: step ${stuck.index + 1} didn't work")
         return false
     }
 
-    private fun waitFor(packageName: String, step: Step, timeoutMs: Long): Boolean {
+    private fun waitFor(packageName: String, step: Step, timeoutMs: Long, again: Step?): Boolean {
         // Reason: the clock, not a number of tries: reading a frozen app's screen takes seconds
         var deadline = SystemClock.elapsedRealtime() + timeoutMs
+        var tapAt = SystemClock.elapsedRealtime() + TAP_AGAIN_MS
         while (SystemClock.elapsedRealtime() < deadline && !stopped) {
             val screen = rootInActiveWindow?.takeIf { it.packageName == packageName }
             liftedAt?.let { since ->
@@ -111,6 +116,10 @@ class SignInService : AccessibilityService() {
                 deadline = SystemClock.elapsedRealtime() + timeoutMs
             }
             if (screen != null && perform(step, screen.all())) return true
+            if (again != null && screen != null && SystemClock.elapsedRealtime() > tapAt) {
+                perform(again, screen.all())
+                tapAt = SystemClock.elapsedRealtime() + TAP_AGAIN_MS
+            }
             Thread.sleep(POLL_MS)
         }
         return false

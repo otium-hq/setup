@@ -11,8 +11,8 @@ sealed interface Step {
     /** Fills text field number `field`, on the screen that has `of` of them: that tells one login page from the next. */
     data class Type(val field: Int, val of: Int, val text: String) : Step
 
-    /** Presses the button whose label starts with `label`. */
-    data class Tap(val label: String) : Step
+    /** Presses the button whose label starts with `label`; with `again`, over and over until the next step works. Only where a second press does no harm. */
+    data class Tap(val label: String, val again: Boolean = false) : Step
 
     /** Turns on the switch called `label`. */
     data class TurnOn(val label: String) : Step
@@ -44,9 +44,9 @@ fun signInScript(context: Context, login: Login): SignInScript? {
             ),
         )
 
-        // Reason: user name, password, API key; the key alone is enough
+        // Reason: user name, password, API key; the key alone is enough. Continue again, as Paperless calls the home only once per press, and it may be busy
         LoginApp.PAPERLESS ->
-            SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap("Continue"), Step.Type(2, 3, login.secret), Step.Tap("Sign In"), Step.See("Changelog")))
+            SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap("Continue", again = true), Step.Type(2, 3, login.secret), Step.Tap("Sign In"), Step.See("Changelog")))
 
         // Reason: DAVx5 syncs nothing until told what; the home has one address book and one calendar
         LoginApp.DAVX5 -> SignInScript(

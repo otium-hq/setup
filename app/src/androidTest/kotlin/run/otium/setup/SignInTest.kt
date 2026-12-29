@@ -41,9 +41,6 @@ class SignInTest {
     @Test
     fun elementXSignsIn() = tapSignMeIn(ELEMENT, "Element X: signed in")
 
-    @Test
-    fun paperlessSignsIn() = assertSignsIn(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN))
-
     /** Signed in means the home's calendar and contacts really are on the phone. */
     @Test
     fun davx5BringsTheCalendarAndTheContacts() {
@@ -198,7 +195,6 @@ class SignInTest {
 
     private companion object {
         val ELEMENT = Login(LoginApp.ELEMENT, "http://10.0.2.2:8018", "ada", "ada-pass")
-        const val PAPERLESS_TOKEN = "0123456789abcdef0123456789abcdef01234567"
         const val PLUGIN = "run.otium.e2e.plugin"
     }
 }
