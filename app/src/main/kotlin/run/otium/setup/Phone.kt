@@ -7,6 +7,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 /** Real-world wiring for the provisioner: the HTTP, PackageManager and PackageInstaller behind its functions. */
 object Phone {
@@ -48,6 +49,8 @@ object Phone {
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
+            // Reason: setup shows the home's own words to the owner
+            connection.setRequestProperty("Accept-Language", Locale.getDefault().toLanguageTag())
             if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
             if (json != null) {
                 connection.doOutput = true
