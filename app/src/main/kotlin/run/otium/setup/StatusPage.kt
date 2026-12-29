@@ -39,7 +39,7 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean) {
         if (Joining.logins.isNotEmpty()) {
             SignMeIn(Joining.logins)
             if (MercuryApp.chat != null) MainButton(R.string.to_mercury) { MercuryApp.openChat(context) }
-            Folded(R.string.sign_in_by_hand) {
+            LockedLogins(Joining.logins) {
                 LoginRows(Joining.logins, { label, text -> SecretClipboard.copy(context, label, text) }, { launcher(it) != null }, { context.startActivity(launcher(it)) })
             }
         }

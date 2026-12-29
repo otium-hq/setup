@@ -21,6 +21,9 @@ fun appName(context: Context, packageName: String): String? = LoginApp.entries.f
 /** What the owner enters in `app`. secret is a password or token. */
 data class Login(val app: LoginApp, val url: String, val user: String?, val secret: String)
 
+/** The one login that opens everything in the home: `user` and the password its apps share. Null while a home still gives each app its own. */
+fun homeLogin(logins: List<Login>): Login? = logins.filter { it.app.secret == "password" }.takeIf { own -> own.size > 1 && own.distinctBy { it.secret }.size == 1 }?.first()
+
 /** Keeps the logins on the phone, because the home forgets them once sign-up is done. */
 object Logins {
     private const val PREFS = "logins"

@@ -12,6 +12,7 @@ import java.util.Locale
 /** Real-world wiring for the provisioner: the HTTP, PackageManager and PackageInstaller behind its functions. */
 object Phone {
     private const val TIMEOUT_MS = 15_000
+    private const val BUFFER_BYTES = 64 * 1024
     private const val CODE_PAGE = "http://otium.local:8788/code"
 
     /** The OTIUM repo, then f-droid.org. */
@@ -27,21 +28,21 @@ object Phone {
         sources,
         Build.VERSION.SDK_INT,
         installedVersion = { installedVersion(context, it) },
-        fetch = { url -> File(context.cacheDir, "download.apk").also { download(url, it) } },
+        fetch = { url, progress -> File(context.cacheDir, "download.apk").also { download(url, it, progress) } },
         install = Installer(context)::install,
         wait = Thread::sleep,
     )
 
     fun source(context: Context, name: String, url: String, fingerprint: String, apps: List<String>): Source {
         val dir = File(context.cacheDir, "repo-$name").apply { mkdirs() }
-        return Source(FdroidRepo(url, fingerprint, dir, Build.SUPPORTED_ABIS.toList(), ::download)::latest, apps)
+        return Source(FdroidRepo(url, fingerprint, dir, Build.SUPPORTED_ABIS.toList(), { url, file -> download(url, file) })::latest, apps)
     }
 
     /** Looks for the home on the Wi-Fi, at `url`. */
     fun homeFinder(url: String = CODE_PAGE) = HomeFinder({ ask(url) }, Thread::sleep)
 
     /** Signs this phone up at `url`, the home's sign-up service. */
-    fun signUp(context: Context, url: String, token: String) = SignUp(token, PhoneKey.get(context, token), { path, json -> ask("$url/$path", json) }, Thread::sleep)
+    fun signUp(context: Context, url: String, token: String, busy: (String) -> Unit = {}) = SignUp(token, PhoneKey.get(context, token), { path, json -> ask("$url/$path", json) }, Thread::sleep, busy)
 
     /** POSTs `json`, or GETs without it. `token` signs the request. */
     fun ask(url: String, json: String? = null, token: String? = null): HttpReply {
@@ -72,13 +73,32 @@ object Phone {
         null
     }
 
-    private fun download(url: String, file: File) {
+    /** `progress` gets how far it is, below 1, each time a hundredth is in; never if the server doesn't say how much there is. */
+    private fun download(url: String, file: File, progress: (Float) -> Unit = {}) {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
             if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("GET $url: HTTP ${connection.responseCode}")
-            connection.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+            val size = connection.contentLengthLong
+            var done = 0L
+            var shown = 0L
+            connection.inputStream.use { input ->
+                file.outputStream().use { output ->
+                    val buffer = ByteArray(BUFFER_BYTES)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        done += read
+                        val hundredths = if (size > 0) done * 100 / size else 0
+                        if (hundredths in shown + 1..99) {
+                            shown = hundredths
+                            progress(hundredths / 100f)
+                        }
+                    }
+                }
+            }
         } finally {
             connection.disconnect()
         }

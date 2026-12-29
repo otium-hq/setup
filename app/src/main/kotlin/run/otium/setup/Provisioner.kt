@@ -11,8 +11,8 @@ private const val RETRY_MS = 10_000L
 /** A repo (its latest-release lookup) and the apps setup takes from it. */
 class Source(val latest: (String) -> Release?, val apps: List<String>)
 
-/** What happened to an app. `name` is its package name while its repo can't be reached. */
-data class Outcome(val packageName: String, val state: State, val name: String = packageName) {
+/** What happened to an app. `name` is its package name while its repo can't be reached; `progress` is how far its download is, 1 once it's being installed. */
+data class Outcome(val packageName: String, val state: State, val name: String = packageName, val progress: Float? = null) {
     enum class State { INSTALLED, CURRENT, NOT_IN_REPO, BAD_HASH, FAILED, NEEDS_NEWER_ANDROID, WAITING }
 }
 
@@ -21,7 +21,7 @@ class Provisioner(
     private val sources: List<Source>,
     private val sdk: Int,
     private val installedVersion: (String) -> Long?,
-    private val fetch: (String) -> File,
+    private val fetch: (String, (Float) -> Unit) -> File,
     private val install: (String, File) -> Int,
     private val wait: (Long) -> Unit,
 ) {
@@ -32,11 +32,20 @@ class Provisioner(
     fun run(show: (List<Outcome>) -> Unit = {}, afterPass: (List<Outcome>) -> Unit = {}): List<Outcome> {
         val outcomes = sources.flatMap { it.apps }.associateWithTo(linkedMapOf()) { Outcome(it, Outcome.State.WAITING) }
         while (true) {
-            sources.forEach { source ->
-                provision(source, source.apps.filter { outcomes[it]?.state == Outcome.State.WAITING }) {
-                    outcomes[it.packageName] = it
+            // Reason: looked up before any download, so the screen can list every app, and a dead repo costs one timeout a pass, not one per app
+            val found = sources.map { source ->
+                val apps = source.apps.filter { outcomes[it]?.state == Outcome.State.WAITING }
+                online { apps.associateWith { source.latest(it) } }.orEmpty()
+            }.fold(emptyMap<String, Release?>()) { all, some -> all + some }
+            found.forEach { (app, release) -> outcomes[app] = Outcome(app, Outcome.State.WAITING, release?.name ?: app) }
+            show(outcomes.values.toList())
+            found.forEach { (app, release) ->
+                val name = release?.name ?: app
+                fun settle(state: Outcome.State, progress: Float? = null) {
+                    outcomes[app] = Outcome(app, state, name, progress)
                     show(outcomes.values.toList())
                 }
+                settle(provision(app, release) { settle(Outcome.State.WAITING, it) })
             }
             val soFar = outcomes.values.toList()
             afterPass(soFar)
@@ -45,17 +54,13 @@ class Provisioner(
         }
     }
 
-    private fun provision(source: Source, apps: List<String>, settle: (Outcome) -> Unit) {
-        // Reason: looked up before any download, so a dead repo costs one timeout a pass, not one per app
-        val releases = online { apps.associateWith { source.latest(it) } } ?: return
-        apps.forEach { settle(Outcome(it, provision(it, releases[it]), releases[it]?.name ?: it)) }
-    }
-
-    private fun provision(packageName: String, release: Release?): Outcome.State {
+    private fun provision(packageName: String, release: Release?, progress: (Float) -> Unit): Outcome.State {
         if (release == null) return Outcome.State.NOT_IN_REPO
         if ((installedVersion(packageName) ?: -1) >= release.versionCode) return Outcome.State.CURRENT
         if (release.minSdk > sdk) return Outcome.State.NEEDS_NEWER_ANDROID
-        val apk = online { fetch(release.apkUrl) } ?: return Outcome.State.WAITING
+        progress(0f)
+        val apk = online { fetch(release.apkUrl, progress) } ?: return Outcome.State.WAITING
+        progress(1f)
         // Reason: the signed index vouches for this hash; installing anything else would trust the network
         if (sha256(apk) != release.sha256.lowercase()) return Outcome.State.BAD_HASH
         return if (install(packageName, apk) == 0) Outcome.State.INSTALLED else Outcome.State.FAILED

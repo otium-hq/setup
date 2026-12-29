@@ -23,6 +23,10 @@ object SignIn {
     var running by mutableStateOf(false)
         private set
 
+    /** The package being signed in right now. */
+    var current by mutableStateOf<String?>(null)
+        private set
+
     /** Whether each app got in that the owner had signed in since setup started. */
     var results by mutableStateOf(emptyMap<LoginApp, Boolean>())
         private set
@@ -55,18 +59,15 @@ object SignIn {
     fun run(context: Context, scripts: Map<LoginApp, SignInScript>) {
         homeAway = false
         if (isDeviceOwner(context)) Grants.repair(context, scripts.values.map { it.packageName })
-        var cutShort = false
-        val signedIn = withService(context) { service ->
-            scripts.filter { (app, script) -> service.signIn(script) || (app == LoginApp.ELEMENT && secondTry(context, service, script)) }.keys
-                .also {
-                    left = service.left
-                    cutShort = service.left || service.stopped
+        withService(context) { service ->
+            scripts.filter { (app, script) ->
+                (service.attempt(script) || (app == LoginApp.ELEMENT && secondTry(context, service, script))).also { signedIn ->
+                    // Reason: its row changes now, not when all are done
+                    if (signedIn) Logins.addSignedIn(context, setOf(app))
+                    if (signedIn || !(service.left || service.stopped)) results = results + (app to signedIn)
                 }
-        }.orEmpty()
-        Logins.addSignedIn(context, signedIn)
-        results = results + scripts.keys.associateWith { it in signedIn }.filterValues { it || !cutShort }
-        // Reason: never in front of whatever the owner left for
-        if (!left) context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName))
+            }.keys
+        }
     }
 
     /** Starts again what the owner left. Call from the main thread, once they opened setup. */
@@ -112,15 +113,32 @@ object SignIn {
     }
 
     /** Runs each of `scripts`, one after the other on the screen. Blocking. Returns the packages that are signed in. */
-    fun run(context: Context, scripts: List<SignInScript>): List<String> = withService(context) { service -> scripts.filter { service.signIn(it) }.map { it.packageName } }.orEmpty()
+    fun run(context: Context, scripts: List<SignInScript>): List<String> = withService(context) { service -> scripts.filter { service.attempt(it) }.map { it.packageName } }.orEmpty()
+
+    /** Opens an app behind the cover for `forMs`. Blocking. */
+    fun open(context: Context, packageName: String, forMs: Long) {
+        val app = context.packageManager.getLaunchIntentForPackage(packageName) ?: return
+        withService(context) { service -> if (service.attempt(SignInScript(packageName, app, emptyList()))) Thread.sleep(forMs) }
+    }
+
+    private fun SignInService.attempt(script: SignInScript): Boolean {
+        current = script.packageName
+        return signIn(script)
+    }
 
     /** Null if the service didn't start. */
     private fun <T> withService(context: Context, work: (SignInService) -> T): T? {
         running = true
         try {
             Accessibility.restart(context, "${context.packageName}/${SignInService::class.java.name}")
-            return connect()?.let(work)
+            val service = connect() ?: return null
+            return work(service).also {
+                left = service.left
+                // Reason: never in front of whatever the owner left for
+                if (!left) service.comeBack()
+            }
         } finally {
+            current = null
             running = false
             SignInService.connected?.disableSelf()
         }

@@ -6,8 +6,10 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.os.LocaleList
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,6 +37,17 @@ class MainActivityTest {
         run.setUncaughtExceptionHandler { _, _ -> }
         run.interrupt()
         run.join()
+    }
+
+    @After
+    fun noPin() {
+        shell("locksettings clear --old $PIN")
+    }
+
+    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
+
+    private companion object {
+        const val PIN = "1234"
     }
 
     @Test
@@ -91,14 +104,34 @@ class MainActivityTest {
         }
     }
 
+    /** Killed on the PIN page, a phone must not end up signed in and unlocked. */
     @Test
-    fun aLoginCanBeCopiedAfterSignUpWithoutShowingIt() {
+    fun aSignUpCutShortAsksForThePinAgain() {
         // arrange
+        OwnerConfig.save(context, OwnerConfig("home.invalid", "t", pairingToken = null, guided = true))
+        // act
+        ActivityScenario.launch(MainActivity::class.java).use {
+            // assert
+            compose.onNodeWithText("Lock your phone").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun aLoginCanBeCopiedOnlyAfterThePin() {
+        // arrange
+        shell("locksettings set-pin $PIN")
         OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
         Logins.save(context, "t", listOf(Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "t0k-123")))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             // act
-            compose.onNodeWithText("Sign in by hand").performScrollTo().performClick()
+            compose.onNodeWithText("Show my login").performScrollTo().performClick()
+            // Reason: Android's own prompt, so real keys
+            compose.waitUntil(10_000) { "com.android.systemui" in shell("dumpsys window displays").lines().first { "mCurrentFocus" in it } || "BiometricPrompt" in shell("dumpsys window windows") }
+            compose.onNodeWithContentDescription("Copy Paperless: Token").assertDoesNotExist()
+            Thread.sleep(1_000)
+            shell("input text $PIN")
+            shell("input keyevent KEYCODE_ENTER")
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Copy Paperless: Token").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Copy Paperless: Token").performScrollTo().performClick()
             // assert
             compose.onNodeWithText("t0k-123").assertDoesNotExist()

@@ -18,6 +18,9 @@ private const val SWITCH_MS = 1_000L
 private const val LIFT_MS = 1_000L
 private const val AWAY_MS = 60_000L
 
+/** How long setup gets to come to the front. */
+private const val BACK_MS = 5_000L
+
 /** Android's own bars and panels: they show above the cover anyway. */
 private const val SYSTEM_UI = "com.android.systemui"
 
@@ -73,22 +76,28 @@ class SignInService : AccessibilityService() {
         mainExecutor.execute { cover?.lift() }
     }
 
+    /** Brings setup back to the front, under the cover: it goes only once it hides nothing else. Blocking. */
+    fun comeBack() {
+        startActivity(packageManager.getLaunchIntentForPackage(packageName))
+        val deadline = SystemClock.elapsedRealtime() + BACK_MS
+        while (rootInActiveWindow?.packageName != packageName && SystemClock.elapsedRealtime() < deadline) Thread.sleep(POLL_MS)
+    }
+
     /** Runs `script`. Blocking. False if a step didn't work in time. */
     fun signIn(script: SignInScript, stepTimeoutMs: Long = STEP_TIMEOUT_MS): Boolean {
         if (stopped || left) return false
-        val label = appName(this, script.packageName) ?: script.packageName
         mainExecutor.execute {
             opened += script.packageName
-            coverUp(label)
+            coverUp()
         }
         startActivity(script.open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val stuck = script.steps.withIndex().firstOrNull { (_, step) -> !waitFor(script.packageName, label, step, stepTimeoutMs) } ?: return true
+        val stuck = script.steps.withIndex().firstOrNull { (_, step) -> !waitFor(script.packageName, step, stepTimeoutMs) } ?: return true
         // Reason: the step's number, not the step: it holds the password
         Log.w(TAG, "${script.packageName}: step ${stuck.index + 1} didn't work")
         return false
     }
 
-    private fun waitFor(packageName: String, label: String, step: Step, timeoutMs: Long): Boolean {
+    private fun waitFor(packageName: String, step: Step, timeoutMs: Long): Boolean {
         // Reason: the clock, not a number of tries: reading a frozen app's screen takes seconds
         var deadline = SystemClock.elapsedRealtime() + timeoutMs
         while (SystemClock.elapsedRealtime() < deadline && !stopped) {
@@ -97,7 +106,7 @@ class SignInService : AccessibilityService() {
                 val away = SystemClock.elapsedRealtime() - since
                 left = screen == null && away > AWAY_MS
                 if (left) return false
-                if (screen != null && away > LIFT_MS) mainExecutor.execute { coverUp(label) }
+                if (screen != null && away > LIFT_MS) mainExecutor.execute { coverUp() }
                 // Reason: the app gets its full time again once the owner is back from a call
                 deadline = SystemClock.elapsedRealtime() + timeoutMs
             }
@@ -107,11 +116,11 @@ class SignInService : AccessibilityService() {
         return false
     }
 
-    private fun coverUp(label: String) {
+    private fun coverUp() {
         if (stopped) return
         liftedAt = null
         val cover = cover ?: return
-        cover.show(label)
+        cover.show()
         // Reason: the keyboard would show above the cover
         softKeyboardController.showMode = SHOW_MODE_HIDDEN
     }

@@ -1,6 +1,7 @@
 package run.otium.setup
 
 import android.util.Log
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -30,13 +31,14 @@ sealed interface SignUpResult {
 
 /**
  * Joins the home: POST enrol for the sign-ins, hand them to the apps, POST done to close them. Safe to run again.
- * `post(path, json)` throws IOException when the home can't be reached. Blocking, and waits as long as the home needs.
+ * `post(path, json)` throws IOException when the home can't be reached. Blocking, and waits as long as the home needs; `busy` gets its sentence meanwhile.
  */
 class SignUp(
     private val token: String,
     private val phoneKey: String,
     private val post: (String, String) -> HttpReply,
     private val wait: (Long) -> Unit,
+    private val busy: (String) -> Unit,
 ) {
     /** `apply` puts the sign-ins into the apps and returns whether every one got there. */
     fun run(apply: (SignIns) -> Boolean): SignUpResult {
@@ -63,8 +65,16 @@ class SignUp(
                 null
             }
             if (reply != null && reply.status < HttpURLConnection.HTTP_INTERNAL_ERROR && reply.status != TOO_MANY_REQUESTS) return reply
+            if (reply?.status == HttpURLConnection.HTTP_UNAVAILABLE) reason(reply)?.let(busy)
             wait(RETRY_MS)
         }
+    }
+
+    /** Null if it's the home's front door that's busy: that has no sentence. */
+    private fun reason(reply: HttpReply): String? = try {
+        JSONObject(reply.body).getString("detail")
+    } catch (_: JSONException) {
+        null
     }
 
     private fun signIns(reply: JSONObject): SignIns {

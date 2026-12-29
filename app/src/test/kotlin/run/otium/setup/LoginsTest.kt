@@ -33,6 +33,18 @@ class LoginsTest {
     }
 
     @Test
+    fun `the home's one login shows only once its apps share a password`() {
+        // arrange
+        val calendar = Login(LoginApp.DAVX5, "https://radicale.example.org", "ada", "other-secret")
+        // act
+        val own = homeLogin(listOf(chat, calendar, documents))
+        val shared = homeLogin(listOf(chat, calendar.copy(secret = "chat-secret"), documents))
+        // assert
+        assertThat(own).isNull()
+        assertThat(shared).isEqualTo(chat)
+    }
+
+    @Test
     fun `an app stays signed in until a new code changes the passwords`() {
         // arrange
         Logins.save(context, "code-1", listOf(chat, documents))

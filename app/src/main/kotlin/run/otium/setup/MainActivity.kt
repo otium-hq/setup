@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Reason: Android tints its button bar on a screen but not on the cover, and that would show the switch
+        window.isNavigationBarContrastEnforced = false
         // Reason: without INTERNET: the home may be on a Wi-Fi that isn't connected to anything else
         val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
         getSystemService(ConnectivityManager::class.java).registerNetworkCallback(request, wifi)
@@ -67,7 +69,7 @@ class MainActivity : ComponentActivity() {
             val asked = intent.action == ACTION_PROVISION
             // Reason: with a saved state too: Android may have killed setup halfway, and Joining ignores a second start
             if (owner?.signedUp == false || (asked && savedInstanceState == null)) {
-                Joining.start(applicationContext, owner, guided = !asked)
+                Joining.start(applicationContext, owner, guided = !asked, askForLock = !asked && owner?.guided == true && !hasLock())
             } else if (owner == null && !asked) {
                 lookForHome()
             }
@@ -79,7 +81,7 @@ class MainActivity : ComponentActivity() {
             OtiumTheme {
                 // Reason: a phone that dozes stops downloading
                 Surface(if (Joining.running) Modifier.fillMaxSize().keepScreenOn() else Modifier.fillMaxSize()) {
-                    when (Page.of(looker != null, online, invite, Joining.lockDue, Joining.refusal?.code, Joining.running)) {
+                    when (Page.of(looker != null, online, invite, Joining.lockDue, Joining.refusal?.code, Joining.running || SignIn.running)) {
                         Page.WIFI -> WifiPage { startActivity(Intent(Settings.Panel.ACTION_WIFI)) }
 
                         Page.LOOKING -> LookingPage(Joining.refusal?.reason)
@@ -87,9 +89,9 @@ class MainActivity : ComponentActivity() {
                         Page.YOUR_HOME -> invite?.let { YourHomePage(it, ::join) }
 
                         // Reason: Android's own screens; they offer the fingerprint after the PIN
-                        Page.LOCK -> LockPage({ startActivity(Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD)) }, Joining::settleLock)
+                        Page.LOCK -> LockPage({ startActivity(Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD)) }) { startActivity(emergencyCall()) }
 
-                        Page.PROGRESS -> ProgressPage(Joining.outcomes.lastOrNull(), Joining.apps, Joining.guided)
+                        Page.PROGRESS -> ProgressPage({ SignInService.connected?.stop() }) { startActivity(emergencyCall()) }
 
                         Page.STATUS -> StatusPage(domain, deviceOwner, pushAtRisk)
                     }
@@ -127,7 +129,7 @@ class MainActivity : ComponentActivity() {
 
     private fun join(accepted: Invite) {
         looker = null
-        val owner = OwnerConfig(accepted.domain, accepted.code, pairingToken = null)
+        val owner = OwnerConfig(accepted.domain, accepted.code, pairingToken = null, guided = true)
         OwnerConfig.save(this, owner)
         domain = owner.domain
         Joining.start(applicationContext, owner, guided = true, askForLock = !hasLock())

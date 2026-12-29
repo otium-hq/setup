@@ -3,12 +3,16 @@ package run.otium.setup
 import android.app.UiAutomation
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import android.view.View
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.toOffset
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.concurrent.thread
@@ -16,6 +20,9 @@ import kotlin.concurrent.thread
 /** The cover over an app being signed in must never keep the owner from an emergency call. */
 @RunWith(AndroidJUnit4::class)
 class CoverTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
@@ -71,7 +78,7 @@ class CoverTest {
     @Test
     fun stopEndsTheSignIn() {
         // act
-        tap(R.id.cover_stop)
+        tap(R.string.stop)
         signIn.join(3_000)
         // assert
         assertThat(signedIn).isEmpty()
@@ -81,7 +88,7 @@ class CoverTest {
     @Test
     fun emergencyOpensAndroidsEmergencyDialer() {
         // act
-        tap(R.id.cover_emergency)
+        tap(R.string.emergency_call)
         // assert
         assertThat(within(LIFT_MS) { lifted() && front().contains("EmergencyDialer") }).isTrue()
     }
@@ -111,9 +118,8 @@ class CoverTest {
         Thread.sleep(1_000)
         // Reason: a late word from the last test's screen can lift it for a second
         check(within(5_000) { covered() }) { "the cover is gone" }
-        val view = checkNotNull(SignInService.connected?.cover?.view?.findViewById<View>(button))
-        val at = IntArray(2).also(view::getLocationOnScreen)
-        shell("input tap ${at[0] + view.width / 2} ${at[1] + view.height / 2}")
+        val at = compose.onNodeWithText(context.getString(button)).fetchSemanticsNode().let { it.positionOnScreen + it.size.center.toOffset() }
+        shell("input tap ${at.x.toInt()} ${at.y.toInt()}")
     }
 
     private fun within(ms: Long, met: () -> Boolean): Boolean {

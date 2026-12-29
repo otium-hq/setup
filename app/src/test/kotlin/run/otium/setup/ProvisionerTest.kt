@@ -27,7 +27,7 @@ class ProvisionerTest {
         sources = listOf(Source({ release }, listOf("org.example.app"))),
         sdk = 30,
         installedVersion = { installed },
-        fetch = { url ->
+        fetch = { url, _ ->
             if (waits.size < dropouts) throw IOException("Wi-Fi dropped")
             check(url == "https://repo.example.org/repo/app.apk")
             dir.newFile().apply { writeBytes(apk) }
@@ -52,6 +52,35 @@ class ProvisionerTest {
     }
 
     @Test
+    fun `the screen gets every app's name first, then how far the download is`() {
+        // arrange
+        val shown = mutableListOf<List<Outcome>>()
+        val apps = listOf("org.example.app", "org.example.other")
+        val provisioner = Provisioner(
+            sources = apps.map { app -> Source({ release().copy(name = "Name of $it") }, listOf(app)) },
+            sdk = 30,
+            installedVersion = { null },
+            fetch = { _, progress ->
+                progress(0.5f)
+                dir.newFile().apply { writeBytes(apk) }
+            },
+            install = { _, _ -> 0 },
+            wait = { waits += it },
+        )
+        // act
+        provisioner.run(show = { shown += it })
+        // assert
+        assertThat(shown.first()).isEqualTo(apps.map { Outcome(it, Outcome.State.WAITING, "Name of $it") })
+        assertThat(shown.map { it.first() }.distinct().map { it.state to it.progress }).containsExactly(
+            Outcome.State.WAITING to null,
+            Outcome.State.WAITING to 0f,
+            Outcome.State.WAITING to 0.5f,
+            Outcome.State.WAITING to 1f,
+            Outcome.State.INSTALLED to null,
+        )
+    }
+
+    @Test
     fun `a dropped connection is tried again until the app is in`() {
         // act
         val outcomes = provisioner(release(), dropouts = 2).run()
@@ -70,7 +99,7 @@ class ProvisionerTest {
             sources = listOf(dead, Source({ release() }, listOf("org.example.app"))),
             sdk = 30,
             installedVersion = { null },
-            fetch = { dir.newFile().apply { writeBytes(apk) } },
+            fetch = { _, _ -> dir.newFile().apply { writeBytes(apk) } },
             install = { pkg, _ ->
                 installs += pkg
                 0

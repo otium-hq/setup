@@ -13,6 +13,7 @@ class SignUpTest {
     private val ntfySignIn = NtfySignIn("https://ntfy.example.org", "phone", "secret")
     private val calls = mutableListOf<Pair<String, String>>()
     private val waits = mutableListOf<Long>()
+    private val sentences = mutableListOf<String>()
 
     /** A home that gives each answer once, in order. */
     private fun signUp(vararg answers: () -> HttpReply): SignUp {
@@ -25,6 +26,7 @@ class SignUpTest {
                 left.removeAt(0)()
             },
             wait = { waits += it },
+            busy = { sentences += it },
         )
     }
 
@@ -100,6 +102,14 @@ class SignUpTest {
         // assert
         assertThat(result).isEqualTo(SignUpResult.Refused(403, "That code isn't right."))
         assertThat(waits).isEmpty()
+    }
+
+    @Test
+    fun `a busy home says what it's busy with`() {
+        // act
+        signUp(reply(503, """{"detail": "Still setting up documents."}"""), reply(503, "<html>"), reply(200, "{}")).run { true }
+        // assert
+        assertThat(sentences).containsExactly("Still setting up documents.")
     }
 
     @Test

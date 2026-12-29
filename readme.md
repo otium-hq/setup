@@ -30,7 +30,7 @@ sequenceDiagram
     setup ->> home_server: enrol (token)
     home_server -->> setup: each app's sign-in, OpenClaw's gateway setup code, ntfy URL
     opt a new phone without a PIN
-        setup ->> setup: the owner picks a PIN and fingerprint on Android's own screens, or skips it
+        setup ->> setup: the owner picks a PIN and fingerprint on Android's own screens
     end
     setup ->> repos: signed indexes (pinned fingerprints)
     repos -->> setup: each listed APK, sha256 checked, installed with no prompt
@@ -41,11 +41,11 @@ sequenceDiagram
     setup ->> setup: hand the owner the KernelSU manager for their own root
     setup ->> home_server: done
     alt a new phone
-        setup ->> apps: sign in to Element X, DAVx5 and Paperless on their own login screens, behind a cover with Stop and Emergency call
+        setup ->> apps: sign in to Element X, DAVx5 and Paperless on their own login screens, behind a cover that shows the same list of apps
         setup ->> home_server: sign Mercury in to chat, hand Mercury's app the token
         setup ->> home_server: wait up to 3 minutes for Mercury's hello
         setup ->> apps: open Mercury's chat in Element X
-        note over setup: anything left over: a Ready page says what, with the logins to copy
+        note over setup: anything left over: a Ready page says what
     else started from a laptop
         setup ->> setup: list the logins, each with a copy button, and a "Sign me in" button
     end
@@ -58,7 +58,7 @@ sequenceDiagram
 - Installs only what a repo's signed index lists: `entry.jar` signed by the pinned fingerprint, `index-v2.json` matching `entry.json`'s hash, each APK matching its hash in the index.
 - The enrol token is the only thing that lets a phone sign up. It works for one phone, from any network, so until it's used, whoever holds it can sign up.
 - A new phone finds its home over plain http on the Wi-Fi, where anything can answer to otium.local. So setup shows the home's domain and waits for a yes. Plain http works for that one name only.
-- The home forgets the logins once sign-up is done, so setup keeps them in its private storage, never in a backup. Its screen hides passwords, but anyone holding the unlocked phone can copy them. Copies are hidden in Android's preview and cleared after a few minutes.
+- The home forgets the logins once sign-up is done, so setup keeps them in its private storage, never in a backup. Its screen shows them only after the owner's fingerprint or PIN; on a phone without a PIN, not at all. That locks the page, not the files: root can read them. Copies are hidden in Android's preview and cleared after a few minutes.
 - When the owner picks another assistant, setup moves the root grant to it.
 - Repo URLs, fingerprints and app lists are product constants in `cfg.yml`.
 

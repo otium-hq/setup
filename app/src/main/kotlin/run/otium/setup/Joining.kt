@@ -29,7 +29,7 @@ object Joining {
     var refusal by mutableStateOf<Refusal?>(null)
         private set
 
-    /** Whether the owner still has to pick a PIN, or skip it. The home already lets the phone in meanwhile. */
+    /** Whether the owner still has to pick a PIN. The home already lets the phone in meanwhile. */
     var lockDue by mutableStateOf(false)
         private set
     private var lockSettled = CountDownLatch(0)
@@ -59,7 +59,7 @@ object Joining {
         }
     }
 
-    /** The owner has a PIN now, or doesn't want one. */
+    /** The owner has a PIN now. */
     fun settleLock() {
         lockDue = false
         lockSettled.countDown()
@@ -80,8 +80,6 @@ object Joining {
     /** Signs the owner in to their apps. If nothing is left to do, ends where Mercury says hello. */
     private fun signIn(context: Context) {
         outcomes += Note(R.string.signing_in)
-        // Reason: setup comes back from ntfy by itself, and would cover the first app
-        Thread.sleep(NTFY_OPEN_MS + 1_000)
         SignIn.run(context, SignIn.possible(context, Logins.load(context)))
         if (SignIn.left || Logins.load(context).any { it.app !in Logins.signedIn(context) }) return
         MercuryApp.start(context)
@@ -94,7 +92,7 @@ object Joining {
     /** Signs up, installs the apps and signs them in. False if the home refused this phone. */
     private fun joinHome(context: Context, owner: OwnerConfig): Boolean {
         outcomes += Note(R.string.waiting_for_home, owner.domain)
-        val result = Phone.signUp(context, "https://signup.${owner.domain}", owner.enrolToken).run { signIns ->
+        val result = Phone.signUp(context, "https://signup.${owner.domain}", owner.enrolToken) { outcomes += Note(null, it) }.run { signIns ->
             outcomes += Note(R.string.home_let_in)
             Logins.save(context, owner.enrolToken, signIns.logins)
             nameOwner(context, Logins.load(context))
@@ -133,8 +131,12 @@ object Joining {
     private fun setUpPush(context: Context, signIn: NtfySignIn): Boolean {
         context.packageManager.getLaunchIntentForPackage(Push.NTFY) ?: return false
         Push.configure(context, signIn)
-        Push.wake(context)
-        outcomes += Note(R.string.push_uses, signIn.url)
+        if (guided) {
+            SignIn.open(context, Push.NTFY, NTFY_OPEN_MS)
+        } else {
+            Push.wake(context)
+            outcomes += Note(R.string.push_uses, signIn.url)
+        }
         return true
     }
 
