@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sign_in_service">Te conecta a tus apps mientras OTIUM Setup trabaja. El resto del tiempo está apagado.</string>
+    <string name="sign_in_service">Inicia sesión en tus apps mientras OTIUM Setup trabaja. El resto del tiempo está apagado.</string>
     <string name="server_is">Servidor: %1$s</string>
     <string name="app_installed">%1$s: instalada</string>
     <string name="app_current">%1$s: al día</string>
@@ -16,7 +16,7 @@
     <string name="waiting_for_home">Esperando a tu casa en %1$s. Puede tardar unos minutos.</string>
     <string name="home_let_in">Tu casa ha aceptado este teléfono.</string>
     <string name="signed_up">Teléfono dado de alta</string>
-    <string name="unfinished">Algunas apps aún no están conectadas. Vuelve a abrir OTIUM Setup para terminar.</string>
+    <string name="unfinished">Aún falta iniciar sesión en algunas apps. Vuelve a abrir OTIUM Setup para terminar.</string>
     <string name="home_misread">Tu casa no ha entendido la petición de este teléfono (%1$s).</string>
     <string name="installing">Instalando tus apps. No te desconectes del wifi; puede tardar un rato.</string>
     <string name="push_uses">Avisos: ntfy usa %1$s</string>
@@ -25,14 +25,14 @@
     <string name="openclaw_no_permission">OpenClaw no puede controlar la pantalla: OTIUM Setup necesita el permiso WRITE_SECURE_SETTINGS, que se da desde un ordenador.</string>
     <string name="openclaw_ready">OpenClaw puede controlar la pantalla.</string>
     <string name="done">Listo</string>
-    <string name="can_sign_in">OTIUM Setup puede conectarte a: %1$s. Cada app se abre sola; no toques la pantalla hasta que vuelva OTIUM Setup.</string>
-    <string name="sign_me_in">Conectarme</string>
-    <string name="app_signed_in">%1$s: conectada</string>
-    <string name="app_not_signed_in">%1$s: OTIUM Setup no ha podido conectarte. Ábrela: si te pide iniciar sesión, copia las líneas de abajo.</string>
+    <string name="can_sign_in">OTIUM Setup puede iniciar sesión por ti en: %1$s. Cada app se abre sola; no toques la pantalla hasta que vuelva OTIUM Setup.</string>
+    <string name="sign_me_in">Iniciar sesión</string>
+    <string name="app_signed_in">%1$s: sesión iniciada</string>
+    <string name="app_not_signed_in">%1$s: OTIUM Setup no ha podido iniciar sesión. Ábrela: si te pide iniciar sesión, copia las líneas de abajo.</string>
     <string name="home_away">Tu casa no responde ahora, así que OTIUM Setup ha dejado Element X como estaba. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="mercury_trying">Mercury: tu casa aún no acepta la conexión. Deja OTIUM Setup abierto; lo sigue intentando.</string>
     <string name="mercury_refused">Mercury: tu casa tiene contraseñas nuevas. Vuelve a configurar este teléfono con un código nuevo.</string>
-    <string name="by_hand">Para conectarte a mano, copia cada línea y pégala en la app. El portapapeles se borra a los 3 minutos, más o menos.</string>
+    <string name="by_hand">Para iniciar sesión a mano, copia cada línea y pégala en la app. El portapapeles se borra a los 3 minutos, más o menos.</string>
     <string name="open_app">Abrir app</string>
     <string name="server">Servidor</string>
     <string name="user_name">Nombre de usuario</string>
@@ -40,14 +40,14 @@
     <string name="token">Token</string>
     <string name="copy">Copiar</string>
     <string name="copy_what">Copiar %1$s: %2$s</string>
-    <string name="cover_title">Conectándote a %1$s</string>
+    <string name="cover_title">Iniciando sesión en %1$s</string>
     <string name="cover_text">OTIUM Setup está rellenando la pantalla de inicio de sesión. Tarda un minuto, más o menos; no tienes que hacer nada.</string>
     <string name="stop">Parar</string>
     <string name="emergency_call">Llamada de emergencia</string>
     <string name="looking_title">Buscando tu casa</string>
     <string name="looking">Pulsa una vez el botón de encendido del servidor de tu casa. Este teléfono tiene que estar en el mismo wifi.</string>
     <string name="found_home">¿Es esta tu casa?</string>
-    <string name="signs_out_phone">Esto desconecta tu teléfono actual.</string>
+    <string name="signs_out_phone">Esto cierra la sesión en tu teléfono actual.</string>
     <string name="my_home">Sí, es mi casa</string>
     <string name="wifi_title">Conéctate a tu wifi</string>
     <string name="wifi_text">Usa el wifi en el que está el servidor de tu casa.</string>
@@ -61,8 +61,8 @@
     <string name="apps_done">%1$d de %2$d apps</string>
     <string name="ready">Listo</string>
     <string name="to_mercury">Ir a Mercury</string>
-    <string name="sign_in_by_hand">Conectarme a mano</string>
-    <string name="signing_in">Conectándote a tus apps. Cada una se abre sola; no tienes que hacer nada.</string>
+    <string name="sign_in_by_hand">Iniciar sesión a mano</string>
+    <string name="signing_in">Iniciando sesión en tus apps. Cada una se abre sola; no tienes que hacer nada.</string>
     <string name="waiting_for_mercury">Casi listo. Mercury está a punto de saludarte.</string>
-    <string name="app_by_hand">%1$s: aún no conectada. Toca Conectarme a mano para ver qué escribir.</string>
+    <string name="app_by_hand">%1$s: falta iniciar sesión. Toca Iniciar sesión a mano para ver qué escribir.</string>
 </resources>

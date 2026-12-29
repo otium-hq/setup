@@ -44,6 +44,20 @@ class SignInTest {
     @Test
     fun paperlessSignsIn() = assertSignsIn(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN))
 
+    /** Signed in means the home's calendar and contacts really are on the phone. */
+    @Test
+    fun davx5BringsTheCalendarAndTheContacts() {
+        // act
+        assertSignsIn(Login(LoginApp.DAVX5, "http://10.0.2.2:8032", "ada", "dav-pass"))
+        // assert
+        assertThat(arrives("content://com.android.calendar/events --projection title", "Dentist")).isTrue()
+        assertThat(arrives("content://com.android.contacts/contacts --projection display_name", "Bob Baker")).isTrue()
+    }
+
+    private fun arrives(query: String, text: String): Boolean = (1..30).any {
+        shell("content query --uri $query").contains(text).also { there -> if (!there) Thread.sleep(1_000) }
+    }
+
     @Test
     fun aRefusedPasswordIsNotASignIn() {
         // act

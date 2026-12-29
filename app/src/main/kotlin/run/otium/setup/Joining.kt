@@ -123,9 +123,8 @@ object Joining {
     /** Installs every app. `afterPass` runs each time some are in, even while others can't be downloaded. */
     private fun installApps(context: Context, afterPass: () -> Unit = {}) {
         outcomes += Note(R.string.installing)
-        Phone.provisioner(context).run(show = { apps = it }) { soFar ->
+        Phone.provisioner(context).run(show = { apps = it.map { app -> app.copy(name = appName(context, app.packageName) ?: app.name) } }) { soFar ->
             Grants.grant(context, soFar.map { it.packageName })
-            apps = soFar
             afterPass()
         }
     }

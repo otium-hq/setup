@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 private const val TAG = "SignInService"
 private const val POLL_MS = 300L
 private const val STEP_TIMEOUT_MS = 30_000L
+private const val SWITCH_MS = 1_000L
 
 /** How long the cover stays off once something else came to the front, and how long the owner can be away before setup gives up. */
 private const val LIFT_MS = 1_000L
@@ -75,7 +76,7 @@ class SignInService : AccessibilityService() {
     /** Runs `script`. Blocking. False if a step didn't work in time. */
     fun signIn(script: SignInScript, stepTimeoutMs: Long = STEP_TIMEOUT_MS): Boolean {
         if (stopped || left) return false
-        val label = packageManager.getApplicationLabel(packageManager.getApplicationInfo(script.packageName, 0)).toString()
+        val label = appName(this, script.packageName) ?: script.packageName
         mainExecutor.execute {
             opened += script.packageName
             coverUp(label)
@@ -120,15 +121,25 @@ class SignInService : AccessibilityService() {
         return when (step) {
             is Step.Type -> fields.size == step.of && fields[step.field].type(step.text)
 
-            is Step.Tap -> nodes.labelled(step.label)
-                .firstNotNullOfOrNull { label -> generateSequence(label) { it.parent }.firstOrNull { it.isClickable && it.isEnabled } }
-                ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+            is Step.Tap -> nodes.labelled(step.label).around { it.isClickable && it.isEnabled }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+
+            is Step.TurnOn -> nodes.labelled(step.label).around { it.isCheckable }?.let { switch ->
+                if (!switch.isChecked) {
+                    switch.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    // Reason: a second click before the app shows the first would turn it off again
+                    Thread.sleep(SWITCH_MS)
+                }
+                switch.refresh() && switch.isChecked
+            } == true
 
             is Step.See -> nodes.labelled(step.label).isNotEmpty()
         }
     }
 
     private fun List<AccessibilityNodeInfo>.labelled(label: String) = filter { (it.text ?: it.contentDescription)?.startsWith(label) == true }
+
+    /** The first button or switch one of these labels sits on: the label is often a part of its own inside it. */
+    private fun List<AccessibilityNodeInfo>.around(fits: (AccessibilityNodeInfo) -> Boolean) = firstNotNullOfOrNull { label -> generateSequence(label) { it.parent }.firstOrNull(fits) }
 
     // Reason: Flutter apps drop text set on a field that isn't focused, so the first try only focuses it
     private fun AccessibilityNodeInfo.type(text: String): Boolean = if (isFocused) {

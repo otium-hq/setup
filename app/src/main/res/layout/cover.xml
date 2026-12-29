@@ -28,21 +28,21 @@
         android:textSize="16sp" />
 
     <Button
-        android:id="@+id/cover_stop"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:backgroundTint="@color/gold"
-        android:text="@string/stop"
-        android:textAllCaps="false"
-        android:textColor="@color/paper" />
-
-    <Button
         android:id="@+id/cover_emergency"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:layout_marginTop="8dp"
         android:backgroundTint="@color/raised"
         android:text="@string/emergency_call"
         android:textAllCaps="false"
         android:textColor="@color/terracotta" />
+
+    <Button
+        android:id="@+id/cover_stop"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/stop"
+        android:textAllCaps="false"
+        android:textColor="@color/ink" />
 </LinearLayout>

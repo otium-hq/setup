@@ -22,12 +22,16 @@ sequenceDiagram
     alt the phone shipped with the server
         setup ->> setup: read the pairing flashed at order (domain, one-time token)
     else a new phone
+        setup ->> setup: the owner picks a Wi-Fi, if the phone isn't on one
         setup ->> home_server: http://otium.local:8788/code, up for 10 minutes after a press of the power button
         home_server -->> setup: domain, one-time code, whether an old phone gets signed out
         setup ->> setup: the owner says yes
     end
     setup ->> home_server: enrol (token)
     home_server -->> setup: each app's sign-in, OpenClaw's gateway setup code, ntfy URL
+    opt a new phone without a PIN
+        setup ->> setup: the owner picks a PIN and fingerprint on Android's own screens, or skips it
+    end
     setup ->> repos: signed indexes (pinned fingerprints)
     repos -->> setup: each listed APK, sha256 checked, installed with no prompt
     setup ->> apps: write each app's sign-in into its data (root)
@@ -35,11 +39,15 @@ sequenceDiagram
     setup ->> apps: OpenClaw: accessibility on, joins the gateway
     setup ->> kernelsu: App Profile: root for the chosen agent (OpenClaw by default)
     setup ->> setup: hand the owner the KernelSU manager for their own root
-    setup ->> setup: list the logins (Element X, DAVx5, Paperless), each with a copy button
     setup ->> home_server: done
-    opt the owner taps "Sign me in"
-        setup ->> setup: fill in the login screens of Element X and Paperless, behind a cover with Stop and Emergency call
-        setup ->> home_server: sign Mercury in to chat, once Element X is, hand Mercury's app the token
+    alt a new phone
+        setup ->> apps: sign in to Element X, DAVx5 and Paperless on their own login screens, behind a cover with Stop and Emergency call
+        setup ->> home_server: sign Mercury in to chat, hand Mercury's app the token
+        setup ->> home_server: wait up to 3 minutes for Mercury's hello
+        setup ->> apps: open Mercury's chat in Element X
+        note over setup: anything left over: a Ready page says what, with the logins to copy
+    else started from a laptop
+        setup ->> setup: list the logins, each with a copy button, and a "Sign me in" button
     end
 ```
 

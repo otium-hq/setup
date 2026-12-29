@@ -16,6 +16,9 @@ object Grants {
     // holds this; it doesn't exist before SDK 37
     private const val LOCAL_NETWORK_SDK = 37
 
+    /** What DAVx5 needs to put the home's calendar and contacts on the phone. */
+    private val DAV = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS, Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+
     /** What to grant an app on `sdk`, given the permissions it `requested`. */
     fun forApp(sdk: Int, requested: List<String>): List<String> {
         val localNetwork = ACCESS_LOCAL_NETWORK.takeIf { sdk >= LOCAL_NETWORK_SDK && it in requested }
@@ -27,7 +30,8 @@ object Grants {
         val dpm = context.getSystemService(DevicePolicyManager::class.java)
         val admin = ComponentName(context, AdminReceiver::class.java)
         packages.forEach { pkg ->
-            forApp(Build.VERSION.SDK_INT, requested(context, pkg)).forEach {
+            val dav = if (pkg == LoginApp.DAVX5.packageName) DAV else emptyList()
+            (forApp(Build.VERSION.SDK_INT, requested(context, pkg)) + dav).forEach {
                 // Reason: Android skips a grant it has already made, even if the app was removed and installed again since
                 dpm.setPermissionGrantState(admin, pkg, it, DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT)
                 // Reason: returns false (no throw) for apps that don't request it; those just stay as they are

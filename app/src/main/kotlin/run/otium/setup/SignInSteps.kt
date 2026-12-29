@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 
+private const val DAV_SWITCH = "synchronize this collection"
+
 /** One move on an app's login screen, tried until it works or time runs out. */
 sealed interface Step {
     /** Fills text field number `field`, on the screen that has `of` of them: that tells one login page from the next. */
@@ -11,6 +13,9 @@ sealed interface Step {
 
     /** Presses the button whose label starts with `label`. */
     data class Tap(val label: String) : Step
+
+    /** Turns on the switch called `label`. */
+    data class TurnOn(val label: String) : Step
 
     /** Waits for `label`, which the app shows only once the login went through. */
     data class See(val label: String) : Step
@@ -43,6 +48,11 @@ fun signInScript(context: Context, login: Login): SignInScript? {
         LoginApp.PAPERLESS ->
             SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap("Continue"), Step.Type(2, 3, login.secret), Step.Tap("Sign In"), Step.See("Changelog")))
 
-        LoginApp.DAVX5 -> null
+        // Reason: DAVx5 syncs nothing until told what; the home has one address book and one calendar
+        LoginApp.DAVX5 -> SignInScript(
+            app,
+            Intent().setClassName(app, "at.bitfire.davdroid.ui.setup.LoginActivity").setData(Uri.parse(login.url)).putExtra("username", login.user).putExtra("password", login.secret),
+            listOf(Step.Tap("Login"), Step.Tap("Finish"), Step.Tap("CardDAV"), Step.TurnOn(DAV_SWITCH), Step.Tap("CalDAV"), Step.TurnOn(DAV_SWITCH)),
+        )
     }
 }
