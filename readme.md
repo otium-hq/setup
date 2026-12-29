@@ -9,37 +9,38 @@
 
 ### First boot
 
-```plantuml
-participant rom
-participant setup
-participant home_server
-participant repos
-participant apps
-participant kernelsu
+```mermaid
+sequenceDiagram
+    participant rom
+    participant setup
+    participant home_server
+    participant repos
+    participant apps
+    participant kernelsu
 
-rom -> setup: first boot (privileged system app, device owner)
-alt the phone shipped with the server
-    setup -> setup: read the pairing flashed at order (domain, one-time token)
-else a new phone
-    setup -> home_server: http://otium.local:8788/code, up for 10 minutes after a press of the power button
-    home_server --> setup: domain, one-time code, whether an old phone gets signed out
-    setup -> setup: the owner says yes
-end
-setup -> home_server: enrol (token)
-home_server --> setup: each app's sign-in, OpenClaw's gateway setup code, ntfy URL
-setup -> repos: signed indexes (pinned fingerprints)
-repos --> setup: each listed APK, sha256 checked, installed with no prompt
-setup -> apps: write each app's sign-in into its data (root)
-setup -> apps: notifications on; ntfy's default_base_url = https://ntfy.<domain>, opened once
-setup -> apps: OpenClaw: accessibility on, joins the gateway
-setup -> kernelsu: App Profile: root for the chosen agent (OpenClaw by default)
-setup -> setup: hand the owner the KernelSU manager for their own root
-setup -> setup: list the logins (Element X, DAVx5, Paperless), each with a copy button
-setup -> home_server: done
-opt the owner taps "Sign me in"
-    setup -> setup: fill in the login screens of Element X and Paperless
-    setup -> home_server: sign Mercury in to chat, once Element X is; hand Mercury's app the token
-end
+    rom ->> setup: first boot (privileged system app, device owner)
+    alt the phone shipped with the server
+        setup ->> setup: read the pairing flashed at order (domain, one-time token)
+    else a new phone
+        setup ->> home_server: http://otium.local:8788/code, up for 10 minutes after a press of the power button
+        home_server -->> setup: domain, one-time code, whether an old phone gets signed out
+        setup ->> setup: the owner says yes
+    end
+    setup ->> home_server: enrol (token)
+    home_server -->> setup: each app's sign-in, OpenClaw's gateway setup code, ntfy URL
+    setup ->> repos: signed indexes (pinned fingerprints)
+    repos -->> setup: each listed APK, sha256 checked, installed with no prompt
+    setup ->> apps: write each app's sign-in into its data (root)
+    setup ->> apps: notifications on, ntfy's default_base_url = https://ntfy.DOMAIN, opened once
+    setup ->> apps: OpenClaw: accessibility on, joins the gateway
+    setup ->> kernelsu: App Profile: root for the chosen agent (OpenClaw by default)
+    setup ->> setup: hand the owner the KernelSU manager for their own root
+    setup ->> setup: list the logins (Element X, DAVx5, Paperless), each with a copy button
+    setup ->> home_server: done
+    opt the owner taps "Sign me in"
+        setup ->> setup: fill in the login screens of Element X and Paperless
+        setup ->> home_server: sign Mercury in to chat, once Element X is, hand Mercury's app the token
+    end
 ```
 
 > repos: OTIUM's F-Droid repo and f-droid.org · apps: everything in `cfg.yml`'s app lists
