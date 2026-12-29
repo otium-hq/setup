@@ -34,6 +34,7 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean) {
         if (!deviceOwner) NoControl()
         if (!Joining.guided) Joining.outcomes.forEach { Text(it.text()) }
         Installs(if (Joining.guided) Joining.apps.filter { it.state != Outcome.State.INSTALLED && it.state != Outcome.State.CURRENT } else Joining.apps)
+        if (deviceOwner && domain != null && !Push.configured(context)) Text(stringResource(R.string.push_missing))
         if (pushAtRisk) PushWarning { context.startActivity(Push.askToRun()) }
         if (Joining.logins.isNotEmpty()) {
             SignMeIn(Joining.logins)

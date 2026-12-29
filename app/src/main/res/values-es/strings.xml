@@ -65,4 +65,5 @@
     <string name="signing_in">Iniciando sesión en tus apps. Cada una se abre sola; no tienes que hacer nada.</string>
     <string name="waiting_for_mercury">Casi listo. Mercury está a punto de saludarte.</string>
     <string name="app_by_hand">%1$s: falta iniciar sesión. Toca Iniciar sesión a mano para ver qué escribir.</string>
+    <string name="push_missing">Tu casa no ha configurado los avisos en este teléfono, así que no te enterarás de los mensajes nuevos hasta que abras la app.</string>
 </resources>

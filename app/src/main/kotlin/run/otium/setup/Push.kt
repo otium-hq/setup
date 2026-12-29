@@ -51,6 +51,9 @@ object Push {
         dpm(context).setApplicationRestrictions(admin(context), NTFY, config)
     }
 
+    /** Whether the home gave this phone a login for notifications. */
+    fun configured(context: Context): Boolean = dpm(context).getApplicationRestrictions(admin(context), NTFY).containsKey(DEFAULT_BASE_URL)
+
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
 
     private fun admin(context: Context) = ComponentName(context, AdminReceiver::class.java)

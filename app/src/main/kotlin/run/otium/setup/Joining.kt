@@ -86,7 +86,7 @@ object Joining {
         if (SignIn.left || Logins.load(context).any { it.app !in Logins.signedIn(context) }) return
         MercuryApp.start(context)
         outcomes += Note(R.string.waiting_for_mercury)
-        if (allInstalled() && MercuryApp.waitForHello(context, HELLO_WAIT_MS)) MercuryApp.openChat(context)
+        if (allInstalled() && Push.configured(context) && MercuryApp.waitForHello(context, HELLO_WAIT_MS)) MercuryApp.openChat(context)
     }
 
     private fun allInstalled() = apps.all { it.state == Outcome.State.INSTALLED || it.state == Outcome.State.CURRENT }

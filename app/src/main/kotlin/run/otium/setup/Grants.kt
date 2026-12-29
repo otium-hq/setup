@@ -25,20 +25,41 @@ object Grants {
         return listOfNotNull(Manifest.permission.POST_NOTIFICATIONS, localNetwork)
     }
 
-    /** Grants each installed app in `packages` what [forApp] gives it. */
+    /** Grants each installed app in `packages` what [forApp] gives it. Only for new apps: it turns on again what the owner turned off. */
     fun grant(context: Context, packages: List<String>) {
-        val dpm = context.getSystemService(DevicePolicyManager::class.java)
-        val admin = ComponentName(context, AdminReceiver::class.java)
-        packages.forEach { pkg ->
-            val dav = if (pkg == LoginApp.DAVX5.packageName) DAV else emptyList()
-            (forApp(Build.VERSION.SDK_INT, requested(context, pkg)) + dav).forEach {
-                // Reason: Android skips a grant it has already made, even if the app was removed and installed again since
-                dpm.setPermissionGrantState(admin, pkg, it, DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT)
-                // Reason: returns false (no throw) for apps that don't request it; those just stay as they are
-                dpm.setPermissionGrantState(admin, pkg, it, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
-            }
-        }
+        packages.forEach { pkg -> permissions(context, pkg).forEach { give(context, pkg, it) } }
     }
+
+    /** Takes a permission away and gives it back. Android ends the app's process for that, and its data stays. */
+    fun endProcess(context: Context, packageName: String) {
+        // Reason: turned off by the owner already; taking it again wouldn't end anything, and giving it back would overrule them
+        if (context.packageManager.checkPermission(ACCESS_LOCAL_NETWORK, packageName) != PackageManager.PERMISSION_GRANTED) return
+        dpm(context).setPermissionGrantState(admin(context), packageName, ACCESS_LOCAL_NETWORK, DevicePolicyManager.PERMISSION_GRANT_STATE_DENIED)
+        give(context, packageName, ACCESS_LOCAL_NETWORK)
+    }
+
+    /** Gives back what [endProcess] took, should setup have died right in between. Leaves alone what the owner turned off. */
+    fun repair(context: Context, packages: List<String>) {
+        packages.filter { dpm(context).getPermissionGrantState(admin(context), it, ACCESS_LOCAL_NETWORK) == DevicePolicyManager.PERMISSION_GRANT_STATE_DENIED }
+            .forEach { give(context, it, ACCESS_LOCAL_NETWORK) }
+    }
+
+    private fun give(context: Context, packageName: String, permission: String) {
+        // Reason: first DEFAULT, as Android skips a grant it has already made, even if the app was removed and installed again since.
+        // Last DEFAULT, which keeps the grant and lets the owner turn it off in Android's settings.
+        // It returns false (no throw) for apps that don't request it; those just stay as they are
+        listOf(DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED, DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT)
+            .forEach { dpm(context).setPermissionGrantState(admin(context), packageName, permission, it) }
+    }
+
+    private fun permissions(context: Context, packageName: String): List<String> {
+        val dav = if (packageName == LoginApp.DAVX5.packageName) DAV else emptyList()
+        return forApp(Build.VERSION.SDK_INT, requested(context, packageName)) + dav
+    }
+
+    private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
+
+    private fun admin(context: Context) = ComponentName(context, AdminReceiver::class.java)
 
     private fun requested(context: Context, packageName: String): List<String> = try {
         context.packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toList()

@@ -54,8 +54,7 @@ object SignIn {
     /** Signs in to the apps of `scripts`, then brings setup back. Blocking. */
     fun run(context: Context, scripts: Map<LoginApp, SignInScript>) {
         homeAway = false
-        // Reason: puts back what endProcess took, should setup have died right in between
-        if (context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)) Grants.grant(context, scripts.values.map { it.packageName })
+        if (isDeviceOwner(context)) Grants.repair(context, scripts.values.map { it.packageName })
         var cutShort = false
         val signedIn = withService(context) { service ->
             scripts.filter { (app, script) -> service.signIn(script) || (app == LoginApp.ELEMENT && secondTry(context, service, script)) }.keys
@@ -90,7 +89,7 @@ object SignIn {
         fun goesThrough(vararg steps: Step) = service.signIn(SignInScript(script.packageName, open, steps.toList()), LOOK_MS)
         if (goesThrough(Step.See("Chats")) || goesThrough(Step.Tap("Not now"), Step.See("Chats"))) return true
         if (!goesThrough(Step.See("Device removed"))) {
-            endProcess(context, script.packageName)
+            if (isDeviceOwner(context)) Grants.endProcess(context, script.packageName)
             // Reason: it locked up before it saved the sign-in, and is back at its welcome page
             if (goesThrough(Step.See("Sign in manually"))) return service.signIn(script)
             return service.signIn(SignInScript(script.packageName, open, listOf(Step.Tap("Not now"), Step.See("Chats"))))
@@ -127,16 +126,6 @@ object SignIn {
         }
     }
 
-    /** Ends an app's process and keeps its data: Android does that when a permission is taken away. Device owner only. */
-    private fun endProcess(context: Context, packageName: String) {
-        val dpm = context.getSystemService(DevicePolicyManager::class.java)
-        if (!dpm.isDeviceOwnerApp(context.packageName)) return
-        val admin = ComponentName(context, AdminReceiver::class.java)
-        // Reason: not by hiding the app, which takes its icon off the home screen
-        dpm.setPermissionGrantState(admin, packageName, Grants.ACCESS_LOCAL_NETWORK, DevicePolicyManager.PERMISSION_GRANT_STATE_DENIED)
-        Grants.grant(context, listOf(packageName))
-    }
-
     /** Empties an app, as if just installed. Device owner only. */
     private fun startOver(context: Context, packageName: String) {
         val dpm = context.getSystemService(DevicePolicyManager::class.java)
@@ -144,7 +133,11 @@ object SignIn {
         val done = CountDownLatch(1)
         dpm.clearApplicationUserData(ComponentName(context, AdminReceiver::class.java), packageName, Runnable::run) { _, _ -> done.countDown() }
         done.await(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        // Reason: Android takes an emptied app's permissions away too
+        Grants.grant(context, listOf(packageName))
     }
+
+    private fun isDeviceOwner(context: Context) = context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)
 
     private fun connect(): SignInService? {
         val deadline = System.currentTimeMillis() + CONNECT_TIMEOUT_MS

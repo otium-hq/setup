@@ -1,8 +1,10 @@
 package run.otium.setup
 
 import android.app.LocaleManager
+import android.app.admin.DevicePolicyManager
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.os.LocaleList
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -43,6 +45,19 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             // assert
             compose.onNodeWithText("Server: example.org").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun aHomeThatGaveNoNotificationLoginIsSaid() {
+        // arrange
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
+        val dpm = context.getSystemService(DevicePolicyManager::class.java)
+        dpm.setApplicationRestrictions(ComponentName(context, AdminReceiver::class.java), Push.NTFY, null)
+        // act
+        ActivityScenario.launch(MainActivity::class.java).use {
+            // assert
+            compose.onNodeWithText("Your home didn't set up notifications", substring = true).assertIsDisplayed()
         }
     }
 

@@ -98,8 +98,8 @@ object MercuryApp {
         // Reason: Mercury greets the owner as soon as any device is signed in, and that has to be Element
         if (LoginApp.ELEMENT !in Logins.signedIn(context)) return null
         val owner = Logins.load(context).firstOrNull { it.app == LoginApp.ELEMENT } ?: return null
-        Grants.grant(context, listOf(PACKAGE))
         val current = load(context)
+        if (current == null) Grants.grant(context, listOf(PACKAGE))
         val mercury = Mercury(device(context), Phone::ask)
         val login = mercury.signIn(owner, current) ?: return false
         if (login != current) save(context, login)

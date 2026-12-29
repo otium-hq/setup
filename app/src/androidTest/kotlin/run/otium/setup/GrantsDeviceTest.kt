@@ -42,6 +42,21 @@ class GrantsDeviceTest {
         assertThat(granted).isEqualTo(PackageManager.PERMISSION_GRANTED)
     }
 
+    /** It's the owner's phone: what they turn off in Android's settings stays off. */
+    @Test
+    fun theOwnerCanTakeAGrantBack() {
+        // arrange
+        reinstallFixture()
+        Grants.grant(context, listOf(FIXTURE))
+        // act
+        shell("pm revoke $FIXTURE ${Manifest.permission.POST_NOTIFICATIONS}")
+        Grants.repair(context, listOf(FIXTURE))
+        // assert
+        val granted = context.packageManager.checkPermission(Manifest.permission.POST_NOTIFICATIONS, FIXTURE)
+        shell("pm uninstall $FIXTURE")
+        assertThat(granted).isEqualTo(PackageManager.PERMISSION_DENIED)
+    }
+
     private fun reinstallFixture() {
         shell("pm uninstall $FIXTURE")
         val apk = File(context.cacheDir, "fixture.apk").apply { writeBytes(instrumentation.context.assets.open("fixture.apk").readBytes()) }

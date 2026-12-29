@@ -66,4 +66,5 @@
     <string name="signing_in">Signing you in to your apps. Each one opens by itself; you don\'t have to do anything.</string>
     <string name="waiting_for_mercury">Almost done. Mercury is about to say hello.</string>
     <string name="app_by_hand">%1$s: not signed in yet. Tap Sign in by hand for what to enter.</string>
+    <string name="push_missing">Your home didn\'t set up notifications for this phone, so you won\'t hear about new messages until you open the app.</string>
 </resources>

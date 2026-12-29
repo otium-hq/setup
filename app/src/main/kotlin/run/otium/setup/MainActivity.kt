@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
         Log.i(TAG, "started, deviceOwner=$deviceOwner, configured=${owner != null}")
         if (deviceOwner) {
             // Reason: Android 17 drops connections to the home's own network without it
-            Grants.grant(this, listOf(packageName))
+            if (owner?.signedUp != true) Grants.grant(this, listOf(packageName))
             val asked = intent.action == ACTION_PROVISION
             // Reason: with a saved state too: Android may have killed setup halfway, and Joining ignores a second start
             if (owner?.signedUp == false || (asked && savedInstanceState == null)) {
