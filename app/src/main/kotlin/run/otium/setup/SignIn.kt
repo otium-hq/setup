@@ -114,26 +114,26 @@ object SignIn {
     }
 
     /**
-     * For an Element X that didn't get through its login form. True if it's signed in after all: sometimes it locks up once the home has let it in,
-     * and only a new process goes on. After a new code it shows a page without a form, and only
-     * emptying it helps; the chats are all on the home. Emptied for no other reason, or the owner would lose drafts.
+     * For an Element X that didn't get through its login form. True if it's signed in after all: sometimes it locks up once the home has let it in, and only a new process goes on.
+     * After a new code it shows a page without a form, and only emptying it helps; the chats are all on the home. Emptied for no other reason, or the owner would lose drafts.
      */
     private fun finishElement(context: Context, service: SignInService, script: SignInScript): Boolean {
         // Reason: CLEAR_TASK, or a page it got stuck on just comes back
         val open = context.packageManager.getLaunchIntentForPackage(script.packageName)?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
         fun goesThrough(vararg steps: Step) = service.signIn(SignInScript(script.packageName, open, steps.toList()), LOOK_MS)
-        if (goesThrough(Step.See("Chats")) || goesThrough(Step.Tap("Not now"), Step.See("Chats"))) return true
-        if (!goesThrough(Step.See("Device removed"))) {
+        fun unlock(): Boolean {
             if (isDeviceOwner(context)) Grants.endProcess(context, script.packageName)
             // Reason: it locked up before it saved the sign-in, and is back at its welcome page
             if (goesThrough(Step.See("Sign in manually"))) return service.signIn(script)
             return service.signIn(SignInScript(script.packageName, open, listOf(Step.Tap("Not now"), Step.See("Chats"))))
         }
+        if (goesThrough(Step.See("Chats")) || goesThrough(Step.Tap("Not now"), Step.See("Chats"))) return true
+        if (!goesThrough(Step.See("Device removed"))) return unlock()
         // Reason: emptied while the home is away, Element X couldn't sign in again
-        homeAway = !homeAnswers(context)
-        if (homeAway) return false
+        if (!homeAnswers(context)) return false.also { homeAway = true }
         startOver(context, script.packageName)
-        return service.signIn(script)
+        // Reason: it can lock up in this sign-in too
+        return service.signIn(script) || (!service.left && !service.stopped && unlock())
     }
 
     /** Asks without a sign-in: the home takes only a few in a row. */
