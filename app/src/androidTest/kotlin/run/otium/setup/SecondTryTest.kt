@@ -64,7 +64,7 @@ class SecondTryTest {
         Thread.sleep(2_000)
         // assert
         assertThat(OwnerConfig.load(context)?.finished).isTrue()
-        assertThat(shell("dumpsys activity services run.otium.setup/.Unfinished")).doesNotContain("ServiceRecord")
+        assertThat(shell("dumpsys activity services run.otium.setup")).doesNotContain("run.otium.setup/.Unfinished")
     }
 
     private fun tapSignMeIn(signsIn: Boolean) = ActivityScenario.launch(MainActivity::class.java).use {
