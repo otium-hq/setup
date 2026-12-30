@@ -5,12 +5,23 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.net.InetAddress
 import java.net.InetSocketAddress
 
 @RunWith(RobolectricTestRunner::class)
 class PhoneTest {
+    /** 369 MB: any app behind it would wait for all of that. */
+    @Test
+    fun `the browser is Kromite and comes last`() {
+        // act
+        val apps = Phone.sources(RuntimeEnvironment.getApplication()).flatMap { it.apps }
+        // assert
+        assertThat(apps.last()).isEqualTo("org.askanen.kromite")
+        assertThat(apps).doesNotContain("org.mozilla.fennec_fdroid")
+    }
+
     /** The home answers the owner in this language, for example why it says no. */
     @Test
     @Config(qualifiers = "es-rES")

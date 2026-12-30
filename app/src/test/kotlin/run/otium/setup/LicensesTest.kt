@@ -26,6 +26,13 @@ class LicensesTest {
     }
 
     @Test
+    fun kromiteCreditNamesTheLicenseAndTheSource() {
+        val text = Licenses.entries.single { it.name == "Kromite" }.text
+        assertTrue(text.contains("GPL-3.0"))
+        assertTrue(text.contains("https://github.com/askanen/kromite"))
+    }
+
+    @Test
     fun wallpaperCreditNamesBothSources() {
         val text = Licenses.entries.single { it.name == "Wallpapers" }.text
         assertTrue(text.contains("adi1090x/dynamic-wallpaper"))

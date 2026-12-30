@@ -19,14 +19,14 @@ object Phone {
     private const val AWAKE_MS = 30 * 60_000L
     private const val CODE_PAGE = "http://otium.local:8788/code"
 
-    /** The OTIUM repo, then f-droid.org. */
-    fun provisioner(context: Context): Provisioner {
-        val sources = listOf(
-            source(context, "otium", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS.toList()),
-            source(context, "fdroid", BuildConfig.FDROID_ORG_URL, BuildConfig.FDROID_ORG_FINGERPRINT, BuildConfig.FDROID_ORG_APPS.toList()),
-        )
-        return provisioner(context, sources)
-    }
+    /** The OTIUM repo, f-droid.org, then what is big in the OTIUM repo. */
+    fun sources(context: Context) = listOf(
+        source(context, "otium", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS.toList()),
+        source(context, "fdroid", BuildConfig.FDROID_ORG_URL, BuildConfig.FDROID_ORG_FINGERPRINT, BuildConfig.FDROID_ORG_APPS.toList()),
+        source(context, "otium-last", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS_LAST.toList()),
+    )
+
+    fun provisioner(context: Context) = provisioner(context, sources(context))
 
     fun provisioner(context: Context, sources: List<Source>) = Provisioner(
         sources,
@@ -51,9 +51,9 @@ object Phone {
         }
     }
 
-    fun source(context: Context, name: String, url: String, fingerprint: String, apps: List<String>): Source {
+    fun source(context: Context, name: String, url: String, fingerprint: String, apps: List<String>, abis: List<String> = Build.SUPPORTED_ABIS.toList()): Source {
         val dir = File(context.cacheDir, "repo-$name").apply { mkdirs() }
-        return Source(FdroidRepo(url, fingerprint, dir, Build.SUPPORTED_ABIS.toList(), { url, file -> download(url, file) })::latest, apps)
+        return Source(FdroidRepo(url, fingerprint, dir, abis, { url, file -> download(url, file) })::latest, apps)
     }
 
     /** Looks for the home on the Wi-Fi, at `url`. */

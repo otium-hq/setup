@@ -14,7 +14,9 @@ class OtiumRepoTest {
     @Test
     fun everyOtiumAppHasAVerifiedRelease() {
         // arrange
-        val source = Phone.source(context, "otium", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS.toList())
+        val apps = (BuildConfig.OTIUM_APPS + BuildConfig.OTIUM_APPS_LAST).toList()
+        // Reason: what the owner's phone gets. Kromite has no build for the emulator's processor
+        val source = Phone.source(context, "otium", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, apps, abis = listOf("arm64-v8a"))
         // act
         val releases = source.apps.map(source.latest)
         // assert

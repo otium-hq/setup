@@ -17,7 +17,6 @@ product:
   # The owner's list: launcher grid, dock, then installed but off the launcher.
   # Lineage Messaging ships in the ROM, not from a repo.
   fdroidOrgApps:
-    - org.mozilla.fennec_fdroid
     - me.hackerchick.catima
     - org.schabi.newpipe
     - de.wger.flutter
@@ -30,3 +29,6 @@ product:
     - io.element.android.x
     - app.comaps.fdroid
     - at.bitfire.davdroid
+  # From OTIUM's repo too, but after everything else: 369 MB, and no app should wait behind that
+  otiumAppsLast:
+    - org.askanen.kromite

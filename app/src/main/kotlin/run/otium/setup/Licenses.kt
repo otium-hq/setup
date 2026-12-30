@@ -1,6 +1,6 @@
 package run.otium.setup
 
-/** Third-party artwork and fonts shipped in OTIUM, with the attribution their licenses require. */
+/** Third-party artwork, fonts and the browser shipped in OTIUM, with the attribution their licenses require. */
 object Licenses {
     data class Entry(val name: String, val text: String)
 
@@ -28,6 +28,7 @@ object Licenses {
                 "Twemoji Mozilla font from mozilla/twemoji-colr v0.7.0, commit " +
                     "c0460fdb2654dee584e75c4913bfa9fd2f873338 (Apache-2.0 code, CC BY 4.0 artwork)",
             ),
+            Entry("Kromite", "Kromite, the browser — GPL-3.0, source at https://github.com/askanen/kromite"),
             Entry(
                 "Wallpapers",
                 "Dynamic wallpapers: 'mountains' from adi1090x/dynamic-wallpaper (© Aditya Shakya, " +
