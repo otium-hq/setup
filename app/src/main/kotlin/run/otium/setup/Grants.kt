@@ -7,6 +7,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.UserManager
+import android.util.Log
+
+private const val TAG = "Grants"
+private const val PHONE = "org.fossify.phone"
+private const val MESSAGES = "org.fossify.messages"
 
 /** Permissions setup grants each installed app up front, so none has to ask the owner. Device owner only. */
 object Grants {
@@ -32,6 +37,23 @@ object Grants {
     /** Grants each installed app in `packages` what [forApp] gives it. Only for new apps: it turns on again what the owner turned off. */
     fun grant(context: Context, packages: List<String>) {
         packages.forEach { pkg -> permissions(context, pkg).forEach { give(context, pkg, it) } }
+    }
+
+    /** Gives our phone and messages apps the owner's calls and texts. Only right after an install, or it would overrule an owner who picked another app. */
+    fun makeDefault(context: Context, packageName: String) {
+        if (!isDeviceOwner(context)) return
+        when (packageName) {
+            MESSAGES -> dpm(context).setDefaultSmsApplication(admin(context), packageName)
+
+            PHONE -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                try {
+                    dpm(context).setDefaultDialerApplication(packageName)
+                } catch (refused: IllegalArgumentException) {
+                    // Reason: Android's own phone app still takes the calls, and that's no reason to end a first boot
+                    Log.w(TAG, "$packageName can't be the phone app", refused)
+                }
+            }
+        }
     }
 
     /** Takes a permission away and gives it back. Android ends the app's process for that, and its data stays. */

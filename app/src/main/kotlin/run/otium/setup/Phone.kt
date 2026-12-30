@@ -1,6 +1,7 @@
 package run.otium.setup
 
 import android.content.Context
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.os.Build
@@ -42,10 +43,15 @@ object Phone {
         Build.VERSION.SDK_INT,
         installedVersion = { installedVersion(context, it) },
         fetch = { release, progress -> fetch(context, release, progress) },
-        install = Installer(context)::install,
+        install = { app, apk -> install(context, app, apk) },
         wait = Thread::sleep,
         awake = { awake(context, it) },
     )
+
+    private fun install(context: Context, packageName: String, apk: File): Int {
+        val new = !installed(context, packageName)
+        return Installer(context).install(packageName, apk).also { if (new && it == PackageInstaller.STATUS_SUCCESS) Grants.makeDefault(context, packageName) }
+    }
 
     /** Downloads the app. A big one only while the network costs nothing: the owner may have left the house with a phone that looks done. */
     fun fetch(context: Context, release: Release, progress: (Float) -> Unit): File {
