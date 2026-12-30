@@ -72,6 +72,10 @@ class SignInService : AccessibilityService() {
     var left = false
         private set
 
+    /** How many steps of the last script worked. */
+    var stepsDone = 0
+        private set
+
     fun stop() {
         stopped = true
         mainExecutor.execute { cover?.lift() }
@@ -95,7 +99,9 @@ class SignInService : AccessibilityService() {
         val stuck = script.steps.withIndex().firstOrNull { (index, step) ->
             val again = script.steps.getOrNull(index - 1)?.takeIf { it is Step.Tap && it.again }
             !waitFor(script.packageName, step, stepTimeoutMs, again)
-        } ?: return true
+        }
+        stepsDone = stuck?.index ?: script.steps.size
+        if (stuck == null) return true
         // Reason: the step's number, not the step: it holds the password
         Log.w(TAG, "${script.packageName}: step ${stuck.index + 1} didn't work")
         return false

@@ -1,9 +1,12 @@
 package run.otium.setup
 
+import android.accounts.Account
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 
+/** The extra DAVx5 reads the user name from. */
+private const val DAV_USER = "username"
 private const val DAV_SWITCH = "synchronize this collection"
 
 /** One move on an app's login screen, tried until it works or time runs out. */
@@ -23,6 +26,18 @@ sealed interface Step {
 
 /** How setup signs an app in: the screen to open, then the steps. */
 data class SignInScript(val packageName: String, val open: Intent, val steps: List<Step>)
+
+/** The first steps of DAVx5's script: they make its account. It refuses to when it has one already, so past them the account is new. */
+const val DAV_ACCOUNT_STEPS = 2
+
+/** Finishes a DAVx5 that made its account and then got stuck, sometimes on an empty page: opened anew, the page shows what the home has. */
+fun finishDav(script: SignInScript): SignInScript {
+    // Reason: DAVx5 names the account after the user
+    val account = Account(requireNotNull(script.open.getStringExtra(DAV_USER)), "bitfire.at.davdroid")
+    // Reason: CLEAR_TASK, or the page it got stuck on just comes back
+    val open = Intent().setClassName(script.packageName, "at.bitfire.davdroid.ui.account.AccountActivity").putExtra("account", account).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    return script.copy(open = open, steps = script.steps.drop(DAV_ACCOUNT_STEPS))
+}
 
 /** Null for an app setup can't sign in, or one that isn't installed. */
 fun signInScript(context: Context, login: Login): SignInScript? {
@@ -51,7 +66,7 @@ fun signInScript(context: Context, login: Login): SignInScript? {
         // Reason: DAVx5 syncs nothing until told what; the home has one address book and one calendar
         LoginApp.DAVX5 -> SignInScript(
             app,
-            Intent().setClassName(app, "at.bitfire.davdroid.ui.setup.LoginActivity").setData(Uri.parse(login.url)).putExtra("username", login.user).putExtra("password", login.secret),
+            Intent().setClassName(app, "at.bitfire.davdroid.ui.setup.LoginActivity").setData(Uri.parse(login.url)).putExtra(DAV_USER, login.user).putExtra("password", login.secret),
             listOf(Step.Tap("Login"), Step.Tap("Finish"), Step.Tap("CardDAV"), Step.TurnOn(DAV_SWITCH), Step.Tap("CalDAV"), Step.TurnOn(DAV_SWITCH)),
         )
     }

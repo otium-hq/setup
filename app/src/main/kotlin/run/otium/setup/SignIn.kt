@@ -61,7 +61,7 @@ object SignIn {
         if (isDeviceOwner(context)) Grants.repair(context, scripts.values.map { it.packageName })
         withService(context) { service ->
             scripts.filter { (app, script) ->
-                (service.attempt(script) || (app == LoginApp.ELEMENT && secondTry(context, service, script))).also { signedIn ->
+                (service.attempt(script) || secondTry(context, service, app, script)).also { signedIn ->
                     // Reason: its row changes now, not when all are done
                     if (signedIn) Logins.addSignedIn(context, setOf(app))
                     if (signedIn || !(service.left || service.stopped)) results = results + (app to signedIn)
@@ -77,14 +77,26 @@ object SignIn {
         start(context, possible(context, Logins.load(context)))
     }
 
+    /** Not after the owner stopped setup or went elsewhere: then the app isn't stuck. */
+    private fun secondTry(context: Context, service: SignInService, app: LoginApp, script: SignInScript): Boolean = when {
+        service.left || service.stopped -> false
+
+        app == LoginApp.ELEMENT -> finishElement(context, service, script)
+
+        app == LoginApp.DAVX5 && service.stepsDone >= DAV_ACCOUNT_STEPS -> {
+            if (isDeviceOwner(context)) Grants.endProcess(context, script.packageName)
+            service.signIn(finishDav(script))
+        }
+
+        else -> false
+    }
+
     /**
      * For an Element X that didn't get through its login form. True if it's signed in after all: sometimes it locks up once the home has let it in,
      * and only a new process goes on. After a new code it shows a page without a form, and only
      * emptying it helps; the chats are all on the home. Emptied for no other reason, or the owner would lose drafts.
      */
-    private fun secondTry(context: Context, service: SignInService, script: SignInScript): Boolean {
-        // Reason: the owner stopped setup or went elsewhere; Element X isn't stuck
-        if (service.left || service.stopped) return false
+    private fun finishElement(context: Context, service: SignInService, script: SignInScript): Boolean {
         // Reason: CLEAR_TASK, or a page it got stuck on just comes back
         val open = context.packageManager.getLaunchIntentForPackage(script.packageName)?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
         fun goesThrough(vararg steps: Step) = service.signIn(SignInScript(script.packageName, open, steps.toList()), LOOK_MS)
