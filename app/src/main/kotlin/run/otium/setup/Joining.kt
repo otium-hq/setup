@@ -42,6 +42,7 @@ object Joining {
     /** Whether this process ran already. After a run it keeps trying the apps that couldn't be had. */
     private var ran = false
     private val oneRun = OneRun()
+    val going get() = oneRun.going
 
     /**
      * Goes on with a first boot that isn't finished: after a restart, or once the owner is back from a call. Every step skips what's already done.
@@ -78,6 +79,7 @@ object Joining {
             } finally {
                 lockDue = false
                 running = false
+                if (!Unfinished.due(OwnerConfig.load(context), going = false)) Unfinished.hide(context)
             }
         }
     }

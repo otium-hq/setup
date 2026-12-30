@@ -37,6 +37,8 @@
     <string name="let_go">Iniciar sesión y perderlos</string>
     <string name="stalled">Ahora no se puede descargar. Comprueba el wifi; OTIUM Setup sigue por su cuenta.</string>
     <string name="connect_again">Volver a conectar con mi casa</string>
+    <string name="unfinished_phone">Tu teléfono aún no está listo</string>
+    <string name="tap_to_go_on">Toca para seguir.</string>
     <string name="home_away">Tu casa no responde ahora, así que OTIUM Setup ha dejado Element X como estaba. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="mercury_trying">Mercury: tu casa aún no acepta la conexión. Deja OTIUM Setup abierto; lo sigue intentando.</string>
     <string name="mercury_refused">Mercury: tu casa tiene contraseñas nuevas. Vuelve a configurar este teléfono con un código nuevo.</string>

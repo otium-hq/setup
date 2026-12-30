@@ -40,6 +40,8 @@
     <string name="let_go">Sign in and lose them</string>
     <string name="stalled">Can\'t download right now. Check the Wi-Fi; setup goes on by itself.</string>
     <string name="connect_again">Connect to my home again</string>
+    <string name="unfinished_phone">Your phone isn\'t finished yet</string>
+    <string name="tap_to_go_on">Tap to go on.</string>
     <string name="home_away">Your home doesn\'t answer right now, so setup left Element X as it was. Check the connection and try again.</string>
     <string name="mercury_trying">Mercury: your home isn\'t taking the sign-in yet. Keep setup open; it keeps trying.</string>
     <string name="mercury_refused">Mercury: your home has new passwords. Set this phone up again with a new code.</string>

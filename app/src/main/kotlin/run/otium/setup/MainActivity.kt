@@ -127,6 +127,16 @@ class MainActivity : ComponentActivity() {
         if (wasAtRisk && !pushAtRisk) Push.wake(this)
     }
 
+    override fun onStart() {
+        super.onStart()
+        Unfinished.hide(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) Unfinished.show(this)
+    }
+
     override fun onDestroy() {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(wifi)
         super.onDestroy()

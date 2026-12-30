@@ -78,6 +78,9 @@ class SignInService : AccessibilityService() {
     var left = false
         private set
 
+    /** Whether the owner went off and is now back in setup, not in the app being signed in. */
+    private var returned = false
+
     fun stop() {
         stopped = true
         mainExecutor.execute { cover?.lift() }
@@ -105,6 +108,12 @@ class SignInService : AccessibilityService() {
             !waitFor(script.packageName, step, stepTimeoutMs, again)
         }
         if (stuck == null) return true
+        if (returned) {
+            // Reason: opened again, the apps show their login page from the start
+            returned = false
+            liftedAt = null
+            return signIn(script, stepTimeoutMs)
+        }
         // Reason: the step's number, not the step: it holds the password
         Log.w(TAG, "${script.packageName}: step ${stuck.index + 1} didn't work")
         return false
@@ -121,7 +130,10 @@ class SignInService : AccessibilityService() {
                 deadline = back + timeoutMs
                 liftedAt = liftedAt?.let { back }
             }
-            val screen = rootInActiveWindow?.takeIf { it.packageName == packageName }
+            val front = rootInActiveWindow
+            returned = liftedAt != null && front?.packageName == this.packageName
+            if (returned) return false
+            val screen = front?.takeIf { it.packageName == packageName }
             liftedAt?.let { since ->
                 val away = SystemClock.elapsedRealtime() - since
                 left = screen == null && away > AWAY_MS

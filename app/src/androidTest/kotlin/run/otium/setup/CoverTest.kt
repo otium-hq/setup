@@ -100,6 +100,18 @@ class CoverTest {
         assertThat(within(LIFT_MS) { !covered() }).isTrue()
     }
 
+    /** Home, then setup's notification: the sign-in must go on, not sit there until it gives up. */
+    @Test
+    fun anOwnerWhoComesBackToSetupFindsTheSignInGoingOn() {
+        // arrange
+        shell("input keyevent KEYCODE_HOME")
+        assertThat(within(LIFT_MS) { lifted() }).isTrue()
+        // act
+        shell("am start -n run.otium.setup/.MainActivity")
+        // assert
+        assertThat(within(10_000) { covered() && front().contains(CONTACTS) }).isTrue()
+    }
+
     /** A new code interrupts the old run wherever it is, also while it types into an app. */
     @Test
     fun aSignInThatANewCodeCutsShortLeavesNothingBehind() {

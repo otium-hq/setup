@@ -14,6 +14,8 @@ class OneRun {
     private var run: Thread? = null
     private var code: String? = null
 
+    val going get() = run != null
+
     /** What to start once the run of an older code has ended. */
     private var next: (() -> Unit)? = null
 
