@@ -24,6 +24,8 @@ class PaperlessTest {
     @Test
     fun aServerThatMissesTheFirstCallIsAskedAgain() {
         // arrange
+        // Reason: setup comes to the front at the end, and would go on with a sign-up an earlier test left unfinished
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
         val app = LoginApp.PAPERLESS.packageName
         // Reason: without the flag, Android switches setup's sign-in service off
         InstrumentationRegistry.getInstrumentation().getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand("pm clear $app").close()

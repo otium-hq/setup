@@ -21,8 +21,11 @@ class LanguageTest {
     @Before
     fun onOurRom() = assumeTrue(Language.allowed(context))
 
+    // Reason: JUnit cleans up after a skipped test too
     @After
-    fun backToEnglish() = Language.setPhone(context, "en-US")
+    fun backToEnglish() {
+        if (Language.allowed(context)) Language.setPhone(context, "en-US")
+    }
 
     @Test
     fun theWholePhoneSpeaksTheChosenLanguage() {

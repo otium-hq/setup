@@ -33,6 +33,8 @@ class SignInTest {
 
     @Before
     fun signedOut() {
+        // Reason: setup comes to the front at the end, and would go on with a sign-up an earlier test left unfinished
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
         shell("pm grant run.otium.setup android.permission.WRITE_SECURE_SETTINGS")
         LoginApp.entries.forEach { shell("pm clear ${it.packageName}") }
         Grants.grant(context, LoginApp.entries.map { it.packageName })

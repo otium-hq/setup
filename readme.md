@@ -106,10 +106,12 @@ adb install run.otium.ntfy.apk   # from ../ntfy-android/build/out
 ./gradlew connectedLocalDebugAndroidTest
 ```
 
-`SignInTest` signs the real apps in through their own login screens, and `MercuryAppTest` signs Mercury in. They also need, on the emulator, Element X and Paperless from f-droid.org, Mercury from `../mercury` and platform's test plug-in, and on the laptop:
+`SignInTest`, `PaperlessTest` and `DavTest` sign the real apps in through their own login screens, and `MercuryAppTest` signs Mercury in. They also need, on the emulator, Element X, Paperless and DAVx5 from f-droid.org, Mercury from `../mercury` and platform's test plug-in, and on the laptop:
 
 ```sh
 ./test-apps.sh &                                              # Matrix and Paperless at a real home's versions; wait for "ready"
 ../platform/e2e/plugin/app/build.sh plugin.apk && adb install plugin.apk
 python3 ../platform/e2e/plugin/web.py 8020 ada web-pass &
 ```
+
+`LanguageTest` runs only where setup ships in the ROM, and is skipped anywhere else.
