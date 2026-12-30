@@ -24,7 +24,7 @@ class Provisioner(
     private val sources: List<Source>,
     private val sdk: Int,
     private val installedVersion: (String) -> Long?,
-    private val fetch: (String, (Float) -> Unit) -> File,
+    private val fetch: (Release, (Float) -> Unit) -> File,
     private val install: (String, File) -> Int,
     private val wait: (Long) -> Unit,
     private val awake: (() -> Unit) -> Unit,
@@ -67,7 +67,7 @@ class Provisioner(
         if ((installedVersion(packageName) ?: -1) >= release.versionCode) return Outcome.State.CURRENT
         if (release.minSdk > sdk) return Outcome.State.NEEDS_NEWER_ANDROID
         progress(0f)
-        val apk = online { fetch(release.apkUrl, progress) } ?: return Outcome.State.WAITING
+        val apk = online { fetch(release, progress) } ?: return Outcome.State.WAITING
         progress(1f)
         // Reason: the signed index vouches for this hash; installing anything else would trust the network
         if (sha256(apk) != release.sha256.lowercase()) return Outcome.State.BAD_HASH

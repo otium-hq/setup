@@ -56,6 +56,9 @@ object MercuryApp {
         }
     }
 
+    /** Whether Mercury can say hello: that takes Element, ntfy and the home. */
+    fun canGreet(context: Context, owner: OwnerConfig) = listOf(Push.NTFY, LoginApp.ELEMENT.packageName).all { Phone.installed(context, it) } && Phone.answers(owner.signUp)
+
     /** Waits up to `timeoutMs` for Mercury's first words. Blocking. False if they aren't there by then. */
     fun waitForHello(context: Context, timeoutMs: Long): Boolean {
         val deadline = SystemClock.elapsedRealtime() + timeoutMs

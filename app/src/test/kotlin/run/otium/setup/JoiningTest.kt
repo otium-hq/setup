@@ -1,8 +1,10 @@
 package run.otium.setup
 
 import android.app.Application
+import android.content.pm.PackageInfo
 import android.os.Looper
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,17 +43,43 @@ class JoiningTest {
         assertThat(Unfinished.due(OwnerConfig.load(context), going = false)).isFalse()
     }
 
+    /** Else a restart during the browser's download would bring the progress page back, and wait for the home. */
+    @Test
+    fun `a phone that only lacks the browser goes on with just that`() {
+        // arrange
+        Phone.firstSources(context).flatMap { it.apps }.forEach { app -> shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = app }) }
+        val owner = OwnerConfig("greeted.invalid", "code-3", pairingToken = null, signedUp = true, guided = true, greeted = true)
+        OwnerConfig.save(context, owner)
+        // act
+        Joining.start(context, owner, guided = true)
+        // assert
+        assertThat(waitsUntil { Joining.apps.map { it.packageName } == listOf("org.askanen.kromite") }).isTrue()
+        assertThat(Joining.running).isFalse()
+        assertThat(Joining.outcomes.none { it.id == R.string.waiting_for_home }).isTrue()
+    }
+
+    /** Else its last word to the main thread gets lost with this test's, and the next test can't start a run. */
+    @After
+    fun noRunIsLeft() {
+        waitsUntil {
+            Thread.getAllStackTraces().keys.filter { it.name == "provision" }.forEach(Thread::interrupt)
+            !Joining.going
+        }
+    }
+
     private fun start(domain: String, code: String) {
         val owner = OwnerConfig(domain, code, pairingToken = null)
         OwnerConfig.save(context, owner)
         Joining.start(context, owner, guided = false)
     }
 
-    private fun waitsFor(domain: String): Boolean {
+    private fun waitsFor(domain: String) = waitsUntil { Joining.outcomes.toList().any { domain in it.detail } }
+
+    private fun waitsUntil(done: () -> Boolean): Boolean {
         val deadline = System.currentTimeMillis() + PATIENCE_MS
         while (System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
-            if (Joining.outcomes.toList().any { domain in it.detail }) return true
+            if (done()) return true
             Thread.sleep(50)
         }
         return false

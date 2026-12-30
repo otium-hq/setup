@@ -17,24 +17,28 @@ class Unfinished : Service() {
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIFICATION, notification())
+        startForeground(NOTIFICATION, notification(this))
         return START_STICKY
     }
 
-    private fun notification(): Notification {
-        // Reason: LOW makes no sound
-        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
-        val back = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.logo_small)
-            .setContentTitle(getString(R.string.unfinished_phone))
-            .setContentText(getString(R.string.tap_to_go_on))
-            .setContentIntent(back)
-            .setOngoing(true)
-            .build()
-    }
-
     companion object {
+        private fun notification(context: Context): Notification {
+            // Reason: LOW makes no sound
+            manager(context).createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
+            val back = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            // Reason: with the chat there, only the big apps are left, and the owner has nothing to do for them
+            val greeted = OwnerConfig.load(context)?.greeted == true
+            return Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.logo_small)
+                .setContentTitle(context.getString(if (greeted) R.string.unfinished_browser else R.string.unfinished_phone))
+                .setContentText(context.getString(if (greeted) R.string.goes_on_by_itself else R.string.tap_to_go_on))
+                .setContentIntent(back)
+                .setOngoing(true)
+                .build()
+        }
+
+        private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
+
         /** `going`: whether setup is still working. With the owner's chat there and nothing going, what's left is for them to do, on the Ready page. */
         fun due(owner: OwnerConfig?, going: Boolean): Boolean = owner == null || (owner.guided && (!owner.greeted || going))
 
@@ -43,6 +47,11 @@ class Unfinished : Service() {
             if (!context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)) return
             // Reason: not startForegroundService: an owner who comes right back would stop it before it's up, and Android ends the app for that
             if (due(OwnerConfig.load(context), Joining.going)) context.startService(Intent(context, Unfinished::class.java))
+        }
+
+        /** New words for the notice, if it's there. */
+        fun refresh(context: Context) {
+            if (manager(context).activeNotifications.any { it.id == NOTIFICATION }) manager(context).notify(NOTIFICATION, notification(context))
         }
 
         fun hide(context: Context) {

@@ -61,6 +61,9 @@ class SecondTryTest {
         // act
         tapSignMeIn(signsIn = true)
         shell("input keyevent KEYCODE_HOME")
+        // Reason: it looks for the browser first, and the store has none for the emulator's processor
+        val deadline = System.currentTimeMillis() + 60_000
+        while (Joining.going && System.currentTimeMillis() < deadline) Thread.sleep(200)
         Thread.sleep(2_000)
         // assert
         assertThat(OwnerConfig.load(context)?.finished).isTrue()

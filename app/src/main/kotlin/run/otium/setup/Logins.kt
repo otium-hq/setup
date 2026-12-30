@@ -65,6 +65,9 @@ object Logins {
         return LoginApp.entries.filter { it.name in names }.toSet()
     }
 
+    /** The apps on this phone that nobody has signed in yet. */
+    fun left(context: Context): List<Login> = load(context).filter { it.app !in signedIn(context) && Phone.installed(context, it.app.packageName) }
+
     fun addSignedIn(context: Context, apps: Set<LoginApp>) {
         prefs(context).edit().putStringSet(SIGNED_IN, (signedIn(context) + apps).map { it.name }.toSet()).apply()
     }

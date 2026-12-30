@@ -2,6 +2,7 @@ package run.otium.setup
 
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import org.assertj.core.api.Assertions.assertThat
@@ -36,5 +37,28 @@ class UnfinishedNotificationTest {
         shown.contentIntent.send()
         // assert
         assertThat(shadowOf(context).nextStartedActivity?.component?.className).isEqualTo(MainActivity::class.java.name)
+    }
+
+    /** With the chat there, nothing is left for the owner to do. The notice was up before, so its words have to change. */
+    @Test
+    @Config(qualifiers = "es")
+    fun `once Mercury said hello, the notice only speaks of the browser`() {
+        // arrange
+        OwnerConfig.clear(context)
+        Robolectric.buildService(Unfinished::class.java).create().startCommand(0, 1)
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true, guided = true, greeted = true))
+        // act
+        Unfinished.refresh(context)
+        // assert
+        val shown = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        assertThat(shown.extras.getCharSequence(Notification.EXTRA_TITLE)).hasToString("Tu navegador aún se está instalando")
+    }
+
+    @Test
+    fun `no notice appears for an owner who is in setup`() {
+        // act
+        Unfinished.refresh(context)
+        // assert
+        assertThat(shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications).isEmpty()
     }
 }

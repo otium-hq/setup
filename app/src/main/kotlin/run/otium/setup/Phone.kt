@@ -2,6 +2,7 @@ package run.otium.setup
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.os.Build
 import android.os.PowerManager
 import java.io.File
@@ -19,24 +20,47 @@ object Phone {
     private const val AWAKE_MS = 30 * 60_000L
     private const val CODE_PAGE = "http://otium.local:8788/code"
 
-    /** The OTIUM repo, f-droid.org, then what is big in the OTIUM repo. */
-    fun sources(context: Context) = listOf(
+    /** The OTIUM repo, then f-droid.org: what a phone needs before its owner is signed in. */
+    fun firstSources(context: Context) = listOf(
         source(context, "otium", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS.toList()),
         source(context, "fdroid", BuildConfig.FDROID_ORG_URL, BuildConfig.FDROID_ORG_FINGERPRINT, BuildConfig.FDROID_ORG_APPS.toList()),
-        source(context, "otium-last", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS_LAST.toList()),
     )
 
-    fun provisioner(context: Context) = provisioner(context, sources(context))
+    /** All of them, the big ones from the OTIUM repo last. */
+    fun sources(context: Context) = firstSources(context) + source(context, "otium-last", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS_LAST.toList())
+
+    /** Only what's still to come: the `waiting` apps, and the big ones this phone doesn't have. */
+    // Reason: a source without apps would still download its index, and F-Droid's is 75 MB
+    fun sourcesLeft(context: Context, waiting: Set<String>): List<Source> = sources(context).map { source ->
+        Source(source.latest, source.apps.filter { it in waiting || (big(it) && !installed(context, it)) })
+    }.filter { it.apps.isNotEmpty() }
+
+    private fun big(packageName: String) = packageName in BuildConfig.OTIUM_APPS_LAST
 
     fun provisioner(context: Context, sources: List<Source>) = Provisioner(
         sources,
         Build.VERSION.SDK_INT,
         installedVersion = { installedVersion(context, it) },
-        fetch = { url, progress -> File(context.cacheDir, "download.apk").also { download(url, it, progress) } },
+        fetch = { release, progress -> fetch(context, release, progress) },
         install = Installer(context)::install,
         wait = Thread::sleep,
         awake = { awake(context, it) },
     )
+
+    /** Downloads the app. A big one only while the network costs nothing: the owner may have left the house with a phone that looks done. */
+    fun fetch(context: Context, release: Release, progress: (Float) -> Unit): File {
+        val network = context.getSystemService(ConnectivityManager::class.java)
+        fun check() {
+            if (big(release.packageName) && network.isActiveNetworkMetered) throw IOException("${release.packageName} waits for Wi-Fi")
+        }
+        check()
+        return File(context.cacheDir, "download.apk").also { file ->
+            download(release.apkUrl, file) {
+                check()
+                progress(it)
+            }
+        }
+    }
 
     /** Runs `work` with the processor kept on: with the screen off it would sleep, and a download with it. */
     private fun awake(context: Context, work: () -> Unit) {

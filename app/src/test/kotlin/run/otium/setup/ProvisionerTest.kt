@@ -27,9 +27,9 @@ class ProvisionerTest {
         sources = listOf(Source({ release }, listOf("org.example.app"))),
         sdk = 30,
         installedVersion = { installed },
-        fetch = { url, _ ->
+        fetch = { asked, _ ->
             if (waits.size < dropouts) throw IOException("Wi-Fi dropped")
-            check(url == "https://repo.example.org/repo/app.apk")
+            check(asked.apkUrl == "https://repo.example.org/repo/app.apk")
             dir.newFile().apply { writeBytes(apk) }
         },
         install = { pkg, file ->
@@ -128,7 +128,7 @@ class ProvisionerTest {
             sources = apps.map { app -> Source({ release().copy(apkUrl = it) }, listOf(app)) },
             sdk = 30,
             installedVersion = { null },
-            fetch = { url, _ -> if (url == "org.example.gone") throw IOException("HTTP 404") else dir.newFile().apply { writeBytes(apk) } },
+            fetch = { asked, _ -> if (asked.apkUrl == "org.example.gone") throw IOException("HTTP 404") else dir.newFile().apply { writeBytes(apk) } },
             install = { _, _ -> 0 },
             awake = { it() },
             wait = {
