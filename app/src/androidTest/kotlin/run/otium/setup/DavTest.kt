@@ -26,8 +26,7 @@ class DavTest {
     // Reason: emptying DAVx5 keeps its account; only removing the app takes it off the phone
     @Before
     fun withoutAnAccount() {
-        // Reason: setup comes to the front at the end, and would go on with a sign-up an earlier test left unfinished
-        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
+        openSetup(::shell)
         shell("cp ${shell("pm path $DAVX5").trim().removePrefix("package:")} $COPY")
         shell("pm uninstall $DAVX5")
         shell("pm install -t $COPY")

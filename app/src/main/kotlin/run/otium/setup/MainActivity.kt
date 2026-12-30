@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
         val deviceOwner = isDeviceOwner()
         Log.i(TAG, "started, deviceOwner=$deviceOwner, configured=${owner != null}")
         if (deviceOwner) {
+            if (!Joining.running && !SignIn.running) Grants.tidyUp(this)
             // Reason: Android 17 drops connections to the home's own network without it
             if (owner?.signedUp != true) Grants.grant(this, listOf(packageName))
             val asked = intent.action == ACTION_PROVISION
@@ -106,7 +107,7 @@ class MainActivity : ComponentActivity() {
                         // Reason: Android's own screens; they offer the fingerprint after the PIN
                         Page.LOCK -> LockPage({ startActivity(Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD)) }) { startActivity(emergencyCall()) }
 
-                        Page.PROGRESS -> ProgressPage({ SignInService.connected?.stop() }) { startActivity(emergencyCall()) }
+                        Page.PROGRESS -> ProgressPage({ SignInService.connected?.stop() }, ::lookForHome) { startActivity(emergencyCall()) }
 
                         Page.STATUS -> StatusPage(domain, deviceOwner, pushAtRisk, ::lookForHome)
                     }

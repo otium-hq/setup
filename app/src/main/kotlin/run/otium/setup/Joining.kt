@@ -27,6 +27,9 @@ object Joining {
     var stalled by mutableStateOf(false)
         private set
 
+    /** Whether the home hasn't answered this run yet. It may be gone for good. */
+    val unanswered get() = running && outcomes.any { it.id == R.string.waiting_for_home } && outcomes.none { it.id == R.string.home_let_in }
+
     /** The home's last no to this phone. Setup then looks for a home again. */
     var refusal by mutableStateOf<Refusal?>(null)
         private set

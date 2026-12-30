@@ -52,10 +52,11 @@ class SignInService : AccessibilityService() {
 
     /** Gets out of the way of anything that isn't an app being signed in: a call, an emergency screen, Android asking something. */
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        val app = event.packageName?.toString() ?: return
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || app in opened || app == packageName || app == SYSTEM_UI) return
-        lift()
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && ownersOwn(event.packageName)) lift()
     }
+
+    /** Whether `app` in front means the owner is busy with something else. */
+    private fun ownersOwn(app: CharSequence?) = app != null && app.toString() !in opened + packageName + SYSTEM_UI
 
     private fun lift() {
         cover?.lift()
@@ -108,7 +109,8 @@ class SignInService : AccessibilityService() {
     fun signIn(script: SignInScript, stepTimeoutMs: Long = STEP_TIMEOUT_MS, returns: Int = RETURNS): Boolean {
         if (stopped || left) return false
         seen = false
-        waitForOwner()
+        // Reason: they may be dialing an emergency number, and the app would open over it
+        while (!stopped && (elsewhere() || ownersOwn(rootInActiveWindow?.packageName))) Thread.sleep(POLL_MS)
         mainExecutor.execute {
             opened += script.packageName
             coverUp()

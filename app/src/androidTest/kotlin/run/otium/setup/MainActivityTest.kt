@@ -23,6 +23,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+private const val PIN = "1234"
+
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
     @get:Rule
@@ -45,10 +47,6 @@ class MainActivityTest {
     }
 
     private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
-
-    private companion object {
-        const val PIN = "1234"
-    }
 
     @Test
     fun launchShowsTheOwnersServer() {
@@ -101,6 +99,19 @@ class MainActivityTest {
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             // assert
             compose.onNodeWithText("Server: example.org").assertIsDisplayed()
+        }
+    }
+
+    /** Its home may be gone for good. Without a way out only a laptop or a factory reset would help. */
+    @Test
+    fun aPhoneWhoseHomeNeverAnswersCanLookForAnother() {
+        // arrange
+        OwnerConfig.save(context, OwnerConfig("home.invalid", "t", pairingToken = null))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            // act
+            compose.onNodeWithText("Connect to my home again").performClick()
+            // assert
+            compose.onNodeWithText("Looking for your home", substring = true).assertIsDisplayed()
         }
     }
 

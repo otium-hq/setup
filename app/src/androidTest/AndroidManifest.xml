@@ -17,5 +17,7 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/test_accessibility" />
         </service>
+        <!-- Reason: in its own process, as it freezes and gets killed -->
+        <activity android:name="run.otium.setup.FreezingActivity" android:process=":freezing" android:exported="true" />
     </application>
 </manifest>

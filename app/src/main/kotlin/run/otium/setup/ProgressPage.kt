@@ -29,10 +29,11 @@ import androidx.compose.ui.unit.dp
  * so the owner can't see one take over from the other.
  */
 @Composable
-fun ProgressPage(stop: () -> Unit, emergency: () -> Unit) = Framed(
+fun ProgressPage(stop: () -> Unit, connect: (() -> Unit)? = null, emergency: () -> Unit) = Framed(
     R.string.progress_title,
     {
         Text(stringResource(R.string.cover_text), Modifier.padding(top = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        if (connect != null && Joining.unanswered) TextButton(connect) { Text(stringResource(R.string.connect_again)) }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             TextButton(emergency) { Text(stringResource(R.string.emergency_call)) }
             // Reason: keeps its place while there's no sign-in to stop, or the page would jump

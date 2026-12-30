@@ -21,6 +21,7 @@ class JoiningTest {
         // arrange: .invalid never answers, so this run goes on for good
         start("old.invalid", "code-1")
         assertThat(waitsFor("old.invalid")).isTrue()
+        assertThat(Joining.unanswered).isTrue()
         // act
         start("new.invalid", "code-2")
         // assert

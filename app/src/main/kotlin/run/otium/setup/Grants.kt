@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.UserManager
 
 /** Permissions setup grants each installed app up front, so none has to ask the owner. Device owner only. */
 object Grants {
@@ -35,10 +36,27 @@ object Grants {
 
     /** Takes a permission away and gives it back. Android ends the app's process for that, and its data stays. */
     fun endProcess(context: Context, packageName: String) {
+        if (!isDeviceOwner(context)) return
         // Reason: turned off by the owner already; taking it again wouldn't end anything, and giving it back would overrule them
         if (context.packageManager.checkPermission(ACCESS_LOCAL_NETWORK, packageName) != PackageManager.PERMISSION_GRANTED) return
         dpm(context).setPermissionGrantState(admin(context), packageName, ACCESS_LOCAL_NETWORK, DevicePolicyManager.PERMISSION_GRANT_STATE_DENIED)
         give(context, packageName, ACCESS_LOCAL_NETWORK)
+    }
+
+    /** Has Android close an app that freezes or crashes, without asking the owner: setup opens it again. Only while setup signs in; it's the owner's choice otherwise. */
+    fun hideErrorWindows(context: Context, hide: Boolean) {
+        if (!isDeviceOwner(context)) return
+        if (hide) {
+            dpm(context).addUserRestriction(admin(context), UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS)
+        } else {
+            dpm(context).clearUserRestriction(admin(context), UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS)
+        }
+    }
+
+    /** Tidies up after a setup that died while it signed in. */
+    fun tidyUp(context: Context) {
+        hideErrorWindows(context, false)
+        repair(context, LoginApp.entries.map { it.packageName }.filter { Phone.installed(context, it) })
     }
 
     /** Gives back what [endProcess] took, should setup have died right in between. Leaves alone what the owner turned off. */
@@ -63,6 +81,8 @@ object Grants {
         }
         return forApp(Build.VERSION.SDK_INT, requested(context, packageName)) + extra
     }
+
+    private fun isDeviceOwner(context: Context) = dpm(context).isDeviceOwnerApp(context.packageName)
 
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
 

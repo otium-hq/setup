@@ -33,8 +33,7 @@ class SignInTest {
 
     @Before
     fun signedOut() {
-        // Reason: setup comes to the front at the end, and would go on with a sign-up an earlier test left unfinished
-        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
+        openSetup(::shell)
         shell("pm grant run.otium.setup android.permission.WRITE_SECURE_SETTINGS")
         LoginApp.entries.forEach { shell("pm clear ${it.packageName}") }
         Grants.grant(context, LoginApp.entries.map { it.packageName })
@@ -115,10 +114,6 @@ class SignInTest {
     @Test
     fun anOwnerWhoLeftIsLeftAloneAndTheSignInStartsAgainWithSetup() {
         // arrange
-        shell("input keyevent KEYCODE_WAKEUP")
-        shell("wm dismiss-keyguard")
-        shell("cmd appops set run.otium.setup SYSTEM_ALERT_WINDOW allow")
-        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
         Logins.save(context, "left-${System.nanoTime()}", listOf(Login(LoginApp.PAPERLESS, "http://10.0.2.2:1", null, "t")))
         instrumentation.runOnMainSync { SignIn.start(context, SignIn.possible(context, Logins.load(context))) }
         waitUntil(20_000) { SignInService.connected?.cover?.view?.isShown == true }

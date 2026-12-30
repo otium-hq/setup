@@ -55,8 +55,7 @@ class AccessibilityTest {
     @Test
     fun signsInThoughTheHelpersEntryGotWiped() {
         // arrange
-        shell("input keyevent KEYCODE_WAKEUP")
-        shell("wm dismiss-keyguard")
+        openSetup(::shell)
         val contacts = "com.android.contacts"
         val open = checkNotNull(context.packageManager.getLaunchIntentForPackage(contacts))
         val wipe = thread {

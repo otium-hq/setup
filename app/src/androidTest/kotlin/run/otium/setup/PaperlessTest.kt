@@ -1,6 +1,7 @@
 package run.otium.setup
 
 import android.app.UiAutomation
+import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.assertj.core.api.Assertions.assertThat
@@ -21,14 +22,16 @@ const val PAPERLESS_TOKEN = "0123456789abcdef0123456789abcdef01234567"
 class PaperlessTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    // Reason: without the flag, Android switches setup's sign-in service off
+    private val automation = InstrumentationRegistry.getInstrumentation().getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+
+    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
+
     @Before
     fun signedOut() {
-        // Reason: setup comes to the front at the end, and would go on with a sign-up an earlier test left unfinished
-        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
+        openSetup(::shell)
         val app = LoginApp.PAPERLESS.packageName
-        // Reason: without the flag, Android switches setup's sign-in service off
-        InstrumentationRegistry.getInstrumentation().getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand("pm clear $app").close()
-        Thread.sleep(2_000)
+        shell("pm clear $app")
         Grants.grant(context, listOf(app))
     }
 

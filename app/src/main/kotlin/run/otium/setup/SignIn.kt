@@ -58,7 +58,6 @@ object SignIn {
     /** Signs in to the apps of `scripts`, then brings setup back. `letGo` gives up what DAVx5 hasn't sent. Blocking. */
     fun run(context: Context, scripts: Map<LoginApp, SignInScript>, letGo: Boolean = false) {
         homeAway = false
-        if (isDeviceOwner(context)) Grants.repair(context, scripts.values.map { it.packageName })
         withService(context) { service ->
             scripts.filter { (app, _) -> app != LoginApp.DAVX5 || DavAccount.madeWay(context, letGo) }.filter { (app, script) ->
                 Language.inEnglish(context, script.packageName) { service.attempt(due(context, app, script)) || secondTry(context, service, app, script) }.also { signedIn ->
@@ -100,7 +99,7 @@ object SignIn {
         app == LoginApp.ELEMENT -> finishElement(context, service, script)
 
         halfway(context, app) -> {
-            if (isDeviceOwner(context)) Grants.endProcess(context, script.packageName)
+            Grants.endProcess(context, script.packageName)
             service.signIn(finishDav(script))
         }
 
@@ -122,7 +121,7 @@ object SignIn {
         val open = context.packageManager.getLaunchIntentForPackage(script.packageName)?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
         fun goesThrough(vararg steps: Step) = service.signIn(SignInScript(script.packageName, open, steps.toList()), LOOK_MS)
         fun unlock(): Boolean {
-            if (isDeviceOwner(context)) Grants.endProcess(context, script.packageName)
+            Grants.endProcess(context, script.packageName)
             // Reason: it locked up before it saved the sign-in, and is back at its welcome page
             if (goesThrough(Step.See("Sign in manually"))) return service.signIn(script)
             return service.signIn(SignInScript(script.packageName, open, listOf(Step.Tap("Not now"), Step.See("Chats"))))
@@ -164,12 +163,14 @@ object SignIn {
         running = true
         try {
             val service = connect(context) ?: connect(context) ?: return null
+            Grants.hideErrorWindows(context, true)
             return work(service).also {
                 left = service.left
                 // Reason: never in front of whatever the owner left for
                 if (!left) service.comeBack()
             }
         } finally {
+            Grants.hideErrorWindows(context, false)
             current = null
             running = false
             SignInService.connected?.finish()
@@ -187,8 +188,6 @@ object SignIn {
         Grants.grant(context, listOf(packageName))
         Language.toEnglish(context, packageName)
     }
-
-    private fun isDeviceOwner(context: Context) = context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)
 
     /** Null if the service didn't start. Worth a second call: Android may write back an older list of services right then, without this one. */
     private fun connect(context: Context): SignInService? {
