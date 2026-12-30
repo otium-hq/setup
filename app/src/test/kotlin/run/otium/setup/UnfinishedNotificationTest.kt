@@ -13,6 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 class UnfinishedNotificationTest {
@@ -52,6 +53,16 @@ class UnfinishedNotificationTest {
         // assert
         val shown = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single()
         assertThat(shown.extras.getCharSequence(Notification.EXTRA_TITLE)).hasToString("Tu navegador aún se está instalando")
+    }
+
+    /** Else Android holds it back for 10 seconds, and new words for it get lost meanwhile. */
+    @Test
+    fun `the notice shows at once`() {
+        // act
+        val service = Robolectric.buildService(Unfinished::class.java).create().startCommand(0, 1).get()
+        // assert
+        val behavior = ReflectionHelpers.getField<Int>(shadowOf(service).lastForegroundNotification, "mFgsDeferBehavior")
+        assertThat(behavior).isEqualTo(Notification.FOREGROUND_SERVICE_IMMEDIATE)
     }
 
     @Test

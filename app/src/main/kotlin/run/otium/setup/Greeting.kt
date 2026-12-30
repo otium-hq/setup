@@ -24,4 +24,5 @@ fun signInAndGreet(context: Context, scripts: Map<LoginApp, SignInScript> = Sign
         MercuryApp.openChat(context)
     }
     OwnerConfig.save(context, owner.copy(greeted = true))
+    Unfinished.refresh(context)
 }

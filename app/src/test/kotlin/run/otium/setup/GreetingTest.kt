@@ -1,11 +1,14 @@
 package run.otium.setup
 
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.pm.PackageInfo
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -34,11 +37,14 @@ class GreetingTest {
 
     @Test
     fun `a phone where everything is signed in is done, even without the Mercury app`() {
-        // arrange
+        // arrange: the owner is elsewhere, so the notice is up
+        Robolectric.buildService(Unfinished::class.java).create().startCommand(0, 1)
         Logins.addSignedIn(context, setOf(LoginApp.PAPERLESS))
         // act
         signInAndGreet(context)
         // assert
         assertThat(OwnerConfig.load(context)?.greeted).isTrue()
+        val notice = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        assertThat(notice.extras.getCharSequence(Notification.EXTRA_TITLE)).hasToString(context.getString(R.string.unfinished_browser))
     }
 }

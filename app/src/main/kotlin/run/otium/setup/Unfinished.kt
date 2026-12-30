@@ -8,6 +8,7 @@ import android.app.Service
 import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 
 private const val CHANNEL = "unfinished"
 private const val NOTIFICATION = 1
@@ -18,6 +19,8 @@ class Unfinished : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION, notification(this))
+        // Reason: no intent means Android ended setup and brings back only this. Sign-ins need the screen, so it goes on by itself only once they're done
+        if (intent == null) OwnerConfig.load(this)?.takeIf { it.greeted }?.let { Joining.goOn(applicationContext, it, askForLock = false) }
         return START_STICKY
     }
 
@@ -34,6 +37,8 @@ class Unfinished : Service() {
                 .setContentText(context.getString(if (greeted) R.string.goes_on_by_itself else R.string.tap_to_go_on))
                 .setContentIntent(back)
                 .setOngoing(true)
+                // Reason: else Android holds it back for 10 seconds, and refresh finds nothing to change
+                .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
                 .build()
         }
 

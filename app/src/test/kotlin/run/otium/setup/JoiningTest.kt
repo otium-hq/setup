@@ -7,9 +7,11 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.util.ReflectionHelpers
 import java.util.concurrent.TimeUnit
 
 private const val PATIENCE_MS = 20_000L
@@ -58,6 +60,19 @@ class JoiningTest {
         assertThat(waitsUntil { Joining.apps.map { it.packageName } == listOf("org.askanen.kromite") }).isTrue()
         assertThat(Joining.running).isFalse()
         assertThat(Joining.outcomes.none { it.id == R.string.waiting_for_home }).isTrue()
+    }
+
+    /** Android ends setup when it needs the memory, and brings back only its service. The notice says it goes on by itself. */
+    @Test
+    fun `the browser's download goes on when Android brings setup back`() {
+        // arrange
+        ReflectionHelpers.setField(Joining, "ran", false)
+        Phone.firstSources(context).flatMap { it.apps }.forEach { app -> shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = app }) }
+        OwnerConfig.save(context, OwnerConfig("back.invalid", "code-4", pairingToken = null, signedUp = true, guided = true, greeted = true))
+        // act: this is how Android starts it again
+        Robolectric.buildService(Unfinished::class.java).create().get().onStartCommand(null, 0, 1)
+        // assert
+        assertThat(Joining.going).isTrue()
     }
 
     /** Else its last word to the main thread gets lost with this test's, and the next test can't start a run. */
