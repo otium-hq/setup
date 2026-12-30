@@ -1,14 +1,11 @@
 package run.otium.setup
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.concurrent.CountDownLatch
-import kotlin.concurrent.thread
 
 /** How long the owner waits for Mercury's hello at the end: his first words take the home a minute or two. */
 private const val HELLO_WAIT_MS = 180_000L
@@ -42,9 +39,9 @@ object Joining {
     var guided by mutableStateOf(false)
         private set
 
-    /** Whether this process ran already, and whether it's still busy: after a run it keeps trying the apps that couldn't be had. */
+    /** Whether this process ran already. After a run it keeps trying the apps that couldn't be had. */
     private var ran = false
-    private var busy = false
+    private val oneRun = OneRun()
 
     /**
      * Goes on with a first boot that isn't finished: after a restart, or once the owner is back from a call. Every step skips what's already done.
@@ -57,9 +54,12 @@ object Joining {
 
     /** Starts a run; without an `owner` it only installs the apps. Call from the main thread, with the application's context. */
     fun start(context: Context, owner: OwnerConfig?, guided: Boolean, askForLock: Boolean = false) {
-        // Reason: a run outlives the screen, so closing and reopening setup must not start a second one beside it
-        if (busy) return
-        busy = true
+        // Reason: saved again, as the old run may have cleared or changed it on its way out
+        val free = oneRun.free(owner?.enrolToken) {
+            owner?.let { OwnerConfig.save(context, it) }
+            start(context, owner, guided, askForLock)
+        }
+        if (!free) return
         ran = true
         running = true
         refusal = null
@@ -69,7 +69,7 @@ object Joining {
         lockSettled = CountDownLatch(if (askForLock) 1 else 0)
         outcomes.clear()
         apps = emptyList()
-        thread(name = "provision") {
+        oneRun.start(owner?.enrolToken) {
             try {
                 provision(context, owner)
                 lockDue = false
@@ -78,7 +78,6 @@ object Joining {
             } finally {
                 lockDue = false
                 running = false
-                busy = false
             }
         }
     }
@@ -97,7 +96,7 @@ object Joining {
             return
         }
         outcomes += Note(Accessibility.enableOpenClaw(context))
-        owner?.pairingToken?.let { handOffPairing(context, it) }
+        owner?.pairingToken?.let { if (Accessibility.handOffPairing(context, it)) outcomes += Note(R.string.openclaw_code) }
         if (guided) signIn(context) else outcomes += Note(R.string.done)
     }
 
@@ -166,6 +165,8 @@ object Joining {
     private fun installApps(context: Context, enough: () -> Boolean = { false }, afterPass: () -> Unit = {}) {
         outcomes += Note(R.string.installing)
         Phone.provisioner(context).run(show = {
+            // Reason: a download doesn't notice the interrupt by itself
+            if (Thread.interrupted()) throw InterruptedException()
             if (it.any { app -> app.progress != null }) stalled = false
             apps = it.map { app -> app.copy(name = appName(context, app.packageName) ?: app.name) }
         }, enough = { enough() }) { soFar ->
@@ -187,14 +188,5 @@ object Joining {
             outcomes += Note(R.string.push_uses, signIn.url)
         }
         return true
-    }
-
-    /** OpenClaw pairs only from its own UI: put the code on the clipboard and open OpenClaw. */
-    private fun handOffPairing(context: Context, setupCode: String) {
-        val openClaw = context.packageManager.getLaunchIntentForPackage(Accessibility.OPENCLAW_PACKAGE) ?: return
-        SecretClipboard.copy(context, "OpenClaw setup code", setupCode)
-        outcomes += Note(R.string.openclaw_code)
-        // Reason: after setup comes back from ntfy, or it would cover OpenClaw
-        Handler(Looper.getMainLooper()).postDelayed({ context.startActivity(openClaw) }, NTFY_OPEN_MS)
     }
 }

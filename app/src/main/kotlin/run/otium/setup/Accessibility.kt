@@ -3,6 +3,8 @@ package run.otium.setup
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 
 private const val SETTLE_MS = 1_000L
@@ -25,6 +27,15 @@ object Accessibility {
             enable(context, OPENCLAW)
             R.string.openclaw_ready
         }
+    }
+
+    /** OpenClaw pairs only from its own UI: puts the code on the clipboard and opens OpenClaw. False if it isn't installed. */
+    fun handOffPairing(context: Context, setupCode: String): Boolean {
+        val openClaw = context.packageManager.getLaunchIntentForPackage(OPENCLAW_PACKAGE) ?: return false
+        SecretClipboard.copy(context, "OpenClaw setup code", setupCode)
+        // Reason: after setup comes back from ntfy, or it would cover OpenClaw
+        Handler(Looper.getMainLooper()).postDelayed({ context.startActivity(openClaw) }, NTFY_OPEN_MS)
+        return true
     }
 
     fun enable(context: Context, service: String) {

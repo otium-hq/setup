@@ -1,6 +1,7 @@
 package run.otium.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,12 +17,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/** The height of a row in the list of apps. */
+val ROW = 40.dp
 
 private val Reading: TextStyle
     @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 28.sp)
@@ -34,9 +39,18 @@ fun Framed(title: Int, actions: @Composable () -> Unit = {}, sentence: @Composab
             Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
             sentence()
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp)) { content() }
+        Box(Modifier.weight(1f)) {
+            Column(Modifier.wholeRows().verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp)) { content() }
+        }
         actions()
     }
+}
+
+/** As high as fits, in steps of [ROW]: a scrolled list would show a sliver of the row above otherwise. */
+private fun Modifier.wholeRows() = layout { content, limits ->
+    val height = limits.maxHeight - limits.maxHeight % ROW.roundToPx()
+    val placed = content.measure(limits.copy(minHeight = 0, maxHeight = height))
+    layout(placed.width, placed.height) { placed.place(0, 0) }
 }
 
 @Composable

@@ -67,7 +67,7 @@ private fun AppRow(row: AppRow) {
     val busy = step is AppStep.Downloading || step == AppStep.Installing || step == AppStep.SigningIn
     val place = remember { BringIntoViewRequester() }
     LaunchedEffect(busy) { if (busy) place.bringIntoView() }
-    Column(Modifier.bringIntoViewRequester(place).height(40.dp).semantics(mergeDescendants = true) {}, Arrangement.Center) {
+    Column(Modifier.bringIntoViewRequester(place).height(ROW).semantics(mergeDescendants = true) {}, Arrangement.Center) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(row.name, Modifier.weight(1f), if (step == AppStep.Waiting) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, maxLines = 1)
             Words(step)
