@@ -26,14 +26,15 @@ import androidx.compose.ui.unit.sp
 private val Reading: TextStyle
     @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 28.sp)
 
-/** A title and content at the top, `actions` at the bottom under the thumb. */
+/** A title and content at the top, `actions` at the bottom under the thumb. Only the content scrolls; `sentence` stays with the title. */
 @Composable
-fun Framed(title: Int, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit = {}) {
+fun Framed(title: Int, actions: @Composable () -> Unit = {}, sentence: @Composable () -> Unit = {}, content: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 48.dp), Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.padding(top = 48.dp, bottom = 16.dp), Arrangement.spacedBy(16.dp)) {
             Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-            content()
+            sentence()
         }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp)) { content() }
         actions()
     }
 }

@@ -81,4 +81,9 @@
     <string name="show_login">Ver mis datos de acceso</string>
     <string name="home_login">Tus datos de acceso para todo en tu casa</string>
     <string name="login_needs_pin">Pon un PIN en este teléfono para ver tus datos de acceso.</string>
+
+    <!-- Paperless's own words, exactly as it writes them: setup looks for them on its login page -->
+    <string name="paperless_continue">Continuar</string>
+    <string name="paperless_sign_in">Iniciar sesión</string>
+    <string name="paperless_changelog">Registro de cambios</string>
 </resources>

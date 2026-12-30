@@ -48,11 +48,11 @@ object SignIn {
         logins.filter { it.app !in signedIn }.mapNotNull { login -> signInScript(context, login)?.let { login.app to it } }.toMap()
     }
 
-    /** Runs `scripts` in the background, then brings setup back. Call from the main thread. */
+    /** Runs `scripts` in the background, then brings setup back and signs Mercury in. Call from the main thread. */
     fun start(context: Context, scripts: Map<LoginApp, SignInScript>, letGo: Boolean = false) {
         if (running) return
         running = true
-        thread(name = "sign-in") { run(context, scripts, letGo) }
+        thread(name = "sign-in") { run(context, scripts, letGo).also { MercuryApp.start(context) } }
     }
 
     /** Signs in to the apps of `scripts`, then brings setup back. `letGo` gives up what DAVx5 hasn't sent. Blocking. */
@@ -77,9 +77,10 @@ object SignIn {
         start(context, possible(context, Logins.load(context)))
     }
 
-    /** The owner is in setup again. */
+    /** The owner is in setup again, maybe with a new code: what an earlier run got done says nothing about this one. */
     fun back() {
         left = false
+        results = emptyMap()
     }
 
     /** What's still to do for `app`: only the rest, if an earlier try with this login got as far as DAVx5's account. */
@@ -103,8 +104,8 @@ object SignIn {
             service.signIn(finishDav(script))
         }
 
-        // Reason: its form never shows while it's signed in, maybe with a token a new code made useless. Emptying it loses nothing: the documents are all on the home
-        app == LoginApp.PAPERLESS && listOf("Changelog", "Search documents").any { service.signIn(script.copy(steps = listOf(Step.See(it))), LOOK_MS) } -> {
+        // Reason: its form never shows while it's signed in, maybe with a token a new code made useless, or it's in another language. Emptying it loses nothing: the documents are all on the home
+        app == LoginApp.PAPERLESS -> {
             startOver(context, script.packageName)
             service.signIn(script)
         }
@@ -178,14 +179,15 @@ object SignIn {
     }
 
     /** Empties an app, as if just installed. Device owner only. */
-    private fun startOver(context: Context, packageName: String) {
+    fun startOver(context: Context, packageName: String) {
         val dpm = context.getSystemService(DevicePolicyManager::class.java)
         if (!dpm.isDeviceOwnerApp(context.packageName)) return
         val done = CountDownLatch(1)
         dpm.clearApplicationUserData(ComponentName(context, AdminReceiver::class.java), packageName, Runnable::run) { _, _ -> done.countDown() }
         done.await(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        // Reason: Android takes an emptied app's permissions away too
+        // Reason: Android takes an emptied app's permissions and language away too
         Grants.grant(context, listOf(packageName))
+        Language.toEnglish(context, packageName)
     }
 
     private fun isDeviceOwner(context: Context) = context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)

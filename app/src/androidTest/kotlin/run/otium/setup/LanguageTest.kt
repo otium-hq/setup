@@ -46,8 +46,34 @@ class LanguageTest {
         assertThat(languageOfApp()).contains("[]")
     }
 
-    private fun languageOfApp(): String = ParcelFileDescriptor.AutoCloseInputStream(
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("cmd locale get-app-locales $APP"),
+    /** Android forgets an emptied app's language, and the sign-in goes on looking for English labels. */
+    @Test
+    fun anAppThatGetsEmptiedStaysInEnglishUntilItIsSignedIn() {
+        // arrange
+        Language.setPhone(context, "es-US")
+        // act
+        val during = Language.inEnglish(context, APP) {
+            SignIn.startOver(context, APP)
+            languageOfApp()
+        }
+        // assert
+        assertThat(during).contains("[en-US]")
+        assertThat(languageOfApp()).contains("[]")
+    }
+
+    /** It keeps the language it's first opened in, so a Spanish owner would have it in English for good. */
+    @Test
+    fun paperlessIsNeverInEnglish() {
+        // arrange
+        Language.setPhone(context, "es-US")
+        // act
+        val during = Language.inEnglish(context, LoginApp.PAPERLESS.packageName) { languageOfApp(LoginApp.PAPERLESS.packageName) }
+        // assert
+        assertThat(during).contains("[]")
+    }
+
+    private fun languageOfApp(app: String = APP): String = ParcelFileDescriptor.AutoCloseInputStream(
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("cmd locale get-app-locales $app"),
     ).use { it.readBytes().decodeToString() }
 
     /** Android tells running apps a moment later. */

@@ -32,14 +32,22 @@ object Language {
 
     /** Runs `work` with an app in English, for the labels setup looks for, then gives the app the phone's language again. */
     fun <T> inEnglish(context: Context, packageName: String, work: () -> T): T {
-        // Reason: a needless change would restart the app's page
-        if (!allowed(context) || Resources.getSystem().configuration.locales[0].language == "en") return work()
-        setApp(context, packageName, "en-US")
+        if (!toEnglish(context, packageName)) return work()
         try {
             return work()
         } finally {
             setApp(context, packageName, "")
         }
+    }
+
+    /** Puts an app in English until [inEnglish] ends; again if it got emptied since, as Android forgets its language then. False if there's no need. */
+    fun toEnglish(context: Context, packageName: String): Boolean {
+        // Reason: Paperless keeps the language it's first opened in, so it's signed in in the owner's
+        if (packageName == LoginApp.PAPERLESS.packageName) return false
+        // Reason: a needless change would restart the app's page
+        if (!allowed(context) || Resources.getSystem().configuration.locales[0].language == "en") return false
+        setApp(context, packageName, "en-US")
+        return true
     }
 
     /** An empty `tag` is the phone's language. */

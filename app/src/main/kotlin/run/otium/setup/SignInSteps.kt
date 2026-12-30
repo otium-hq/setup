@@ -61,7 +61,7 @@ fun signInScript(context: Context, login: Login): SignInScript? {
 
         // Reason: user name, password, API key; the key alone is enough. Continue again, as Paperless calls the home only once per press, and it may be busy
         LoginApp.PAPERLESS ->
-            SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap("Continue", again = true), Step.Type(2, 3, login.secret), Step.Tap("Sign In"), Step.See("Changelog")))
+            SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap(context.getString(R.string.paperless_continue), again = true), Step.Type(2, 3, login.secret), Step.Tap(context.getString(R.string.paperless_sign_in)), Step.See(context.getString(R.string.paperless_changelog))))
 
         // Reason: DAVx5 syncs nothing until told what; the home has one address book and one calendar
         LoginApp.DAVX5 -> SignInScript(

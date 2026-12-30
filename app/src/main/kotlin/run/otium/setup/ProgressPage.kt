@@ -39,9 +39,10 @@ fun ProgressPage(stop: () -> Unit, emergency: () -> Unit) = Framed(
             TextButton(stop, Modifier.alpha(if (SignIn.running) 1f else 0f), enabled = SignIn.running) { Text(stringResource(R.string.stop)) }
         }
     },
+    // Reason: "you don't have to do anything" has to be there just when the list has scrolled down to the sign-ins
+    { Body(Joining.outcomes.lastOrNull()?.text().takeIf { Joining.running } ?: stringResource(R.string.signing_in)) },
 ) {
     val context = LocalContext.current
-    Body(Joining.outcomes.lastOrNull()?.text() ?: stringResource(R.string.signing_in))
     // Reason: from the start, or an app would get its checkmark and lose it again. A laptop leaves the sign-ins for later
     val logins = if (Joining.guided || SignIn.running) Logins.load(context).map { it.app } else emptyList()
     // Reason: opened again after the installs, setup knows only the apps it has logins for. During them it has no list yet

@@ -84,4 +84,9 @@
     <string name="show_login">Show my login</string>
     <string name="home_login">Your login for everything in your home</string>
     <string name="login_needs_pin">Set a PIN for this phone to see your login.</string>
+
+    <!-- Paperless's own words, exactly as it writes them: setup looks for them on its login page -->
+    <string name="paperless_continue">Continue</string>
+    <string name="paperless_sign_in">Sign In</string>
+    <string name="paperless_changelog">Changelog</string>
 </resources>
