@@ -23,6 +23,9 @@ data class OwnerConfig(
     val greeted: Boolean = false,
     val finished: Boolean = false,
 ) {
+    /** The home's sign-up service. */
+    val signUp get() = "https://signup.$domain"
+
     companion object {
         private const val PREFS = "owner"
 

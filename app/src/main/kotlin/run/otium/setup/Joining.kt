@@ -25,6 +25,10 @@ object Joining {
         private set
     var logins by mutableStateOf(emptyList<Login>())
 
+    /** Whether the last round of downloads left some apps out. The page would look stuck without a word about it. */
+    var stalled by mutableStateOf(false)
+        private set
+
     /** The home's last no to this phone. Setup then looks for a home again. */
     var refusal by mutableStateOf<Refusal?>(null)
         private set
@@ -104,9 +108,7 @@ object Joining {
         if (owner.greeted && toSignIn(context).isEmpty()) OwnerConfig.save(context, owner.copy(finished = true))
     }
 
-    private fun toSignIn(context: Context) = Logins.load(context).filter { it.app !in Logins.signedIn(context) && installed(context, it.app.packageName) }
-
-    private fun installed(context: Context, packageName: String) = Phone.installedVersion(context, packageName) != null
+    private fun toSignIn(context: Context) = Logins.load(context).filter { it.app !in Logins.signedIn(context) && Phone.installed(context, it.app.packageName) }
 
     /** Signs the owner in to their apps. If nothing is left to do, ends where Mercury says hello. */
     private fun signIn(context: Context) {
@@ -119,7 +121,7 @@ object Joining {
         }
         if (SignIn.left || toSignIn(context).isNotEmpty()) return
         val owner = OwnerConfig.load(context) ?: return
-        if (!owner.greeted && installed(context, MercuryApp.PACKAGE)) {
+        if (!owner.greeted && Phone.installed(context, MercuryApp.PACKAGE)) {
             MercuryApp.start(context)
             outcomes += Note(R.string.waiting_for_mercury)
             if (!Push.configured(context) || !MercuryApp.waitForHello(context, HELLO_WAIT_MS)) return
@@ -129,14 +131,12 @@ object Joining {
     }
 
     /** Whether the first boot can go on without the apps that can't be had: Mercury's chat takes Element and ntfy, and the sign-ins take the home. */
-    private fun enough(context: Context, owner: OwnerConfig) = guided && listOf(Push.NTFY, LoginApp.ELEMENT.packageName).all { installed(context, it) } && Phone.answers(home(owner))
-
-    private fun home(owner: OwnerConfig) = "https://signup.${owner.domain}"
+    private fun enough(context: Context, owner: OwnerConfig) = guided && listOf(Push.NTFY, LoginApp.ELEMENT.packageName).all { Phone.installed(context, it) } && Phone.answers(owner.signUp)
 
     /** Signs up, installs the apps and signs them in. False if the home refused this phone. */
     private fun joinHome(context: Context, owner: OwnerConfig): Boolean {
         outcomes += Note(R.string.waiting_for_home, owner.domain)
-        val result = Phone.signUp(context, home(owner), owner.enrolToken) { outcomes += Note(null, it) }.run { signIns ->
+        val result = Phone.signUp(context, owner.signUp, owner.enrolToken) { outcomes += Note(null, it) }.run { signIns ->
             outcomes += Note(R.string.home_let_in)
             Logins.save(context, owner.enrolToken, signIns.logins)
             nameOwner(context, Logins.load(context))
@@ -165,10 +165,15 @@ object Joining {
     /** Installs every app, or as many as can be had once `enough` says so. `afterPass` runs each time some are in, even while others can't be downloaded. */
     private fun installApps(context: Context, enough: () -> Boolean = { false }, afterPass: () -> Unit = {}) {
         outcomes += Note(R.string.installing)
-        Phone.provisioner(context).run(show = { apps = it.map { app -> app.copy(name = appName(context, app.packageName) ?: app.name) } }, enough = { enough() }) { soFar ->
+        Phone.provisioner(context).run(show = {
+            if (it.any { app -> app.progress != null }) stalled = false
+            apps = it.map { app -> app.copy(name = appName(context, app.packageName) ?: app.name) }
+        }, enough = { enough() }) { soFar ->
+            stalled = soFar.any { it.state == Outcome.State.WAITING }
             Grants.grant(context, soFar.map { it.packageName })
             afterPass()
         }
+        stalled = false
     }
 
     /** Signs ntfy in, then opens it for a moment. False if ntfy isn't installed. */

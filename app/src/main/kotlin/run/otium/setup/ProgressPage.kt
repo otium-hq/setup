@@ -40,7 +40,10 @@ fun ProgressPage(stop: () -> Unit, emergency: () -> Unit) = Framed(
         }
     },
     // Reason: "you don't have to do anything" has to be there just when the list has scrolled down to the sign-ins
-    { Body(Joining.outcomes.lastOrNull()?.text().takeIf { Joining.running } ?: stringResource(R.string.signing_in)) },
+    {
+        val now = Joining.outcomes.lastOrNull()?.text().takeIf { Joining.running } ?: stringResource(R.string.signing_in)
+        Body(if (Joining.stalled) stringResource(R.string.stalled) else now)
+    },
 ) {
     val context = LocalContext.current
     // Reason: from the start, or an app would get its checkmark and lose it again. A laptop leaves the sign-ins for later

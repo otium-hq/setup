@@ -75,6 +75,8 @@ object Phone {
         false
     }
 
+    fun installed(context: Context, packageName: String): Boolean = installedVersion(context, packageName) != null
+
     fun installedVersion(context: Context, packageName: String): Long? = try {
         context.packageManager.getPackageInfo(packageName, 0).longVersionCode
     } catch (missing: PackageManager.NameNotFoundException) {
