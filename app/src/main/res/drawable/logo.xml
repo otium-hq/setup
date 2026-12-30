@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OTIUM's logo from ../brand/logo/dark/otium.svg, small enough for every shape a launcher cuts icons to -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group
+        android:pivotX="50"
+        android:pivotY="50"
+        android:scaleX="0.85"
+        android:scaleY="0.85">
+        <path
+            android:pathData="M52,50a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M44.5,62.99a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M29.5,62.99a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M22,50a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M29.5,37.01a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M44.5,37.01a13,13 0 1,0 26,0a13,13 0 1,0 -26,0"
+            android:strokeWidth="2.6"
+            android:strokeColor="#D4A253" />
+        <path
+            android:fillColor="#D4A253"
+            android:pathData="M45,50a5,5 0 1,0 10,0a5,5 0 1,0 -10,0" />
+    </group>
+</vector>

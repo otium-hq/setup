@@ -26,7 +26,7 @@ class Unfinished : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
         val back = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
+            .setSmallIcon(R.drawable.logo_small)
             .setContentTitle(getString(R.string.unfinished_phone))
             .setContentText(getString(R.string.tap_to_go_on))
             .setContentIntent(back)

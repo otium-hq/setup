@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo for the status bar, without the empty edge. Android colors it -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="62"
+    android:viewportHeight="62">
+    <group
+        android:translateX="-19"
+        android:translateY="-19">
+        <path
+            android:pathData="M52,50a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M44.5,62.99a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M29.5,62.99a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M22,50a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M29.5,37.01a13,13 0 1,0 26,0a13,13 0 1,0 -26,0M44.5,37.01a13,13 0 1,0 26,0a13,13 0 1,0 -26,0"
+            android:strokeWidth="2.6"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M45,50a5,5 0 1,0 10,0a5,5 0 1,0 -10,0" />
+    </group>
+</vector>
