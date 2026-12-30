@@ -19,6 +19,9 @@ private const val TAP_AGAIN_MS = 5_000L
 private const val LIFT_MS = 1_000L
 private const val AWAY_MS = 60_000L
 
+/** How often an app is opened again because the owner came back to setup. One that crashes looks the same, and must not open forever. */
+private const val RETURNS = 3
+
 /** How long setup gets to come to the front. */
 private const val BACK_MS = 5_000L
 
@@ -102,7 +105,7 @@ class SignInService : AccessibilityService() {
     }
 
     /** Runs `script`. Blocking. False if a step didn't work in time. */
-    fun signIn(script: SignInScript, stepTimeoutMs: Long = STEP_TIMEOUT_MS): Boolean {
+    fun signIn(script: SignInScript, stepTimeoutMs: Long = STEP_TIMEOUT_MS, returns: Int = RETURNS): Boolean {
         if (stopped || left) return false
         seen = false
         waitForOwner()
@@ -116,11 +119,11 @@ class SignInService : AccessibilityService() {
             !waitFor(script.packageName, step, stepTimeoutMs, again)
         }
         if (stuck == null) return true
-        if (returned) {
+        if (returned && returns > 0) {
             // Reason: opened again, the apps show their login page from the start
             returned = false
             liftedAt = null
-            return signIn(script, stepTimeoutMs)
+            return signIn(script, stepTimeoutMs, returns - 1)
         }
         // Reason: the step's number, not the step: it holds the password
         Log.w(TAG, "${script.packageName}: step ${stuck.index + 1} didn't work")

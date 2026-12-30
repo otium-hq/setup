@@ -112,6 +112,26 @@ class CoverTest {
         assertThat(within(10_000) { covered() && front().contains(CONTACTS) }).isTrue()
     }
 
+    /** With setup underneath, an app that crashes looks like an owner who came back. */
+    @Test
+    fun anAppThatKeepsClosingIsGivenUp() {
+        // arrange
+        Thread.sleep(1_000)
+        shell("am start -n run.otium.setup/.MainActivity")
+        // act
+        val ended = within(60_000) {
+            if (front().contains(CONTACTS)) {
+                // Reason: the sign-in has to see it before it closes
+                Thread.sleep(1_500)
+                shell("am force-stop $CONTACTS")
+            }
+            !signIn.isAlive
+        }
+        // assert
+        assertThat(ended).isTrue()
+        assertThat(signedIn).isEmpty()
+    }
+
     /** A new code interrupts the old run wherever it is, also while it types into an app. */
     @Test
     fun aSignInThatANewCodeCutsShortLeavesNothingBehind() {
