@@ -32,6 +32,8 @@ class CoverTest {
     /** A sign-in that never gets anywhere: Android's Contacts, waiting for a label it doesn't have. Not Settings, which hides every cover. */
     @Before
     fun coveredSignIn() {
+        // Reason: setup comes to the front at the end, and would go on with a sign-up an earlier test left unfinished
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
         shell("pm grant run.otium.setup android.permission.WRITE_SECURE_SETTINGS")
@@ -96,6 +98,23 @@ class CoverTest {
         // assert
         assertThat(signedIn).isEmpty()
         assertThat(within(LIFT_MS) { !covered() }).isTrue()
+    }
+
+    /** A new code interrupts the old run wherever it is, also while it types into an app. */
+    @Test
+    fun aSignInThatANewCodeCutsShortLeavesNothingBehind() {
+        // arrange
+        signIn.setUncaughtExceptionHandler { _, _ -> }
+        // act: again and again, like OneRun
+        within(5_000) {
+            signIn.interrupt()
+            signIn.join(1_000)
+            !signIn.isAlive
+        }
+        // assert
+        assertThat(within(LIFT_MS) { !covered() }).isTrue()
+        assertThat(within(LIFT_MS) { "SignInService" !in shell("settings get secure enabled_accessibility_services") }).isTrue()
+        assertThat(SignIn.running).isFalse()
     }
 
     @Test
