@@ -12,8 +12,17 @@ import android.os.Process
 /**
  * The owner's home, found on the Wi-Fi or handed over by a laptop. enrolToken signs the phone up and is a secret; so is
  * pairingToken, OpenClaw's setup code, which only a laptop hands over. guided: the owner found the home on this phone, without a laptop.
+ * How far a guided first boot got: signedUp at the home, greeted by Mercury, finished with every app in and signed in.
  */
-data class OwnerConfig(val domain: String, val enrolToken: String, val pairingToken: String?, val signedUp: Boolean = false, val guided: Boolean = false) {
+data class OwnerConfig(
+    val domain: String,
+    val enrolToken: String,
+    val pairingToken: String?,
+    val signedUp: Boolean = false,
+    val guided: Boolean = false,
+    val greeted: Boolean = false,
+    val finished: Boolean = false,
+) {
     companion object {
         private const val PREFS = "owner"
 
@@ -25,6 +34,8 @@ data class OwnerConfig(val domain: String, val enrolToken: String, val pairingTo
                 prefs.getString("pairingToken", null),
                 prefs.getBoolean("signedUp", false),
                 prefs.getBoolean("guided", false),
+                prefs.getBoolean("greeted", false),
+                prefs.getBoolean("finished", false),
             )
         }
 
@@ -36,6 +47,8 @@ data class OwnerConfig(val domain: String, val enrolToken: String, val pairingTo
                 .putString("pairingToken", config.pairingToken)
                 .putBoolean("signedUp", config.signedUp)
                 .putBoolean("guided", config.guided)
+                .putBoolean("greeted", config.greeted)
+                .putBoolean("finished", config.finished)
                 .commit()
         }
 

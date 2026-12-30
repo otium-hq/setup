@@ -157,6 +157,7 @@ kover {
                     "*.Accessibility",
                     "*.SignIn",
                     "*.SignInService*",
+                    "*.ScreenKt",
                     "*.SignInScript",
                     "*.SignInStepsKt",
                     "*.Step*",

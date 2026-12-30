@@ -75,6 +75,19 @@ class CoverTest {
         assertThat(lifted).isTrue()
     }
 
+    /** Longer than any step gets: a phone that went to sleep must not end up with "couldn't sign in". */
+    @Test
+    fun aLockedPhoneKeepsTheSignInWaiting() {
+        // act
+        shell("input keyevent KEYCODE_SLEEP")
+        Thread.sleep(LOCKED_MS)
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        // assert
+        assertThat(within(5_000) { covered() && front().contains(CONTACTS) }).isTrue()
+        assertThat(signIn.isAlive).isTrue()
+    }
+
     @Test
     fun stopEndsTheSignIn() {
         // act
@@ -131,6 +144,7 @@ class CoverTest {
     private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
 
     private companion object {
+        const val LOCKED_MS = 35_000L
         const val CONTACTS = "com.android.contacts"
 
         /** Generous for a slow emulator: opening the other screen counts too. */

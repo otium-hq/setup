@@ -67,6 +67,14 @@ object Phone {
         }
     }
 
+    /** Whether anything answers at `url`, whatever it says. */
+    fun answers(url: String): Boolean = try {
+        ask(url)
+        true
+    } catch (_: IOException) {
+        false
+    }
+
     fun installedVersion(context: Context, packageName: String): Long? = try {
         context.packageManager.getPackageInfo(packageName, 0).longVersionCode
     } catch (missing: PackageManager.NameNotFoundException) {

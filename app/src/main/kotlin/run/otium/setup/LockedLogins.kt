@@ -37,7 +37,8 @@ fun LockedLogins(logins: List<Login>, rows: @Composable () -> Unit) {
         activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         onDispose { activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
-    homeLogin(logins)?.let { login ->
+    // Reason: from all logins: `logins` leaves out apps that aren't installed
+    homeLogin(Logins.load(activity))?.let { login ->
         Text(stringResource(R.string.home_login), style = MaterialTheme.typography.titleMedium)
         Text("${stringResource(R.string.user_name)}: ${login.user}")
         // Reason: an invisible break after each hyphen, or a word gets cut in two. Not selectable, or the breaks would be copied; the rows below copy it clean

@@ -1,18 +1,18 @@
 package run.otium.setup
 
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
 import android.content.Intent
-import android.os.Bundle
+import android.media.AudioManager
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityNodeInfo
 
 private const val TAG = "SignInService"
 private const val POLL_MS = 300L
 private const val STEP_TIMEOUT_MS = 30_000L
-private const val SWITCH_MS = 1_000L
 private const val TAP_AGAIN_MS = 5_000L
 
 /** How long the cover stays off once something else came to the front, and how long the owner can be away before setup gives up. */
@@ -35,10 +35,16 @@ class SignInService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        connected = null
+        if (connected === this) connected = null
         cover?.remove()
         cover = null
         return super.onUnbind(intent)
+    }
+
+    /** Switches itself off. Android takes a moment for that, and the next run must not get this one again. */
+    fun finish() {
+        connected = null
+        disableSelf()
     }
 
     /** Gets out of the way of anything that isn't an app being signed in: a call, an emergency screen, Android asking something. */
@@ -72,10 +78,6 @@ class SignInService : AccessibilityService() {
     var left = false
         private set
 
-    /** How many steps of the last script worked. */
-    var stepsDone = 0
-        private set
-
     fun stop() {
         stopped = true
         mainExecutor.execute { cover?.lift() }
@@ -83,6 +85,7 @@ class SignInService : AccessibilityService() {
 
     /** Brings setup back to the front, under the cover: it goes only once it hides nothing else. Blocking. */
     fun comeBack() {
+        waitForOwner()
         startActivity(packageManager.getLaunchIntentForPackage(packageName))
         val deadline = SystemClock.elapsedRealtime() + BACK_MS
         while (rootInActiveWindow?.packageName != packageName && SystemClock.elapsedRealtime() < deadline) Thread.sleep(POLL_MS)
@@ -91,6 +94,7 @@ class SignInService : AccessibilityService() {
     /** Runs `script`. Blocking. False if a step didn't work in time. */
     fun signIn(script: SignInScript, stepTimeoutMs: Long = STEP_TIMEOUT_MS): Boolean {
         if (stopped || left) return false
+        waitForOwner()
         mainExecutor.execute {
             opened += script.packageName
             coverUp()
@@ -100,7 +104,6 @@ class SignInService : AccessibilityService() {
             val again = script.steps.getOrNull(index - 1)?.takeIf { it is Step.Tap && it.again }
             !waitFor(script.packageName, step, stepTimeoutMs, again)
         }
-        stepsDone = stuck?.index ?: script.steps.size
         if (stuck == null) return true
         // Reason: the step's number, not the step: it holds the password
         Log.w(TAG, "${script.packageName}: step ${stuck.index + 1} didn't work")
@@ -112,6 +115,12 @@ class SignInService : AccessibilityService() {
         var deadline = SystemClock.elapsedRealtime() + timeoutMs
         var tapAt = SystemClock.elapsedRealtime() + TAP_AGAIN_MS
         while (SystemClock.elapsedRealtime() < deadline && !stopped) {
+            if (elsewhere()) {
+                waitForOwner()
+                val back = SystemClock.elapsedRealtime()
+                deadline = back + timeoutMs
+                liftedAt = liftedAt?.let { back }
+            }
             val screen = rootInActiveWindow?.takeIf { it.packageName == packageName }
             liftedAt?.let { since ->
                 val away = SystemClock.elapsedRealtime() - since
@@ -121,14 +130,23 @@ class SignInService : AccessibilityService() {
                 // Reason: the app gets its full time again once the owner is back from a call
                 deadline = SystemClock.elapsedRealtime() + timeoutMs
             }
-            if (screen != null && perform(step, screen.all())) return true
+            if (screen != null && screen.all().perform(step)) return true
             if (again != null && screen != null && SystemClock.elapsedRealtime() > tapAt) {
-                perform(again, screen.all())
+                screen.all().perform(again)
                 tapAt = SystemClock.elapsedRealtime() + TAP_AGAIN_MS
             }
             Thread.sleep(POLL_MS)
         }
         return false
+    }
+
+    /** Whether the phone is asleep, locked or in a call: no app can be signed in then. */
+    private fun elsewhere() = !getSystemService(PowerManager::class.java).isInteractive ||
+        getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
+        getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
+
+    private fun waitForOwner() {
+        while (elsewhere() && !stopped) Thread.sleep(POLL_MS)
     }
 
     private fun coverUp() {
@@ -139,45 +157,6 @@ class SignInService : AccessibilityService() {
         // Reason: the keyboard would show above the cover
         softKeyboardController.showMode = SHOW_MODE_HIDDEN
     }
-
-    private fun perform(step: Step, nodes: List<AccessibilityNodeInfo>): Boolean {
-        val fields = nodes.filter { it.isEditable }
-        return when (step) {
-            is Step.Type -> fields.size == step.of && fields[step.field].type(step.text)
-
-            is Step.Tap -> nodes.labelled(step.label).around { it.isClickable && it.isEnabled }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
-
-            is Step.TurnOn -> nodes.labelled(step.label).around { it.isCheckable }?.let { switch ->
-                if (!switch.isChecked) {
-                    switch.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                    // Reason: a second click before the app shows the first would turn it off again
-                    Thread.sleep(SWITCH_MS)
-                }
-                switch.refresh() && switch.isChecked
-            } == true
-
-            is Step.See -> nodes.labelled(step.label).isNotEmpty()
-        }
-    }
-
-    private fun List<AccessibilityNodeInfo>.labelled(label: String) = filter { (it.text ?: it.contentDescription)?.startsWith(label) == true }
-
-    /** The first button or switch one of these labels sits on: the label is often a part of its own inside it. */
-    private fun List<AccessibilityNodeInfo>.around(fits: (AccessibilityNodeInfo) -> Boolean) = firstNotNullOfOrNull { label -> generateSequence(label) { it.parent }.firstOrNull(fits) }
-
-    // Reason: Flutter apps drop text set on a field that isn't focused, so the first try only focuses it
-    private fun AccessibilityNodeInfo.type(text: String): Boolean = if (isFocused) {
-        performAction(
-            AccessibilityNodeInfo.ACTION_SET_TEXT,
-            Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) },
-        )
-    } else {
-        performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        false
-    }
-
-    /** This node and everything below it, top to bottom. */
-    private fun AccessibilityNodeInfo.all(): List<AccessibilityNodeInfo> = listOf(this) + (0 until childCount).mapNotNull { getChild(it) }.flatMap { it.all() }
 
     companion object {
         @Volatile

@@ -8,6 +8,9 @@ import java.security.MessageDigest
 private const val TAG = "Provisioner"
 private const val RETRY_MS = 10_000L
 
+/** How many passes in a row may bring nothing before setup considers going on without the rest. */
+private const val STALLED_PASSES = 2
+
 /** A repo (its latest-release lookup) and the apps setup takes from it. */
 class Source(val latest: (String) -> Release?, val apps: List<String>)
 
@@ -27,11 +30,13 @@ class Provisioner(
 ) {
     /**
      * Goes over the apps until each is settled. `afterPass` gets every outcome so far; WAITING ones are tried again.
-     * `show` gets them after each app, for the screen.
+     * `show` gets them after each app, for the screen. Once the passes bring nothing more, `enough` can end the run with some still WAITING.
      */
-    fun run(show: (List<Outcome>) -> Unit = {}, afterPass: (List<Outcome>) -> Unit = {}): List<Outcome> {
+    fun run(show: (List<Outcome>) -> Unit = {}, enough: (List<Outcome>) -> Boolean = { false }, afterPass: (List<Outcome>) -> Unit = {}): List<Outcome> {
         val outcomes = sources.flatMap { it.apps }.associateWithTo(linkedMapOf()) { Outcome(it, Outcome.State.WAITING) }
+        var stalled = 0
         while (true) {
+            val waiting = outcomes.values.count { it.state == Outcome.State.WAITING }
             // Reason: looked up before any download, so the screen can list every app, and a dead repo costs one timeout a pass, not one per app
             val found = sources.map { source ->
                 val apps = source.apps.filter { outcomes[it]?.state == Outcome.State.WAITING }
@@ -50,6 +55,8 @@ class Provisioner(
             val soFar = outcomes.values.toList()
             afterPass(soFar)
             if (soFar.none { it.state == Outcome.State.WAITING }) return soFar
+            stalled = if (soFar.count { it.state == Outcome.State.WAITING } < waiting) 0 else stalled + 1
+            if (stalled >= STALLED_PASSES && enough(soFar)) return soFar
             wait(RETRY_MS)
         }
     }

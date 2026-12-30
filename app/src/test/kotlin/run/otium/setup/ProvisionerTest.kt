@@ -118,6 +118,27 @@ class ProvisionerTest {
     }
 
     @Test
+    fun `the first boot goes on without an app that can't be downloaded`() {
+        // arrange
+        val apps = listOf("org.example.gone", "org.example.app")
+        val provisioner = Provisioner(
+            sources = apps.map { app -> Source({ release().copy(apkUrl = it) }, listOf(app)) },
+            sdk = 30,
+            installedVersion = { null },
+            fetch = { url, _ -> if (url == "org.example.gone") throw IOException("HTTP 404") else dir.newFile().apply { writeBytes(apk) } },
+            install = { _, _ -> 0 },
+            wait = {
+                waits += it
+                check(waits.size < 5) { "waits for the missing app forever" }
+            },
+        )
+        // act
+        val outcomes = provisioner.run(enough = { true })
+        // assert
+        assertThat(outcomes.map { it.state }).containsExactly(Outcome.State.WAITING, Outcome.State.INSTALLED)
+    }
+
+    @Test
     fun `an app that needs a newer Android says so and isn't downloaded`() {
         // act
         val outcomes = provisioner(release().copy(minSdk = 31, apkUrl = "https://repo.example.org/not-fetched")).run()

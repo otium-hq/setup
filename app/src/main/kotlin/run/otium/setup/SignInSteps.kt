@@ -1,6 +1,7 @@
 package run.otium.setup
 
 import android.accounts.Account
+import android.accounts.AccountManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -27,13 +28,17 @@ sealed interface Step {
 /** How setup signs an app in: the screen to open, then the steps. */
 data class SignInScript(val packageName: String, val open: Intent, val steps: List<Step>)
 
-/** The first steps of DAVx5's script: they make its account. It refuses to when it has one already, so past them the account is new. */
-const val DAV_ACCOUNT_STEPS = 2
+/** The first steps of DAVx5's script: they make its account, and don't work once it has one. */
+private const val DAV_ACCOUNT_STEPS = 2
+
+private const val DAV_ACCOUNT = "bitfire.at.davdroid"
+
+fun hasDavAccount(context: Context): Boolean = AccountManager.get(context).getAccountsByType(DAV_ACCOUNT).isNotEmpty()
 
 /** Finishes a DAVx5 that made its account and then got stuck, sometimes on an empty page: opened anew, the page shows what the home has. */
 fun finishDav(script: SignInScript): SignInScript {
     // Reason: DAVx5 names the account after the user
-    val account = Account(requireNotNull(script.open.getStringExtra(DAV_USER)), "bitfire.at.davdroid")
+    val account = Account(requireNotNull(script.open.getStringExtra(DAV_USER)), DAV_ACCOUNT)
     // Reason: CLEAR_TASK, or the page it got stuck on just comes back
     val open = Intent().setClassName(script.packageName, "at.bitfire.davdroid.ui.account.AccountActivity").putExtra("account", account).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
     return script.copy(open = open, steps = script.steps.drop(DAV_ACCOUNT_STEPS))

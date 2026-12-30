@@ -33,7 +33,15 @@ class LoginsTest {
     }
 
     @Test
-    fun `the home's one login shows only once its apps share a password`() {
+    fun `one app with a password is enough to show the home's login`() {
+        // act
+        val login = homeLogin(listOf(chat, documents))
+        // assert
+        assertThat(login).isEqualTo(chat)
+    }
+
+    @Test
+    fun `the home's one login doesn't show while its apps have different passwords`() {
         // arrange
         val calendar = Login(LoginApp.DAVX5, "https://radicale.example.org", "ada", "other-secret")
         // act
@@ -56,5 +64,19 @@ class LoginsTest {
         Logins.save(context, "code-2", listOf(chat))
         // assert
         assertThat(Logins.signedIn(context)).isEmpty()
+    }
+
+    /** After a restart setup goes on with an app's own account, but only if this code's login made it. */
+    @Test
+    fun `a new code forgets which apps the old login was started in`() {
+        // arrange
+        Logins.save(context, "code-1", listOf(chat))
+        Logins.addStarted(context, LoginApp.DAVX5)
+        Logins.save(context, "code-1", listOf(documents))
+        assertThat(Logins.started(context, LoginApp.DAVX5)).isTrue()
+        // act
+        Logins.save(context, "code-2", listOf(chat))
+        // assert
+        assertThat(Logins.started(context, LoginApp.DAVX5)).isFalse()
     }
 }

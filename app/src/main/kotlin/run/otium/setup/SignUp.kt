@@ -47,8 +47,8 @@ class SignUp(
         val body = JSONObject(reply.body)
         val signIns = signIns(body)
         if (!apply(signIns)) return SignUpResult.Unfinished
-        // Reason: done closes everything in the reply, so a service this version can't sign in would be lost for good
-        if (!body.keys().asSequence().all { it.substringBefore("_") in KNOWN_SERVICES }) return SignUpResult.Unfinished
+        // Reason: done closes everything in the reply, so a service this version doesn't know would be lost for a newer one. Nothing the owner could do about it
+        if (!body.keys().asSequence().all { it.substringBefore("_") in KNOWN_SERVICES }) return SignUpResult.SignedUp
         if (signIns == SignIns()) return SignUpResult.SignedUp
         // Reason: the home forgets what it handed over once we say done, so only after the apps have it
         val done = ask("done", JSONObject().put("phone_key", phoneKey))

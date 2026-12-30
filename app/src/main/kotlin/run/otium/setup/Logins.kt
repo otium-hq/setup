@@ -21,8 +21,8 @@ fun appName(context: Context, packageName: String): String? = LoginApp.entries.f
 /** What the owner enters in `app`. secret is a password or token. */
 data class Login(val app: LoginApp, val url: String, val user: String?, val secret: String)
 
-/** The one login that opens everything in the home: `user` and the password its apps share. Null while a home still gives each app its own. */
-fun homeLogin(logins: List<Login>): Login? = logins.filter { it.app.secret == "password" }.takeIf { own -> own.size > 1 && own.distinctBy { it.secret }.size == 1 }?.first()
+/** The one login that opens everything in the home: every password it gives a new phone is the same one. Null on a phone that joined while each app still had its own. */
+fun homeLogin(logins: List<Login>): Login? = logins.filter { it.app.secret == "password" }.takeIf { own -> own.distinctBy { it.secret }.size == 1 }?.first()
 
 /** Keeps the logins on the phone, because the home forgets them once sign-up is done. */
 object Logins {
@@ -30,6 +30,7 @@ object Logins {
     private const val CODE = "code"
     private const val LOGINS = "logins"
     private const val SIGNED_IN = "signed_in"
+    private const val STARTED = "started"
 
     /** The logins in the home's reply, which `save` stores in the same shape. */
     fun read(reply: JSONObject): List<Login> = LoginApp.entries.filter { reply.has("${it.service}_url") }.map { app ->
@@ -54,7 +55,7 @@ object Logins {
         }
         // Reason: commit, not apply: the home forgets the logins right after this
         val edit = prefs.edit()
-        if (!sameCode) edit.remove(SIGNED_IN)
+        if (!sameCode) edit.remove(SIGNED_IN).remove(STARTED)
         check(edit.putString(CODE, code).putString(LOGINS, all.toString()).commit()) { "couldn't save the logins" }
     }
 
@@ -66,6 +67,15 @@ object Logins {
 
     fun addSignedIn(context: Context, apps: Set<LoginApp>) {
         prefs(context).edit().putStringSet(SIGNED_IN, (signedIn(context) + apps).map { it.name }.toSet()).apply()
+    }
+
+    /** Whether setup began to sign `app` in with this sign-up's login: an account it has is then the right one. */
+    fun started(context: Context, app: LoginApp): Boolean = app.name in prefs(context).getStringSet(STARTED, null).orEmpty()
+
+    fun addStarted(context: Context, app: LoginApp) {
+        val started = prefs(context).getStringSet(STARTED, null).orEmpty() + app.name
+        // Reason: commit, not apply: it's for after a restart
+        prefs(context).edit().putStringSet(STARTED, started).commit()
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

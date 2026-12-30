@@ -8,6 +8,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.concurrent.thread
 
 private const val DAVX5 = "at.bitfire.davdroid"
 private const val COPY = "/data/local/tmp/davx5-test.apk"
@@ -43,20 +44,27 @@ class DavTest {
         assertArrived()
     }
 
-    /** On a busy phone DAVx5 can make the account and then show an empty page. */
+    /** Cut off right after DAVx5 made its account, by a call or a restart: the next try goes on from there. */
     @Test
-    fun anAccountThatGotStuckHalfwayIsFinished() {
+    fun aSignInCutOffHalfwayIsFinishedNextTime() {
         // arrange
-        val script = script()
-        val onlyTheAccount = script.copy(steps = script.steps.take(DAV_ACCOUNT_STEPS))
+        Logins.save(context, "dav-${System.nanoTime()}", listOf(LOGIN))
+        val scripts = mapOf(LoginApp.DAVX5 to script())
+        val first = thread { SignIn.run(context, scripts) }
+        val deadline = System.currentTimeMillis() + 90_000
+        while (!hasDavAccount(context) && System.currentTimeMillis() < deadline) Thread.sleep(50)
+        SignInService.connected?.stop()
+        first.join()
+        assertThat(hasDavAccount(context)).isTrue()
+        assertThat(Logins.signedIn(context)).isEmpty()
         // act
-        val done = SignIn.run(context, listOf(onlyTheAccount, finishDav(script)))
+        SignIn.run(context, scripts)
         // assert
-        assertThat(done).containsExactly(DAVX5, DAVX5)
+        assertThat(Logins.signedIn(context)).containsExactly(LoginApp.DAVX5)
         assertArrived()
     }
 
-    private fun script() = requireNotNull(signInScript(context, Login(LoginApp.DAVX5, "http://10.0.2.2:8032", "ada", "dav-pass")))
+    private fun script() = requireNotNull(signInScript(context, LOGIN))
 
     private fun assertArrived() {
         assertThat(arrives("content://com.android.calendar/events --projection title", "Dentist")).isTrue()
@@ -65,5 +73,9 @@ class DavTest {
 
     private fun arrives(query: String, text: String): Boolean = (1..30).any {
         shell("content query --uri $query").contains(text).also { there -> if (!there) Thread.sleep(1_000) }
+    }
+
+    private companion object {
+        val LOGIN = Login(LoginApp.DAVX5, "http://10.0.2.2:8032", "ada", "dav-pass")
     }
 }

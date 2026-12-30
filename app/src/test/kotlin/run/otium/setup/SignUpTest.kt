@@ -85,13 +85,13 @@ class SignUpTest {
     }
 
     @Test
-    fun `a sign-in this version doesn't know stays open for a newer one`() {
+    fun `a sign-in this version doesn't know stays open for a newer one, and the owner is done`() {
         // arrange
         val withChat = JSONObject(ntfy).put("chat_url", "https://chat.example.org").toString()
         // act
         val result = signUp(reply(200, withChat)).run { true }
         // assert
-        assertThat(result).isEqualTo(SignUpResult.Unfinished)
+        assertThat(result).isEqualTo(SignUpResult.SignedUp)
         assertThat(calls.map { it.first }).containsExactly("enrol")
     }
 

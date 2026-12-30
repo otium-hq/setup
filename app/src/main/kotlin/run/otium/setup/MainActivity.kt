@@ -31,7 +31,7 @@ const val ACTION_PROVISION = "run.otium.setup.PROVISION"
 /**
  * First boot and provisioning status, one [Page] at a time. As device owner, a new phone gets on the Wi-Fi, looks for its home there and joins after a yes;
  * a laptop can start it instead with `adb shell am start --activity-clear-task -a run.otium.setup.PROVISION -n run.otium.setup/.MainActivity`.
- * Opening it again finishes a sign-up that was cut short, and otherwise only shows status.
+ * Opening it again goes on with a first boot that was cut short, up to Mercury's chat, and otherwise only shows status.
  */
 class MainActivity : ComponentActivity() {
     private var domain by mutableStateOf<String?>(null)
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         val owner = OwnerConfig.load(this)
         domain = owner?.domain
         if (owner?.signedUp == true) Joining.logins = Logins.load(this)
-        val deviceOwner = getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(packageName)
+        val deviceOwner = isDeviceOwner()
         Log.i(TAG, "started, deviceOwner=$deviceOwner, configured=${owner != null}")
         if (deviceOwner) {
             // Reason: Android 17 drops connections to the home's own network without it
@@ -112,6 +112,7 @@ class MainActivity : ComponentActivity() {
         val wasAtRisk = pushAtRisk
         pushAtRisk = Push.atRisk(this)
         if (Joining.lockDue && hasLock()) Joining.settleLock()
+        if (isDeviceOwner()) OwnerConfig.load(this)?.let { Joining.goOn(applicationContext, it, askForLock = !hasLock()) }
         if (!Joining.running) SignIn.resume(applicationContext)
         if (!Joining.running && !SignIn.running) MercuryApp.start(applicationContext)
         // Reason: Element X may have registered already, while ntfy wasn't allowed to start
@@ -122,6 +123,8 @@ class MainActivity : ComponentActivity() {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(wifi)
         super.onDestroy()
     }
+
+    private fun isDeviceOwner() = getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(packageName)
 
     private fun hasLock() = getSystemService(KeyguardManager::class.java).isDeviceSecure
 

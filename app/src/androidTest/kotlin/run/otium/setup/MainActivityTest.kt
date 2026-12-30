@@ -104,6 +104,18 @@ class MainActivityTest {
         }
     }
 
+    /** Restarted or killed after the sign-up, the owner would otherwise never get to Mercury. */
+    @Test
+    fun aFirstBootCutShortAfterTheSignUpGoesOn() {
+        // arrange
+        OwnerConfig.save(context, OwnerConfig("home.invalid", "t", pairingToken = null, signedUp = true, guided = true, greeted = true))
+        // act
+        ActivityScenario.launch(MainActivity::class.java).use {
+            // assert
+            compose.onNodeWithText("Waiting for your home at home.invalid", substring = true).assertIsDisplayed()
+        }
+    }
+
     /** Killed on the PIN page, a phone must not end up signed in and unlocked. */
     @Test
     fun aSignUpCutShortAsksForThePinAgain() {
