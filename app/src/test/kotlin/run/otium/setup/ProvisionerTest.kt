@@ -38,6 +38,7 @@ class ProvisionerTest {
             0
         },
         wait = { waits += it },
+        awake = { it() },
     )
 
     private fun release(sha256: String = sha) = Release("org.example.app", 5, "https://repo.example.org/repo/app.apk", sha256)
@@ -66,6 +67,7 @@ class ProvisionerTest {
             },
             install = { _, _ -> 0 },
             wait = { waits += it },
+            awake = { it() },
         )
         // act
         provisioner.run(show = { shown += it })
@@ -105,6 +107,7 @@ class ProvisionerTest {
                 0
             },
             wait = { waits += it },
+            awake = { it() },
         )
         // act
         provisioner.run { passes += it }
@@ -127,6 +130,7 @@ class ProvisionerTest {
             installedVersion = { null },
             fetch = { url, _ -> if (url == "org.example.gone") throw IOException("HTTP 404") else dir.newFile().apply { writeBytes(apk) } },
             install = { _, _ -> 0 },
+            awake = { it() },
             wait = {
                 waits += it
                 check(waits.size < 5) { "waits for the missing app forever" }
@@ -178,5 +182,36 @@ class ProvisionerTest {
         val outcomes = provisioner(null).run()
         // assert
         assertThat(outcomes).containsExactly(Outcome("org.example.app", Outcome.State.NOT_IN_REPO))
+    }
+
+    @Test
+    fun `the phone stays awake for each app, not for the wait in between`() {
+        // arrange
+        var awake = false
+        val seen = mutableListOf<Pair<String, Boolean>>()
+        val provisioner = Provisioner(
+            sources = listOf(Source({ release() }, listOf("org.example.app"))),
+            sdk = 30,
+            installedVersion = { null },
+            fetch = { _, _ ->
+                seen += "fetch" to awake
+                if (seen.size == 1) throw IOException("Wi-Fi dropped")
+                dir.newFile().apply { writeBytes(apk) }
+            },
+            install = { _, _ ->
+                seen += "install" to awake
+                0
+            },
+            wait = { seen += "wait" to awake },
+            awake = { work ->
+                awake = true
+                work()
+                awake = false
+            },
+        )
+        // act
+        provisioner.run()
+        // assert
+        assertThat(seen).containsExactly("fetch" to true, "wait" to false, "fetch" to true, "install" to true)
     }
 }

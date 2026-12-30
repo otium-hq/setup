@@ -27,6 +27,7 @@ class Provisioner(
     private val fetch: (String, (Float) -> Unit) -> File,
     private val install: (String, File) -> Int,
     private val wait: (Long) -> Unit,
+    private val awake: (() -> Unit) -> Unit,
 ) {
     /**
      * Goes over the apps until each is settled. `afterPass` gets every outcome so far; WAITING ones are tried again.
@@ -50,7 +51,7 @@ class Provisioner(
                     outcomes[app] = Outcome(app, state, name, progress)
                     show(outcomes.values.toList())
                 }
-                settle(provision(app, release) { settle(Outcome.State.WAITING, it) })
+                awake { settle(provision(app, release) { settle(Outcome.State.WAITING, it) }) }
             }
             val soFar = outcomes.values.toList()
             afterPass(soFar)

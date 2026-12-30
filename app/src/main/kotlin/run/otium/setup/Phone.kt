@@ -3,6 +3,7 @@ package run.otium.setup
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.PowerManager
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -13,6 +14,9 @@ import java.util.Locale
 object Phone {
     private const val TIMEOUT_MS = 15_000
     private const val BUFFER_BYTES = 64 * 1024
+
+    /** How long one app may keep the phone awake. A hung download mustn't empty the battery. */
+    private const val AWAKE_MS = 30 * 60_000L
     private const val CODE_PAGE = "http://otium.local:8788/code"
 
     /** The OTIUM repo, then f-droid.org. */
@@ -31,7 +35,21 @@ object Phone {
         fetch = { url, progress -> File(context.cacheDir, "download.apk").also { download(url, it, progress) } },
         install = Installer(context)::install,
         wait = Thread::sleep,
+        awake = { awake(context, it) },
     )
+
+    /** Runs `work` with the processor kept on: with the screen off it would sleep, and a download with it. */
+    private fun awake(context: Context, work: () -> Unit) {
+        val lock = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "otium-setup:app")
+        // Reason: the limit may have let go already, and a counted lock throws at a second release
+        lock.setReferenceCounted(false)
+        lock.acquire(AWAKE_MS)
+        try {
+            work()
+        } finally {
+            lock.release()
+        }
+    }
 
     fun source(context: Context, name: String, url: String, fingerprint: String, apps: List<String>): Source {
         val dir = File(context.cacheDir, "repo-$name").apply { mkdirs() }
