@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.os.LocaleList
 import android.os.ParcelFileDescriptor
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -31,6 +32,7 @@ class MainActivityTest {
     val compose = createEmptyComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
 
     /** Ends a sign-up still waiting for a home that doesn't exist, or setup stays on its progress page for every later test. */
     @After
@@ -46,7 +48,7 @@ class MainActivityTest {
         shell("locksettings clear --old $PIN")
     }
 
-    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
+    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(uiAutomation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
 
     @Test
     fun launchShowsTheOwnersServer() {
@@ -178,10 +180,9 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             // act
             compose.onNodeWithText("Show my login").performScrollTo().performClick()
-            // Reason: Android's own prompt, so real keys
-            compose.waitUntil(10_000) { "com.android.systemui" in shell("dumpsys window displays").lines().first { "mCurrentFocus" in it } || "BiometricPrompt" in shell("dumpsys window windows") }
+            // Reason: Android's own prompt, so real keys. Its window is up a while before its PIN pad takes them, and what's typed earlier gets lost
+            compose.waitUntil(20_000) { uiAutomation.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.packageName == "com.android.systemui" }
             compose.onNodeWithContentDescription("Copy Paperless: Token").assertDoesNotExist()
-            Thread.sleep(1_000)
             shell("input text $PIN")
             shell("input keyevent KEYCODE_ENTER")
             compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Copy Paperless: Token").fetchSemanticsNodes().isNotEmpty() }
