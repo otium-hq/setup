@@ -21,8 +21,9 @@ class ProvisionFromFdroidTest {
     }
 
     @Before
-    fun becomeDeviceOwner() {
+    fun deviceOwnerWithoutCatima() {
         shell("dpm set-device-owner run.otium.setup/.AdminReceiver")
+        shell("pm uninstall me.hackerchick.catima")
     }
 
     @After
