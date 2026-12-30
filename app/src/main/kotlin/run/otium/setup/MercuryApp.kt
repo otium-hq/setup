@@ -72,8 +72,9 @@ object MercuryApp {
         return false
     }
 
-    /** Shows the owner's chat with Mercury in Element. */
+    /** Shows the owner's chat with Mercury in Element: that ends the first boot, even if he took too long to say hello. */
     fun openChat(context: Context) {
+        OwnerConfig.load(context)?.let { OwnerConfig.save(context, it.copy(greeted = true)) }
         val uri = Uri.parse("element://room/${chat ?: return}")
         context.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(LoginApp.ELEMENT.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

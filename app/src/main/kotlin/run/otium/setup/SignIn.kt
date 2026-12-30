@@ -74,7 +74,7 @@ object SignIn {
     fun resume(context: Context) {
         if (!left) return
         back()
-        start(context, possible(context, Logins.load(context)))
+        Joining.signMeIn(context, possible(context, Logins.load(context)))
     }
 
     /** The owner is in setup again, maybe with a new code: what an earlier run got done says nothing about this one. */

@@ -28,11 +28,7 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
     val context = LocalContext.current
     fun launcher(app: LoginApp) = context.packageManager.getLaunchIntentForPackage(app.packageName)
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(8.dp)) {
-        val title = when {
-            domain == null -> R.string.app_name
-            Joining.logins.all { it.app in Logins.signedIn(context) } -> R.string.ready
-            else -> R.string.almost_ready
-        }
+        val title = if (domain != null) statusTitle(Joining.logins, Logins.signedIn(context), Joining.apps) else R.string.app_name
         Text(stringResource(title), Modifier.padding(top = 48.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         domain?.let { Text(stringResource(R.string.server_is, it)) }
         if (!deviceOwner) NoControl()
@@ -52,6 +48,9 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
         Folded(R.string.about) { About() }
     }
 }
+
+/** Whether an app or a sign-in is still missing. */
+fun statusTitle(logins: List<Login>, signedIn: Set<LoginApp>, apps: List<Outcome>): Int = if (logins.all { it.app in signedIn } && apps.none { it.state == Outcome.State.WAITING }) R.string.ready else R.string.almost_ready
 
 /** A link that opens and closes `content`. */
 @Composable

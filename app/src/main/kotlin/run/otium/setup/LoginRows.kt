@@ -30,13 +30,13 @@ fun SignMeIn(logins: List<Login>) {
     val possible = if (DavAccount.unsent == 0) signIns else signIns - LoginApp.DAVX5
     if (DavAccount.unsent > 0) {
         Text(pluralStringResource(R.plurals.unsent, DavAccount.unsent, DavAccount.unsent))
-        OutlinedButton(onClick = { SignIn.start(context.applicationContext, signIns.filterKeys { it == LoginApp.DAVX5 }, letGo = true) }, enabled = !SignIn.running) {
+        OutlinedButton(onClick = { Joining.signMeIn(context.applicationContext, signIns.filterKeys { it == LoginApp.DAVX5 }, letGo = true) }, enabled = !SignIn.running) {
             Text(stringResource(R.string.let_go))
         }
     }
     if (possible.isNotEmpty()) {
         Text(stringResource(R.string.can_sign_in, possible.keys.joinToString { it.label }))
-        Button(onClick = { SignIn.start(context.applicationContext, possible) }, enabled = !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
+        Button(onClick = { Joining.signMeIn(context.applicationContext, possible) }, enabled = !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
     }
     SignIn.results.forEach { (app, signedIn) ->
         Text(stringResource(if (signedIn) R.string.app_signed_in else R.string.app_not_signed_in, app.label))

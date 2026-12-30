@@ -41,6 +41,19 @@ object Push {
         main.postDelayed({ context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)) }, NTFY_OPEN_MS)
     }
 
+    /** Signs ntfy in, then opens it for a moment, behind the cover if setup is `guided`. False if ntfy isn't installed. */
+    fun setUp(context: Context, signIn: NtfySignIn, guided: Boolean): Boolean {
+        context.packageManager.getLaunchIntentForPackage(NTFY) ?: return false
+        configure(context, signIn)
+        if (guided) {
+            SignIn.open(context, NTFY, NTFY_OPEN_MS)
+        } else {
+            wake(context)
+            Joining.outcomes += Note(R.string.push_uses, signIn.url)
+        }
+        return true
+    }
+
     /** Presets ntfy's default server, and the login it uses there, through its managed configuration. */
     fun configure(context: Context, signIn: NtfySignIn) {
         val config = Bundle().apply {

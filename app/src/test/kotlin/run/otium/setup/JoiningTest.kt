@@ -28,6 +28,18 @@ class JoiningTest {
         assertThat(OwnerConfig.load(context)?.enrolToken).isEqualTo("code-2")
     }
 
+    /** Mercury may take too long to say hello. "Your phone isn't finished yet" must end all the same. */
+    @Test
+    fun `an owner who goes to Mercury by themselves is done`() {
+        // arrange
+        val owner = OwnerConfig("example.org", "code", pairingToken = null, signedUp = true, guided = true)
+        OwnerConfig.save(context, owner)
+        // act
+        MercuryApp.openChat(context)
+        // assert
+        assertThat(Unfinished.due(OwnerConfig.load(context), going = false)).isFalse()
+    }
+
     private fun start(domain: String, code: String) {
         val owner = OwnerConfig(domain, code, pairingToken = null)
         OwnerConfig.save(context, owner)

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 /** How long the owner waits for Mercury's hello at the end: his first words take the home a minute or two. */
 private const val HELLO_WAIT_MS = 180_000L
@@ -108,18 +109,34 @@ object Joining {
         if (owner.greeted && toSignIn(context).isEmpty()) OwnerConfig.save(context, owner.copy(finished = true))
     }
 
+    /** Signs in to what's left, once the owner asks for it. A first boot that isn't done then ends like the first run does. Call from the main thread. */
+    fun signMeIn(context: Context, scripts: Map<LoginApp, SignInScript>, letGo: Boolean = false) {
+        val owner = OwnerConfig.load(context)
+        if (owner == null || !owner.guided || owner.greeted) return SignIn.start(context, scripts, letGo)
+        if (running || SignIn.running) return
+        running = true
+        thread(name = "second-try") {
+            signIn(context, scripts, letGo)
+            running = false
+            // Reason: a first run that still waits for a download does this itself, at its end
+            if (!SignIn.left && apps.none { it.state == Outcome.State.WAITING }) finish(context)
+            if (!Unfinished.due(OwnerConfig.load(context), going)) Unfinished.hide(context)
+        }
+    }
+
     private fun toSignIn(context: Context) = Logins.load(context).filter { it.app !in Logins.signedIn(context) && Phone.installed(context, it.app.packageName) }
 
     /** Signs the owner in to their apps. If nothing is left to do, ends where Mercury says hello. */
-    private fun signIn(context: Context) {
+    private fun signIn(context: Context, scripts: Map<LoginApp, SignInScript> = SignIn.possible(context, Logins.load(context)), letGo: Boolean = false) {
         // Reason: the owner may have gone to a call while ntfy was open
         if (SignIn.left) return
-        val possible = SignIn.possible(context, Logins.load(context))
-        if (possible.isNotEmpty()) {
+        if (scripts.isNotEmpty()) {
             outcomes += Note(R.string.signing_in)
-            SignIn.run(context, possible)
+            SignIn.run(context, scripts, letGo)
         }
-        if (SignIn.left || toSignIn(context).isNotEmpty()) return
+        if (SignIn.left) return
+        // Reason: Mercury needs only Element
+        if (toSignIn(context).isNotEmpty()) return MercuryApp.start(context)
         val owner = OwnerConfig.load(context) ?: return
         if (!owner.greeted && Phone.installed(context, MercuryApp.PACKAGE)) {
             MercuryApp.start(context)
@@ -144,7 +161,7 @@ object Joining {
             lockSettled.await()
             var pushReady = signIns.ntfy == null
             installApps(context, { enough(context, owner) }) {
-                if (!pushReady) pushReady = signIns.ntfy?.let { setUpPush(context, it) } ?: true
+                if (!pushReady) pushReady = signIns.ntfy?.let { Push.setUp(context, it, guided) } ?: true
                 logins = Logins.load(context).filter { context.packageManager.getLaunchIntentForPackage(it.app.packageName) != null }
             }
             pushReady
@@ -176,18 +193,5 @@ object Joining {
             afterPass()
         }
         stalled = false
-    }
-
-    /** Signs ntfy in, then opens it for a moment. False if ntfy isn't installed. */
-    private fun setUpPush(context: Context, signIn: NtfySignIn): Boolean {
-        context.packageManager.getLaunchIntentForPackage(Push.NTFY) ?: return false
-        Push.configure(context, signIn)
-        if (guided) {
-            SignIn.open(context, Push.NTFY, NTFY_OPEN_MS)
-        } else {
-            Push.wake(context)
-            outcomes += Note(R.string.push_uses, signIn.url)
-        }
-        return true
     }
 }
