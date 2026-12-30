@@ -9,6 +9,7 @@
     <!-- Reason: finds the home at otium.local; setup grants it to itself as device owner -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Reason: a new code installs DAVx5 anew, the only way to take its old account away -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Reason: before a new code replaces DAVx5's account, setup looks for changes the home doesn't have yet -->
@@ -68,6 +69,14 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/sign_in_service" />
         </service>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".ClipboardClearer"

@@ -1,0 +1,38 @@
+package run.otium.setup
+
+import android.app.Application
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Intent
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+
+/** The ROM opens setup only once, so after a restart nobody else brings it back. */
+@RunWith(RobolectricTestRunner::class)
+class BootReceiverTest {
+    private val context: Application = RuntimeEnvironment.getApplication()
+    private val halfway = OwnerConfig("example.org", "t", pairingToken = null, signedUp = true, guided = true)
+
+    private fun opensAfterARestart(owner: OwnerConfig?): Boolean {
+        shadowOf(context.getSystemService(DevicePolicyManager::class.java)).setDeviceOwner(ComponentName(context, AdminReceiver::class.java))
+        if (owner == null) OwnerConfig.clear(context) else OwnerConfig.save(context, owner)
+        BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        return shadowOf(context).nextStartedActivity?.component?.className == MainActivity::class.java.name
+    }
+
+    @Test
+    fun `setup comes back until the first boot is finished`() {
+        assertThat(opensAfterARestart(null)).isTrue()
+        assertThat(opensAfterARestart(halfway)).isTrue()
+    }
+
+    @Test
+    fun `a phone that's set up isn't bothered`() {
+        assertThat(opensAfterARestart(halfway.copy(greeted = true, finished = true))).isFalse()
+        assertThat(opensAfterARestart(halfway.copy(guided = false))).isFalse()
+    }
+}

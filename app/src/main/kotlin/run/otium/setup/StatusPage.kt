@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 
 /** After the first boot: what's left to do, the way to Mercury, and the logins. */
 @Composable
-fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean) {
+fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, connect: () -> Unit) {
     val context = LocalContext.current
     fun launcher(app: LoginApp) = context.packageManager.getLaunchIntentForPackage(app.packageName)
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(8.dp)) {
@@ -43,6 +43,8 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean) {
                 LoginRows(Joining.logins, { label, text -> SecretClipboard.copy(context, label, text) }, { launcher(it) != null }, { context.startActivity(launcher(it)) })
             }
         }
+        // Reason: the home signs a phone out for a new one, or for a new code; without this the only way back is a laptop
+        if (deviceOwner && domain != null) TextButton(connect, Modifier.fillMaxWidth()) { Text(stringResource(R.string.connect_again)) }
         Folded(R.string.about) { About() }
     }
 }

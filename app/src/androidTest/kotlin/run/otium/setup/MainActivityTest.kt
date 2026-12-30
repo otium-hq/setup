@@ -74,6 +74,23 @@ class MainActivityTest {
         }
     }
 
+    /** A phone its home signed out has no other way back in without a laptop. */
+    @Test
+    fun aPhoneThatIsSetUpCanLookForItsHomeAgain() {
+        // arrange
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // act
+            compose.onNodeWithText("Connect to my home again").performScrollTo().performClick()
+            // assert
+            compose.onNodeWithText("Looking for your home", substring = true).assertIsDisplayed()
+            // act
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            // assert
+            compose.onNodeWithText("Server: example.org").assertIsDisplayed()
+        }
+    }
+
     @Test
     fun setupSpeaksThePhonesLanguage() {
         // arrange

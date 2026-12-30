@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,7 +79,14 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             LaunchedEffect(Joining.refusal) {
-                if (Joining.refusal != null && looker == null) lookForHome()
+                if (Joining.refusal != null && looker == null) {
+                    domain = null
+                    lookForHome()
+                }
+            }
+            // Reason: a phone that has a home can go on without a new code
+            BackHandler(looker != null && domain != null) {
+                looker = null
             }
             OtiumTheme {
                 // Reason: a phone that dozes stops downloading
@@ -100,7 +108,7 @@ class MainActivity : ComponentActivity() {
 
                         Page.PROGRESS -> ProgressPage({ SignInService.connected?.stop() }) { startActivity(emergencyCall()) }
 
-                        Page.STATUS -> StatusPage(domain, deviceOwner, pushAtRisk)
+                        Page.STATUS -> StatusPage(domain, deviceOwner, pushAtRisk, ::lookForHome)
                     }
                 }
             }
@@ -130,7 +138,6 @@ class MainActivity : ComponentActivity() {
 
     private fun lookForHome() {
         invite = null
-        domain = null
         // Reason: keeps looking while the offer shows, or a tap after 10 minutes or a second press would send an old code
         looker = thread(start = false, name = "look") {
             Phone.homeFinder().watch({ looker == Thread.currentThread() && !isDestroyed }) { invite = it }
