@@ -51,6 +51,10 @@ class SignInService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val app = event.packageName?.toString() ?: return
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || app in opened || app == packageName || app == SYSTEM_UI) return
+        lift()
+    }
+
+    private fun lift() {
         cover?.lift()
         liftedAt = SystemClock.elapsedRealtime()
         // Reason: whatever came to the front may need the keyboard
@@ -81,6 +85,9 @@ class SignInService : AccessibilityService() {
     /** Whether the owner went off and is now back in setup, not in the app being signed in. */
     private var returned = false
 
+    /** Whether the app being signed in has been in front yet. */
+    private var seen = false
+
     fun stop() {
         stopped = true
         mainExecutor.execute { cover?.lift() }
@@ -97,6 +104,7 @@ class SignInService : AccessibilityService() {
     /** Runs `script`. Blocking. False if a step didn't work in time. */
     fun signIn(script: SignInScript, stepTimeoutMs: Long = STEP_TIMEOUT_MS): Boolean {
         if (stopped || left) return false
+        seen = false
         waitForOwner()
         mainExecutor.execute {
             opened += script.packageName
@@ -131,6 +139,12 @@ class SignInService : AccessibilityService() {
                 liftedAt = liftedAt?.let { back }
             }
             val front = rootInActiveWindow
+            seen = seen || front?.packageName == packageName
+            // Reason: a slow phone still names the app after the owner left it, which puts the cover back and forgets they're away
+            if (seen && liftedAt == null && front != null && front.packageName != packageName && front.packageName != SYSTEM_UI) {
+                liftedAt = SystemClock.elapsedRealtime()
+                mainExecutor.execute(::lift)
+            }
             returned = liftedAt != null && front?.packageName == this.packageName
             if (returned) return false
             val screen = front?.takeIf { it.packageName == packageName }

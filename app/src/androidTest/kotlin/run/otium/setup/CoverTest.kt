@@ -142,8 +142,8 @@ class CoverTest {
         within(5_000) { calling() }
         within(20_000) {
             if (calling()) shell("input keyevent KEYCODE_ENDCALL")
-            Thread.sleep(1_000)
-            !calling()
+            // Reason: a busy phone's list can come back empty while the call goes on
+            !calling() && !Thread.sleep(1_000).let { calling() }
         }
     }
 
