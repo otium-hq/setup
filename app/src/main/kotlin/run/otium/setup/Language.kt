@@ -8,8 +8,10 @@ import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import android.provider.Settings
+import android.util.Log
 import androidx.core.content.edit
 
+private const val TAG = "Language"
 private const val CHOSEN = "chosen"
 
 /** The phone's language, and an app's own. Android lets only a privileged app of the ROM change them, so both calls go by reflection. */
@@ -45,7 +47,12 @@ object Language {
 
     private fun change(context: Context, method: String, vararg arguments: Any) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        LocaleManager::class.java.getMethod(method, *arguments.map { it.javaClass }.toTypedArray()).invoke(context.getSystemService(LocaleManager::class.java), *arguments)
+        try {
+            LocaleManager::class.java.getMethod(method, *arguments.map { it.javaClass }.toTypedArray()).invoke(context.getSystemService(LocaleManager::class.java), *arguments)
+        } catch (refused: ReflectiveOperationException) {
+            // Reason: Android hides these calls unless the ROM lists setup; the wrong language is better than a first boot that ends here
+            Log.w(TAG, "$method refused", refused)
+        }
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences("language", Context.MODE_PRIVATE)
