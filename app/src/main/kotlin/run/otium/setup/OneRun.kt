@@ -6,6 +6,7 @@ import android.util.Log
 import kotlin.concurrent.thread
 
 private const val TAG = "OneRun"
+private const val AGAIN_MS = 1_000L
 
 /** Setup's work in the background, one run at a time. Call from the main thread. */
 class OneRun {
@@ -24,9 +25,17 @@ class OneRun {
         if (run == null) return true
         if (code != null && code != this.code) {
             next = later
-            run?.interrupt()
+            end()
         }
         return false
+    }
+
+    /** Interrupts the run until it's over: Android swallows an interrupt that comes while setup reads another app's screen. */
+    private fun end() {
+        // Reason: once the new run has started, there's nothing left to end
+        if (next == null) return
+        run?.interrupt()
+        main.postDelayed(::end, AGAIN_MS)
     }
 
     /** Runs `work`; InterruptedException out of it means a new code came. */
