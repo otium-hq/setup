@@ -29,6 +29,12 @@
     <string name="sign_me_in">Iniciar sesión</string>
     <string name="app_signed_in">%1$s: sesión iniciada</string>
     <string name="app_not_signed_in">%1$s: OTIUM Setup no ha podido iniciar sesión. Ábrela: si te pide iniciar sesión, copia las líneas de abajo.</string>
+    <plurals name="unsent">
+        <item quantity="one">%1$d cambio en tu calendario o tus contactos no ha llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>
+        <item quantity="many">%1$d cambios en tu calendario o tus contactos no han llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>
+        <item quantity="other">%1$d cambios en tu calendario o tus contactos no han llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>
+    </plurals>
+    <string name="let_go">Iniciar sesión y perderlos</string>
     <string name="home_away">Tu casa no responde ahora, así que OTIUM Setup ha dejado Element X como estaba. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="mercury_trying">Mercury: tu casa aún no acepta la conexión. Deja OTIUM Setup abierto; lo sigue intentando.</string>
     <string name="mercury_refused">Mercury: tu casa tiene contraseñas nuevas. Vuelve a configurar este teléfono con un código nuevo.</string>

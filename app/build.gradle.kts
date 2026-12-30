@@ -158,6 +158,7 @@ kover {
                     "*.SignIn",
                     "*.SignInService*",
                     "*.ScreenKt",
+                    "*.DavAccount*",
                     "*.SignInScript",
                     "*.SignInStepsKt",
                     "*.Step*",

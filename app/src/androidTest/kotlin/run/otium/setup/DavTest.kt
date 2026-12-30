@@ -52,10 +52,10 @@ class DavTest {
         val scripts = mapOf(LoginApp.DAVX5 to script())
         val first = thread { SignIn.run(context, scripts) }
         val deadline = System.currentTimeMillis() + 90_000
-        while (!hasDavAccount(context) && System.currentTimeMillis() < deadline) Thread.sleep(50)
+        while (!DavAccount.exists(context) && System.currentTimeMillis() < deadline) Thread.sleep(50)
         SignInService.connected?.stop()
         first.join()
-        assertThat(hasDavAccount(context)).isTrue()
+        assertThat(DavAccount.exists(context)).isTrue()
         assertThat(Logins.signedIn(context)).isEmpty()
         // act
         SignIn.run(context, scripts)
@@ -64,18 +64,66 @@ class DavTest {
         assertArrived()
     }
 
+    /** After a new code the account still has the old password, and DAVx5 takes no second one with the same name. */
+    @Test
+    fun aNewCodeReplacesTheOldAccount() {
+        // arrange
+        signInWithNewCode()
+        assertArrived()
+        // act
+        signInWithNewCode()
+        // assert
+        assertThat(Logins.signedIn(context)).containsExactly(LoginApp.DAVX5)
+        assertArrived()
+    }
+
+    @Test
+    fun anAppointmentTheHomeDoesNotHaveIsNeverLostSilently() {
+        // arrange
+        signInWithNewCode()
+        assertArrived()
+        // Reason: no way to the home, so DAVx5 can't send it
+        shell("svc wifi disable")
+        shell("svc data disable")
+        try {
+            val calendar = Regex("_id=(\\d+)").find(shell("content query --uri content://com.android.calendar/calendars --projection _id"))?.groupValues?.get(1)
+            shell("content insert --uri content://com.android.calendar/events --bind calendar_id:i:$calendar --bind title:s:Unsent --bind dtstart:l:1800000000000 --bind dtend:l:1800003600000 --bind eventTimezone:s:UTC")
+            // act
+            signInWithNewCode()
+            // assert
+            assertThat(DavAccount.unsent).isEqualTo(1)
+            assertThat(shell(EVENTS)).contains("Unsent")
+            assertThat(Logins.signedIn(context)).isEmpty()
+        } finally {
+            shell("svc wifi enable")
+            shell("svc data enable")
+        }
+        // act: the owner lets it go
+        SignIn.run(context, mapOf(LoginApp.DAVX5 to script()), letGo = true)
+        // assert
+        assertThat(DavAccount.unsent).isEqualTo(0)
+        assertThat(Logins.signedIn(context)).containsExactly(LoginApp.DAVX5)
+        assertArrived()
+    }
+
+    private fun signInWithNewCode() {
+        Logins.save(context, "dav-${System.nanoTime()}", listOf(LOGIN))
+        SignIn.run(context, mapOf(LoginApp.DAVX5 to script()))
+    }
+
     private fun script() = requireNotNull(signInScript(context, LOGIN))
 
     private fun assertArrived() {
-        assertThat(arrives("content://com.android.calendar/events --projection title", "Dentist")).isTrue()
-        assertThat(arrives("content://com.android.contacts/contacts --projection display_name", "Bob Baker")).isTrue()
+        assertThat(arrives(EVENTS, "Dentist")).isTrue()
+        assertThat(arrives("content query --uri content://com.android.contacts/contacts --projection display_name", "Bob Baker")).isTrue()
     }
 
     private fun arrives(query: String, text: String): Boolean = (1..30).any {
-        shell("content query --uri $query").contains(text).also { there -> if (!there) Thread.sleep(1_000) }
+        shell(query).contains(text).also { there -> if (!there) Thread.sleep(1_000) }
     }
 
     private companion object {
+        const val EVENTS = "content query --uri content://com.android.calendar/events --projection title"
         val LOGIN = Login(LoginApp.DAVX5, "http://10.0.2.2:8032", "ada", "dav-pass")
     }
 }

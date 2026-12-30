@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,7 +26,14 @@ private const val HIDDEN = "••••••••"
 @Composable
 fun SignMeIn(logins: List<Login>) {
     val context = LocalContext.current
-    val possible = SignIn.possible(context, logins)
+    val signIns = SignIn.possible(context, logins)
+    val possible = if (DavAccount.unsent == 0) signIns else signIns - LoginApp.DAVX5
+    if (DavAccount.unsent > 0) {
+        Text(pluralStringResource(R.plurals.unsent, DavAccount.unsent, DavAccount.unsent))
+        OutlinedButton(onClick = { SignIn.start(context.applicationContext, signIns.filterKeys { it == LoginApp.DAVX5 }, letGo = true) }, enabled = !SignIn.running) {
+            Text(stringResource(R.string.let_go))
+        }
+    }
     if (possible.isNotEmpty()) {
         Text(stringResource(R.string.can_sign_in, possible.keys.joinToString { it.label }))
         Button(onClick = { SignIn.start(context.applicationContext, possible) }, enabled = !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
@@ -33,7 +41,7 @@ fun SignMeIn(logins: List<Login>) {
     SignIn.results.forEach { (app, signedIn) ->
         Text(stringResource(if (signedIn) R.string.app_signed_in else R.string.app_not_signed_in, app.label))
     }
-    val byHand = logins.map { it.app } - possible.keys - SignIn.results.keys - Logins.signedIn(context)
+    val byHand = logins.map { it.app } - signIns.keys - SignIn.results.keys - Logins.signedIn(context)
     byHand.forEach { Text(stringResource(R.string.app_by_hand, it.label)) }
     if (SignIn.homeAway) Text(stringResource(R.string.home_away))
     when (MercuryApp.state) {

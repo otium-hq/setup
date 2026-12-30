@@ -33,6 +33,11 @@
     <string name="sign_me_in">Sign me in</string>
     <string name="app_signed_in">%1$s: signed in</string>
     <string name="app_not_signed_in">%1$s: setup couldn\'t sign you in. Open it: if it asks you to sign in, copy the lines below.</string>
+    <plurals name="unsent">
+        <item quantity="one">%1$d change to your calendar or contacts hasn\'t reached your home, so setup left DAVx5 as it was.</item>
+        <item quantity="other">%1$d changes to your calendar or contacts haven\'t reached your home, so setup left DAVx5 as it was.</item>
+    </plurals>
+    <string name="let_go">Sign in and lose them</string>
     <string name="home_away">Your home doesn\'t answer right now, so setup left Element X as it was. Check the connection and try again.</string>
     <string name="mercury_trying">Mercury: your home isn\'t taking the sign-in yet. Keep setup open; it keeps trying.</string>
     <string name="mercury_refused">Mercury: your home has new passwords. Set this phone up again with a new code.</string>

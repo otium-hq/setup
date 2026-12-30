@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.IntentSender
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
@@ -32,7 +33,21 @@ class Installer(private val context: Context) {
             }
         }
         val sessionId = installer.createSession(params)
-        val action = "${context.packageName}.INSTALL_RESULT.$sessionId"
+        installer.openSession(sessionId).use { session ->
+            session.openWrite("base.apk", 0, apk.length()).use { out ->
+                apk.inputStream().use { it.copyTo(out) }
+                session.fsync(out)
+            }
+            return status(sessionId, session::commit)
+        }
+    }
+
+    /** Takes an app off the phone, with its data and accounts. Returns the PackageInstaller status. */
+    fun uninstall(packageName: String): Int = status(packageName.hashCode()) { context.packageManager.packageInstaller.uninstall(packageName, it) }
+
+    /** What Android answers to `request`, which gets where to send the answer. */
+    private fun status(id: Int, request: (IntentSender) -> Unit): Int {
+        val action = "${context.packageName}.INSTALL_RESULT.$id"
         val result = CompletableFuture<Int>()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -41,20 +56,14 @@ class Installer(private val context: Context) {
         }
         context.registerReceiver(receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
         try {
-            installer.openSession(sessionId).use { session ->
-                session.openWrite("base.apk", 0, apk.length()).use { out ->
-                    apk.inputStream().use { it.copyTo(out) }
-                    session.fsync(out)
-                }
-                // Reason: the result comes back as a broadcast to this app only, so the intent must be explicit and mutable
-                val callback = PendingIntent.getBroadcast(
-                    context,
-                    sessionId,
-                    Intent(action).setPackage(context.packageName),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-                )
-                session.commit(callback.intentSender)
-            }
+            // Reason: the result comes back as a broadcast to this app only, so the intent must be explicit and mutable
+            val callback = PendingIntent.getBroadcast(
+                context,
+                id,
+                Intent(action).setPackage(context.packageName),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            )
+            request(callback.intentSender)
             return result.get(2, TimeUnit.MINUTES)
         } finally {
             context.unregisterReceiver(receiver)

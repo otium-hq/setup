@@ -63,6 +63,11 @@ sequenceDiagram
 - When the owner picks another assistant, setup moves the root grant to it.
 - Repo URLs, fingerprints and app lists are product constants in `cfg.yml`.
 
+## Limits
+
+- Below Android 17 setup can't restart an app that hangs while it's being signed in. If DAVx5 does, the Ready page says it isn't signed in.
+- DAVx5 lets no other app remove its account, so a new code on the same phone installs DAVx5 anew. If it holds changes the home doesn't have yet, setup has it send them first. What can't be sent stays, and the owner decides on the Ready page.
+
 ## Dev phone
 
 A stock Lineage phone, from a laptop over adb (no root, so the sign-ins and root grant are skipped):

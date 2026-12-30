@@ -9,6 +9,11 @@
     <!-- Reason: finds the home at otium.local; setup grants it to itself as device owner -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Reason: a new code installs DAVx5 anew, the only way to take its old account away -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Reason: before a new code replaces DAVx5's account, setup looks for changes the home doesn't have yet -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Reason: lets setup name F-Droid as an app's installer; only a ROM that ships setup as a privileged app can grant it -->
     <uses-permission
         android:name="android.permission.INSTALL_PACKAGES"

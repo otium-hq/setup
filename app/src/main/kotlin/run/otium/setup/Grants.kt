@@ -19,6 +19,9 @@ object Grants {
     /** What DAVx5 needs to put the home's calendar and contacts on the phone. */
     private val DAV = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS, Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
 
+    /** What setup itself needs to see whether DAVx5 has something the home doesn't. */
+    private val UNSENT = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALENDAR)
+
     /** What to grant an app on `sdk`, given the permissions it `requested`. */
     fun forApp(sdk: Int, requested: List<String>): List<String> {
         val localNetwork = ACCESS_LOCAL_NETWORK.takeIf { sdk >= LOCAL_NETWORK_SDK && it in requested }
@@ -53,8 +56,12 @@ object Grants {
     }
 
     private fun permissions(context: Context, packageName: String): List<String> {
-        val dav = if (packageName == LoginApp.DAVX5.packageName) DAV else emptyList()
-        return forApp(Build.VERSION.SDK_INT, requested(context, packageName)) + dav
+        val extra = when (packageName) {
+            LoginApp.DAVX5.packageName -> DAV
+            context.packageName -> UNSENT
+            else -> emptyList()
+        }
+        return forApp(Build.VERSION.SDK_INT, requested(context, packageName)) + extra
     }
 
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)

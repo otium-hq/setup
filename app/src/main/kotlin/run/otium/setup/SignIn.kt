@@ -49,18 +49,18 @@ object SignIn {
     }
 
     /** Runs `scripts` in the background, then brings setup back. Call from the main thread. */
-    fun start(context: Context, scripts: Map<LoginApp, SignInScript>) {
+    fun start(context: Context, scripts: Map<LoginApp, SignInScript>, letGo: Boolean = false) {
         if (running) return
         running = true
-        thread(name = "sign-in") { run(context, scripts) }
+        thread(name = "sign-in") { run(context, scripts, letGo) }
     }
 
-    /** Signs in to the apps of `scripts`, then brings setup back. Blocking. */
-    fun run(context: Context, scripts: Map<LoginApp, SignInScript>) {
+    /** Signs in to the apps of `scripts`, then brings setup back. `letGo` gives up what DAVx5 hasn't sent. Blocking. */
+    fun run(context: Context, scripts: Map<LoginApp, SignInScript>, letGo: Boolean = false) {
         homeAway = false
         if (isDeviceOwner(context)) Grants.repair(context, scripts.values.map { it.packageName })
         withService(context) { service ->
-            scripts.filter { (app, script) ->
+            scripts.filter { (app, _) -> app != LoginApp.DAVX5 || DavAccount.madeWay(context, letGo) }.filter { (app, script) ->
                 Language.inEnglish(context, script.packageName) { service.attempt(due(context, app, script)) || secondTry(context, service, app, script) }.also { signedIn ->
                     // Reason: its row changes now, not when all are done
                     if (signedIn) Logins.addSignedIn(context, setOf(app))
@@ -85,12 +85,12 @@ object SignIn {
     /** What's still to do for `app`: only the rest, if an earlier try with this login got as far as DAVx5's account. */
     private fun due(context: Context, app: LoginApp, script: SignInScript): SignInScript {
         if (halfway(context, app)) return finishDav(script)
-        if (app != LoginApp.DAVX5 || !hasDavAccount(context)) Logins.addStarted(context, app)
+        // Reason: an account that's there now is from an older login, and must never pass for this one
+        if (app != LoginApp.DAVX5 || !DavAccount.exists(context)) Logins.addStarted(context, app)
         return script
     }
 
-    // Reason: an account from before this login has an old password
-    private fun halfway(context: Context, app: LoginApp) = app == LoginApp.DAVX5 && Logins.started(context, app) && hasDavAccount(context)
+    private fun halfway(context: Context, app: LoginApp) = app == LoginApp.DAVX5 && Logins.started(context, app) && DavAccount.exists(context)
 
     /** Not after the owner stopped setup or went elsewhere: then the app isn't stuck. */
     private fun secondTry(context: Context, service: SignInService, app: LoginApp, script: SignInScript): Boolean = when {
