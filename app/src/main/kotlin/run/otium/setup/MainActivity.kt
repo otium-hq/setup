@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private var invite by mutableStateOf<Invite?>(null)
     private var looker by mutableStateOf<Thread?>(null)
     private var online by mutableStateOf(false)
+    private var languageDue by mutableStateOf(false)
     private var pushAtRisk by mutableStateOf(false)
 
     private val wifi = object : ConnectivityManager.NetworkCallback() {
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity() {
             if (owner?.signedUp == false || (asked && savedInstanceState == null)) {
                 Joining.start(applicationContext, owner, guided = !asked, askForLock = !asked && owner?.guided == true && !hasLock())
             } else if (owner == null && !asked) {
+                languageDue = Language.due(this)
                 lookForHome()
             }
         }
@@ -81,7 +83,12 @@ class MainActivity : ComponentActivity() {
             OtiumTheme {
                 // Reason: a phone that dozes stops downloading
                 Surface(if (Joining.running) Modifier.fillMaxSize().keepScreenOn() else Modifier.fillMaxSize()) {
-                    when (Page.of(looker != null, online, invite, Joining.lockDue, Joining.refusal?.code, Joining.running || SignIn.running)) {
+                    when (Page.of(looker != null, online, invite, Joining.lockDue, Joining.refusal?.code, Joining.running || SignIn.running, languageDue)) {
+                        Page.LANGUAGE -> LanguagePage {
+                            languageDue = false
+                            Language.choose(this, it)
+                        }
+
                         Page.WIFI -> WifiPage { startActivity(Intent(Settings.Panel.ACTION_WIFI)) }
 
                         Page.LOOKING -> LookingPage(Joining.refusal?.reason)

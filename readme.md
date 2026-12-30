@@ -22,6 +22,7 @@ sequenceDiagram
     alt the phone shipped with the server
         setup ->> setup: read the pairing flashed at order (domain, one-time token)
     else a new phone
+        setup ->> setup: the owner picks a language, on a ROM that lets setup set it
         setup ->> setup: the owner picks a Wi-Fi, if the phone isn't on one
         setup ->> home_server: http://otium.local:8788/code, up for 10 minutes after a press of the power button
         home_server -->> setup: domain, one-time code, whether an old phone gets signed out
@@ -87,7 +88,7 @@ On the tower there's no power button to press. Over SSH, `sudo otium-phone new-c
 As a privileged system app on Android 14 or newer, setup names F-Droid as the installer of every app it installs. F-Droid then updates them in the background without asking. The ROM needs:
 
 - **setup's APK from our F-Droid repo in `priv-app`, with its own signature.** Re-signed with the platform key, it could never take an update from the repo.
-- **a privileged permission allowlist** for `run.otium.setup`: `INSTALL_PACKAGES`, and `WRITE_SECURE_SETTINGS`, which a laptop grants otherwise.
+- **a privileged permission allowlist** for `run.otium.setup`: `INSTALL_PACKAGES`, `CHANGE_CONFIGURATION` (the phone's language, and an app in English while setup signs it in), and `WRITE_SECURE_SETTINGS`, which a laptop grants otherwise.
 - **setup allowed to draw over other apps**: `appops set run.otium.setup SYSTEM_ALERT_WINDOW allow`, as root. Without it the owner watches setup fill in each app's login screen. The cover gets out of the way of calls, emergency screens and anything else that comes to the front.
 - **F-Droid 2 on the phone before setup runs.** Android records no installer at all if the named one isn't there.
 - **F-Droid allowed to install apps**: `appops set org.fdroid.fdroid REQUEST_INSTALL_PACKAGES allow`, as root. Otherwise its background updates do nothing, and its first manual one sends the owner to Settings. Setup can't do it: a privileged app may not change app-ops.

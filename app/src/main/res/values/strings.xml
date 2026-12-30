@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">OTIUM Setup</string>
+    <string name="language_title" translatable="false">Language · Idioma</string>
+    <string name="english" translatable="false">English</string>
+    <string name="spanish" translatable="false">Español</string>
     <string name="sign_in_service">Signs you in to your apps while setup runs. Off the rest of the time.</string>
     <string name="server_is">Server: %1$s</string>
     <string name="app_installed">%1$s: installed</string>

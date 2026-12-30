@@ -28,7 +28,7 @@ private val Reading: TextStyle
 
 /** A title and content at the top, `actions` at the bottom under the thumb. */
 @Composable
-fun Framed(title: Int, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+fun Framed(title: Int, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 48.dp), Arrangement.spacedBy(16.dp)) {
             Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
@@ -47,6 +47,18 @@ fun Body(text: String) {
 fun MainButton(label: Int, onClick: () -> Unit) {
     Button(onClick, Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(label)) }
 }
+
+/** Before anything else, so in both languages at once. */
+@Composable
+fun LanguagePage(choose: (String) -> Unit) = Framed(
+    R.string.language_title,
+    {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            MainButton(R.string.english) { choose("en-US") }
+            MainButton(R.string.spanish) { choose("es-US") }
+        }
+    },
+)
 
 @Composable
 fun WifiPage(choose: () -> Unit) = Framed(R.string.wifi_title, { MainButton(R.string.choose_wifi, choose) }) { Body(stringResource(R.string.wifi_text)) }

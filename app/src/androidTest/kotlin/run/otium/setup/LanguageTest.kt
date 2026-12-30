@@ -1,0 +1,55 @@
+package run.otium.setup
+
+import android.content.res.Resources
+import android.os.ParcelFileDescriptor
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.After
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+private const val APP = "org.fdroid.fdroid"
+
+/** Only on OTIUM's ROM, where setup may change the phone's language. */
+@RunWith(AndroidJUnit4::class)
+class LanguageTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun onOurRom() = assumeTrue(Language.allowed(context))
+
+    @After
+    fun backToEnglish() = Language.setPhone(context, "en-US")
+
+    @Test
+    fun theWholePhoneSpeaksTheChosenLanguage() {
+        // act
+        Language.setPhone(context, "es-US")
+        // assert
+        assertThat(language()).isEqualTo("es")
+    }
+
+    @Test
+    fun anAppIsInEnglishOnlyWhileItSignsIn() {
+        // arrange
+        Language.setPhone(context, "es-US")
+        // act
+        val during = Language.inEnglish(context, APP) { languageOfApp() }
+        // assert
+        assertThat(during).contains("[en-US]")
+        assertThat(languageOfApp()).contains("[]")
+    }
+
+    private fun languageOfApp(): String = ParcelFileDescriptor.AutoCloseInputStream(
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("cmd locale get-app-locales $APP"),
+    ).use { it.readBytes().decodeToString() }
+
+    /** Android tells running apps a moment later. */
+    private fun language(): String {
+        repeat(50) { if (Resources.getSystem().configuration.locales[0].language != "en") return@repeat else Thread.sleep(100) }
+        return Resources.getSystem().configuration.locales[0].language
+    }
+}

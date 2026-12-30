@@ -1,0 +1,52 @@
+package run.otium.setup
+
+import android.Manifest
+import android.app.LocaleManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Resources
+import android.os.Build
+import android.os.LocaleList
+import android.provider.Settings
+import androidx.core.content.edit
+
+private const val CHOSEN = "chosen"
+
+/** The phone's language, and an app's own. Android lets only a privileged app of the ROM change them, so both calls go by reflection. */
+object Language {
+    /** Whether this phone lets setup change its language. */
+    fun allowed(context: Context): Boolean = context.checkSelfPermission(Manifest.permission.CHANGE_CONFIGURATION) == PackageManager.PERMISSION_GRANTED && Settings.System.canWrite(context)
+
+    /** Whether the owner still has to choose. */
+    fun due(context: Context): Boolean = allowed(context) && !prefs(context).getBoolean(CHOSEN, false)
+
+    fun choose(context: Context, tag: String) {
+        // Reason: first, as Android starts the page anew for the change
+        prefs(context).edit(commit = true) { putBoolean(CHOSEN, true) }
+        setPhone(context, tag)
+    }
+
+    fun setPhone(context: Context, tag: String) = change(context, "setSystemLocales", LocaleList.forLanguageTags(tag))
+
+    /** Runs `work` with an app in English, for the labels setup looks for, then gives the app the phone's language again. */
+    fun <T> inEnglish(context: Context, packageName: String, work: () -> T): T {
+        // Reason: a needless change would restart the app's page
+        if (!allowed(context) || Resources.getSystem().configuration.locales[0].language == "en") return work()
+        setApp(context, packageName, "en-US")
+        try {
+            return work()
+        } finally {
+            setApp(context, packageName, "")
+        }
+    }
+
+    /** An empty `tag` is the phone's language. */
+    private fun setApp(context: Context, packageName: String, tag: String) = change(context, "setApplicationLocales", packageName, LocaleList.forLanguageTags(tag))
+
+    private fun change(context: Context, method: String, vararg arguments: Any) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        LocaleManager::class.java.getMethod(method, *arguments.map { it.javaClass }.toTypedArray()).invoke(context.getSystemService(LocaleManager::class.java), *arguments)
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("language", Context.MODE_PRIVATE)
+}

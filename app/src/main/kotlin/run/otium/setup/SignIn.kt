@@ -61,7 +61,7 @@ object SignIn {
         if (isDeviceOwner(context)) Grants.repair(context, scripts.values.map { it.packageName })
         withService(context) { service ->
             scripts.filter { (app, script) ->
-                (service.attempt(script) || secondTry(context, service, app, script)).also { signedIn ->
+                Language.inEnglish(context, script.packageName) { service.attempt(script) || secondTry(context, service, app, script) }.also { signedIn ->
                     // Reason: its row changes now, not when all are done
                     if (signedIn) Logins.addSignedIn(context, setOf(app))
                     if (signedIn || !(service.left || service.stopped)) results = results + (app to signedIn)
