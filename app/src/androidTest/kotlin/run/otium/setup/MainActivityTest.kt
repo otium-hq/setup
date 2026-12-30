@@ -61,6 +61,19 @@ class MainActivityTest {
         }
     }
 
+    /** "Ready" over a phone that's signed in to nothing would send the owner off without their apps. */
+    @Test
+    fun notReadyWhileASignInIsMissing() {
+        // arrange
+        OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
+        Logins.save(context, "t", listOf(Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "t0k-123")))
+        // act
+        ActivityScenario.launch(MainActivity::class.java).use {
+            // assert
+            compose.onNodeWithText("Almost ready").assertIsDisplayed()
+        }
+    }
+
     @Test
     fun aHomeThatGaveNoNotificationLoginIsSaid() {
         // arrange

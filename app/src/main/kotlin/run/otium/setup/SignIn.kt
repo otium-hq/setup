@@ -160,12 +160,10 @@ object SignIn {
         return signIn(script)
     }
 
-    /** Null if the service didn't start. */
     private fun <T> withService(context: Context, work: (SignInService) -> T): T? {
         running = true
         try {
-            Accessibility.restart(context, "${context.packageName}/${SignInService::class.java.name}")
-            val service = connect() ?: return null
+            val service = connect(context) ?: connect(context) ?: return null
             return work(service).also {
                 left = service.left
                 // Reason: never in front of whatever the owner left for
@@ -192,7 +190,9 @@ object SignIn {
 
     private fun isDeviceOwner(context: Context) = context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)
 
-    private fun connect(): SignInService? {
+    /** Null if the service didn't start. Worth a second call: Android may write back an older list of services right then, without this one. */
+    private fun connect(context: Context): SignInService? {
+        Accessibility.restart(context, "${context.packageName}/${SignInService::class.java.name}")
         val deadline = System.currentTimeMillis() + CONNECT_TIMEOUT_MS
         while (SignInService.connected == null && System.currentTimeMillis() < deadline) Thread.sleep(100)
         return SignInService.connected

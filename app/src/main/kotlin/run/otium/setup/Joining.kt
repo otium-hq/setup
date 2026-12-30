@@ -97,7 +97,6 @@ object Joining {
             OwnerConfig.clear(context)
             return
         }
-        outcomes += Note(Accessibility.enableOpenClaw(context))
         owner?.pairingToken?.let { if (Accessibility.handOffPairing(context, it)) outcomes += Note(R.string.openclaw_code) }
         if (guided) signIn(context) else outcomes += Note(R.string.done)
     }

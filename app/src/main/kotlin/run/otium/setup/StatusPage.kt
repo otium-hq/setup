@@ -28,8 +28,12 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
     val context = LocalContext.current
     fun launcher(app: LoginApp) = context.packageManager.getLaunchIntentForPackage(app.packageName)
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(8.dp)) {
-        val title = stringResource(if (domain != null) R.string.ready else R.string.app_name)
-        Text(title, Modifier.padding(top = 48.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+        val title = when {
+            domain == null -> R.string.app_name
+            Joining.logins.all { it.app in Logins.signedIn(context) } -> R.string.ready
+            else -> R.string.almost_ready
+        }
+        Text(stringResource(title), Modifier.padding(top = 48.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         domain?.let { Text(stringResource(R.string.server_is, it)) }
         if (!deviceOwner) NoControl()
         if (!Joining.guided) Joining.outcomes.forEach { Text(it.text()) }

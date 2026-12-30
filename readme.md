@@ -37,7 +37,7 @@ sequenceDiagram
     repos -->> setup: each listed APK, sha256 checked, installed with no prompt
     setup ->> apps: write each app's sign-in into its data (root)
     setup ->> apps: notifications on, ntfy's default_base_url = https://ntfy.DOMAIN, opened once
-    setup ->> apps: OpenClaw: accessibility on, joins the gateway
+    setup ->> apps: OpenClaw: joins the gateway
     setup ->> kernelsu: App Profile: root for the chosen agent (OpenClaw by default)
     setup ->> setup: hand the owner the KernelSU manager for their own root
     setup ->> home_server: done

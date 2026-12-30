@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.concurrent.thread
 
 @RunWith(AndroidJUnit4::class)
 class AccessibilityTest {
@@ -25,6 +26,8 @@ class AccessibilityTest {
 
     // Reason: the command runs asynchronously; reading its output to the end waits for it
     private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
+
+    private fun list() = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
 
     private fun running() = context.getSystemService(AccessibilityManager::class.java)
         .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).any { it.id.startsWith("run.otium.setup.test/") }
@@ -48,8 +51,28 @@ class AccessibilityTest {
         Settings.Secure.putString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, before)
     }
 
+    /** Android may write back an older list right then. Without a second try no app gets signed in. */
     @Test
-    fun enablesTheAgentsServiceAlongsideOthers() {
+    fun signsInThoughTheHelpersEntryGotWiped() {
+        // arrange
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        val contacts = "com.android.contacts"
+        val open = checkNotNull(context.packageManager.getLaunchIntentForPackage(contacts))
+        val wipe = thread {
+            // Reason: without a pause, or the helper runs before its entry is gone
+            while ("SignInService" !in list()) Thread.onSpinWait()
+            Settings.Secure.putString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "")
+        }
+        // act
+        val signedIn = SignIn.run(context, listOf(SignInScript(contacts, open, emptyList())))
+        // assert
+        wipe.join()
+        assertThat(signedIn).containsExactly(contacts)
+    }
+
+    @Test
+    fun enablesAServiceAlongsideOthers() {
         // act
         Accessibility.enable(context, service)
         // assert

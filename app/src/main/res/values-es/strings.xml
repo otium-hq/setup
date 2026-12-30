@@ -21,9 +21,6 @@
     <string name="installing">Instalando tus apps. Sigue en el wifi; puede tardar un rato.</string>
     <string name="push_uses">Avisos: ntfy usa %1$s</string>
     <string name="openclaw_code">OpenClaw: toca Enter setup code y pega. El código se borra del portapapeles a los pocos minutos.</string>
-    <string name="openclaw_missing">OpenClaw no puede controlar la pantalla: no está instalada.</string>
-    <string name="openclaw_no_permission">OpenClaw no puede controlar la pantalla: OTIUM Setup necesita el permiso WRITE_SECURE_SETTINGS, que se da desde un ordenador.</string>
-    <string name="openclaw_ready">OpenClaw puede controlar la pantalla.</string>
     <string name="done">Listo</string>
     <string name="can_sign_in">OTIUM Setup puede iniciar sesión por ti en: %1$s. Cada app se abre sola; no toques la pantalla hasta que vuelva OTIUM Setup.</string>
     <string name="sign_me_in">Iniciar sesión</string>
@@ -66,6 +63,7 @@
     <string name="choose_wifi">Elegir wifi</string>
     <string name="progress_title">Configurando tu teléfono</string>
     <string name="ready">Listo</string>
+    <string name="almost_ready">Casi listo</string>
     <string name="to_mercury">Ir a Mercury</string>
     <string name="signing_in">Iniciando sesión en tus apps. No tienes que hacer nada.</string>
     <string name="waiting_for_mercury">Casi listo. Mercury está a punto de saludarte.</string>

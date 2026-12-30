@@ -25,9 +25,6 @@
     <string name="installing">Installing your apps. Stay on the Wi-Fi; this can take a while.</string>
     <string name="push_uses">Push: ntfy uses %1$s</string>
     <string name="openclaw_code">OpenClaw: tap Enter setup code and paste. The code leaves the clipboard after a few minutes.</string>
-    <string name="openclaw_missing">OpenClaw can\'t control the screen: it isn\'t installed.</string>
-    <string name="openclaw_no_permission">OpenClaw can\'t control the screen: setup needs the WRITE_SECURE_SETTINGS permission, granted from a computer.</string>
-    <string name="openclaw_ready">OpenClaw can control the screen.</string>
     <string name="done">Done</string>
     <string name="can_sign_in">Setup can sign you in to: %1$s. Each app opens by itself; don\'t touch the screen until setup is back.</string>
     <string name="sign_me_in">Sign me in</string>
@@ -69,6 +66,7 @@
     <string name="choose_wifi">Choose Wi-Fi</string>
     <string name="progress_title">Setting up your phone</string>
     <string name="ready">Ready</string>
+    <string name="almost_ready">Almost ready</string>
     <string name="to_mercury">Go to Mercury</string>
     <string name="signing_in">Signing you in to your apps. You don\'t have to do anything.</string>
     <string name="waiting_for_mercury">Almost done. Mercury is about to say hello.</string>
