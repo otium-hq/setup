@@ -10,8 +10,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.TimeUnit
 
 private const val PATIENCE_MS = 20_000L
+private const val POLL_MS = 50L
 
 @RunWith(RobolectricTestRunner::class)
 class JoiningTest {
@@ -78,9 +80,10 @@ class JoiningTest {
     private fun waitsUntil(done: () -> Boolean): Boolean {
         val deadline = System.currentTimeMillis() + PATIENCE_MS
         while (System.currentTimeMillis() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
+            // Reason: the clock has to move, or an interrupt that got lost in a network call is never repeated
+            shadowOf(Looper.getMainLooper()).idleFor(POLL_MS, TimeUnit.MILLISECONDS)
             if (done()) return true
-            Thread.sleep(50)
+            Thread.sleep(POLL_MS)
         }
         return false
     }
