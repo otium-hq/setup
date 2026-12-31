@@ -190,7 +190,7 @@ object Joining {
             Missing.update(context, apps)
         }, enough = { enough() }) { soFar ->
             stalled = soFar.any { it.state == Outcome.State.WAITING }
-            Grants.grant(context, soFar.map { it.packageName })
+            Grants.grantOnce(context, soFar.map { it.packageName })
             afterPass()
             logins = Logins.load(context).filter { context.packageManager.getLaunchIntentForPackage(it.app.packageName) != null }
         }

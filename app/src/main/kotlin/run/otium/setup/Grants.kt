@@ -11,6 +11,7 @@ import android.util.Log
 
 private const val TAG = "Grants"
 private const val PHONE = "org.fossify.phone"
+private const val GRANTED = "granted"
 private const val MESSAGES = "org.fossify.messages"
 
 /** Permissions setup grants each installed app up front, so none has to ask the owner. Device owner only. */
@@ -38,6 +39,26 @@ object Grants {
     fun grant(context: Context, packages: List<String>) {
         packages.forEach { pkg -> permissions(context, pkg).forEach { give(context, pkg, it) } }
     }
+
+    /** [grant] for those of `packages` that never got theirs. What the owner turned off since stays off. */
+    fun grantOnce(context: Context, packages: List<String>) {
+        val granted = granted(context)
+        val due = packages.filter { it !in granted && Phone.installed(context, it) }
+        grant(context, due)
+        // Reason: only now, so an app whose turn a dying setup cut short is still due
+        if (due.isNotEmpty()) save(context, granted + due)
+    }
+
+    /** `packageName` is about to be installed anew, and Android gives it none of its old permissions. */
+    fun forget(context: Context, packageName: String) = save(context, granted(context) - packageName)
+
+    private fun granted(context: Context): Set<String> = prefs(context).getStringSet(GRANTED, null).orEmpty()
+
+    private fun save(context: Context, granted: Set<String>) {
+        prefs(context).edit().putStringSet(GRANTED, granted).commit()
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(GRANTED, Context.MODE_PRIVATE)
 
     /** Gives our phone and messages apps the owner's calls and texts. Only right after an install, or it would overrule an owner who picked another app. */
     fun makeDefault(context: Context, packageName: String) {

@@ -50,6 +50,7 @@ object Phone {
 
     private fun install(context: Context, packageName: String, apk: File): Int {
         val new = !installed(context, packageName)
+        if (new) Grants.forget(context, packageName)
         return Installer(context).install(packageName, apk).also { if (new && it == PackageInstaller.STATUS_SUCCESS) Grants.makeDefault(context, packageName) }
     }
 
