@@ -42,8 +42,8 @@ object Language {
 
     /** Puts an app in English until [inEnglish] ends; again if it got emptied since, as Android forgets its language then. False if there's no need. */
     fun toEnglish(context: Context, packageName: String): Boolean {
-        // Reason: Paperless keeps the language it's first opened in, so it's signed in in the owner's
-        if (packageName == LoginApp.PAPERLESS.packageName) return false
+        // Reason: Paperless keeps the language it's first opened in, and Bitwarden goes back to the phone's by itself, so they're signed in in the owner's
+        if (packageName == LoginApp.PAPERLESS.packageName || packageName == LoginApp.BITWARDEN.packageName) return false
         // Reason: a needless change would restart the app's page
         if (!allowed(context) || Resources.getSystem().configuration.locales[0].language == "en") return false
         setApp(context, packageName, "en-US")

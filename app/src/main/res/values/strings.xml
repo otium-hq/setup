@@ -94,6 +94,10 @@
     <string name="login_needs_pin">Set a PIN for this phone to see your login.</string>
 
     <!-- Bitwarden's own words, exactly as it writes them: setup looks for them on its pages -->
+    <string name="bitwarden_log_in">Log in</string>
+    <string name="bitwarden_continue">Continue</string>
+    <string name="bitwarden_master">Log in with master password</string>
+    <string name="bitwarden_vault">My vault</string>
     <string name="bitwarden_settings">Settings</string>
     <string name="bitwarden_security">Account security</string>
     <string name="bitwarden_touch">Unlock with Biometrics</string>

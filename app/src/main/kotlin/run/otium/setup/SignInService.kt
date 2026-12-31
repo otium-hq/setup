@@ -25,8 +25,8 @@ private const val RETURNS = 3
 /** How long setup gets to come to the front. */
 private const val BACK_MS = 5_000L
 
-/** Android's own bars and panels: they show above the cover anyway. */
-private const val SYSTEM_UI = "com.android.systemui"
+/** Android's own bars, panels and questions: they show above the cover anyway. */
+const val SYSTEM_UI = "com.android.systemui"
 
 /** Fills in apps' login screens. On only while [SignIn] runs; reads only the screen of the app being signed in. */
 class SignInService : AccessibilityService() {

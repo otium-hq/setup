@@ -20,9 +20,6 @@ sealed interface Step {
     /** Turns on the switch called `label`. */
     data class TurnOn(val label: String) : Step
 
-    /** Waits until the switch called `label` is still on once Android has asked the owner something: the app may show it on while they're being asked. */
-    data class StaysOn(val label: String) : Step
-
     /** Waits for `label`, which the app shows only once the login went through. */
     data class See(val label: String) : Step
 }
@@ -66,18 +63,18 @@ fun signInScript(context: Context, login: Login): SignInScript? {
         LoginApp.PAPERLESS ->
             SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap(context.getString(R.string.paperless_continue), again = true), Step.Type(2, 3, login.secret), Step.Tap(context.getString(R.string.paperless_sign_in)), Step.See(context.getString(R.string.paperless_changelog))))
 
-        // Reason: both its login pages have one text field. Only the second has this button, and without waiting for it the password would go into the first
+        // Reason: both its login pages have one text field. Only the second has the master password's button, and without waiting for it the password would go into the first
         LoginApp.BITWARDEN -> SignInScript(
             app,
             open,
             listOf(
-                Step.Tap("Log in"),
+                Step.Tap(context.getString(R.string.bitwarden_log_in)),
                 Step.Type(0, 1, login.user.orEmpty()),
-                Step.Tap("Continue"),
-                Step.See("Log in with master password"),
+                Step.Tap(context.getString(R.string.bitwarden_continue)),
+                Step.See(context.getString(R.string.bitwarden_master)),
                 Step.Type(0, 1, login.secret),
-                Step.Tap("Log in with master password"),
-                Step.See("My vault"),
+                Step.Tap(context.getString(R.string.bitwarden_master)),
+                Step.See(context.getString(R.string.bitwarden_vault)),
             ),
         )
 

@@ -22,6 +22,7 @@ private const val VAULT = "https://vault.example.org"
 @RunWith(RobolectricTestRunner::class)
 class VaultTest {
     private val context: Application = RuntimeEnvironment.getApplication()
+    private val login = Login(LoginApp.BITWARDEN, VAULT, "ada@example.org", "p")
 
     /** Its login page would send the password to bitwarden.com. */
     @Test
@@ -30,11 +31,23 @@ class VaultTest {
         val admin = ComponentName(context, AdminReceiver::class.java)
         val dpm = context.getSystemService(DevicePolicyManager::class.java)
         shadowOf(dpm).setDeviceOwner(admin)
-        Logins.save(context, "code", listOf(Login(LoginApp.BITWARDEN, VAULT, "ada@example.org", "p")))
+        Logins.save(context, "code", listOf(login))
         // act
         Vault.preset(context)
         // assert
         assertThat(dpm.getApplicationRestrictions(admin, LoginApp.BITWARDEN.packageName).getString("baseEnvironmentUrl")).isEqualTo(VAULT)
+    }
+
+    /** It goes by the phone's language, even while setup has it in English. */
+    @Test
+    @Config(qualifiers = "es")
+    fun `Bitwarden is signed in with its words in the owner's language`() {
+        // arrange
+        install()
+        // act
+        val script = signInScript(context, login)
+        // assert
+        assertThat(script?.steps).contains(Step.Tap("Iniciar sesión"), Step.See("Mi caja fuerte"))
     }
 
     @Test
@@ -66,7 +79,7 @@ class VaultTest {
         // act
         val asked = finish(touched = true)
         // assert
-        assertThat(asked.single().steps).contains(Step.TurnOn("Desbloquear con Biometría"))
+        assertThat(asked.single().steps.last()).isEqualTo(Step.Tap("Desbloquear con Biometría"))
         assertThat(Vault.touchDue(context)).isFalse()
     }
 
@@ -84,17 +97,21 @@ class VaultTest {
 
     private fun finger(enrolled: Boolean) = Shadow.extract<ShadowBiometricManager>(context.getSystemService(BiometricManager::class.java)).setCanAuthenticate(enrolled)
 
-    /** What setup does once Bitwarden is signed in. Returns what it had the owner touch for. */
-    private fun finish(touched: Boolean): List<SignInScript> {
+    private fun install() {
         val bitwarden = ComponentName(LoginApp.BITWARDEN.packageName, "Main")
         shadowOf(context.packageManager).run {
             addActivityIfNotPresent(bitwarden)
             addIntentFilterForActivity(bitwarden, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
         }
-        Logins.save(context, "code", listOf(Login(LoginApp.BITWARDEN, VAULT, "ada@example.org", "p")))
+    }
+
+    /** What setup does once Bitwarden is signed in. Returns what it had the owner touch for. */
+    private fun finish(touched: Boolean): List<SignInScript> {
+        install()
+        Logins.save(context, "code", listOf(login))
         Logins.addSignedIn(context, setOf(LoginApp.BITWARDEN))
         val asked = mutableListOf<SignInScript>()
-        Vault.finish(context) { script ->
+        Vault.finish(context) { script, _ ->
             asked += script
             touched
         }

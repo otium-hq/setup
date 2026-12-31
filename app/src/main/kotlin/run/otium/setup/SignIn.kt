@@ -1,6 +1,7 @@
 package run.otium.setup
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -63,7 +64,7 @@ object SignIn {
                 Language.inEnglish(context, script.packageName) { service.attempt(due(context, app, script)) || secondTry(context, service, app, script) }.also { signedIn ->
                     // Reason: its row changes now, not when all are done
                     if (signedIn) Logins.addSignedIn(context, setOf(app))
-                    if (signedIn && app == LoginApp.BITWARDEN) Vault.finish(context) { service.signIn(it) }
+                    if (signedIn && app == LoginApp.BITWARDEN) Vault.finish(context) { ask, switch -> service.signIn(ask) && answered(ask.packageName, switch, service::getRootInActiveWindow, { service.performGlobalAction(GLOBAL_ACTION_BACK) }) }
                     if (signedIn || !(service.left || service.stopped)) results = results + (app to signedIn)
                 }
             }.keys

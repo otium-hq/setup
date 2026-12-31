@@ -31,14 +31,16 @@ object Vault {
 
     /**
      * Right after Bitwarden's sign-in: has Android fill in and save passwords and passkeys with it, and the owner touch the sensor once, so that their finger opens it from then on.
-     * Not at another time, or it would overrule an owner who picked another app. Needs WRITE_SECURE_SETTINGS. `run` shows a script's app and does its steps.
+     * Not at another time, or it would overrule an owner who picked another app. Needs WRITE_SECURE_SETTINGS.
+     * `ask` runs a script, whose last tap has Android ask the owner, and says whether the switch of that name is on after their answer.
      */
-    fun finish(context: Context, run: (SignInScript) -> Boolean) {
+    fun finish(context: Context, ask: (SignInScript, String) -> Boolean) {
         SERVICES.forEach { (setting, service) -> Settings.Secure.putString(context.contentResolver, setting, service) }
         if (!touchDue(context)) return
         val open = context.packageManager.getLaunchIntentForPackage(PACKAGE) ?: return
         val (settings, security, touch) = touchWords(context)
-        if (run(SignInScript(PACKAGE, open, listOf(Step.Tap(settings), Step.Tap(security), Step.TurnOn(touch), Step.StaysOn(touch))))) Logins.setTouch(context)
+        // Reason: Tap, not TurnOn, which would ask an owner who said no again. The switch is off in every new sign-in
+        if (ask(SignInScript(PACKAGE, open, listOf(Step.Tap(settings), Step.Tap(security), Step.Tap(touch))), touch)) Logins.setTouch(context)
     }
 
     /** Where Bitwarden has its switch for the fingerprint, in its own words: two pages, then the switch. */
