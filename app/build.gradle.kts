@@ -158,6 +158,7 @@ kover {
                     "*.OwnerConfig*",
                     "*.Accessibility",
                     "*.SignIn",
+                    "*.SecondTry",
                     "*.SignInService*",
                     "*.ScreenKt",
                     "*.DavAccount*",

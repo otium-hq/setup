@@ -1,13 +1,17 @@
 package run.otium.setup
 
+import android.Manifest
 import android.app.Application
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -42,6 +46,7 @@ class StatusPageTest {
     @After
     fun nothingIsLeft() {
         Joining.logins = emptyList()
+        SignIn.back()
         Missing.update(context, Missing.apps.map { Outcome(it, Outcome.State.INSTALLED) })
         chat(null)
     }
@@ -73,6 +78,35 @@ class StatusPageTest {
         show()
         // assert
         listOf("Casi listo", "Sin instalar: Mapas", "Intentar de nuevo", "Documentos: falta iniciar sesión. Toca Ver mis datos de acceso para ver qué escribir.", "Pon un PIN en este teléfono para ver tus datos de acceso.").forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
+    /** Another try would empty the app they signed in to. */
+    @Test
+    fun `an owner who signed in themself can say so`() {
+        // arrange
+        Logins.addStarted(context, LoginApp.PAPERLESS)
+        show()
+        // act
+        compose.onNodeWithText("I've signed in").performClick()
+        // assert
+        compose.onNodeWithText("Ready").assertIsDisplayed()
+        assertThat(Logins.left(context)).isEmpty()
+    }
+
+    /** Setup can't tell whether they signed in to it since. */
+    @Test
+    fun `an app setup tried before is emptied only if the owner says so`() {
+        // arrange
+        shadowOf(context).grantPermissions(Manifest.permission.WRITE_SECURE_SETTINGS)
+        val screen = ComponentName(LoginApp.PAPERLESS.packageName, "Main")
+        shadowOf(context.packageManager).addActivityIfNotPresent(screen)
+        shadowOf(context.packageManager).addIntentFilterForActivity(screen, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+        Logins.addStarted(context, LoginApp.PAPERLESS)
+        // act
+        show()
+        // assert
+        compose.onNodeWithText("Empty it and try again").assertExists()
+        compose.onNodeWithText("Sign me in").assertDoesNotExist()
     }
 
     private fun show() = compose.setContent { StatusPage("example.org", deviceOwner = true, pushAtRisk = false) {} }

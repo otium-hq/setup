@@ -51,7 +51,7 @@ class LanguageTest {
         toSpanish()
         // act
         val during = Language.inEnglish(context, APP) {
-            SignIn.startOver(context, APP)
+            Grants.startOver(context, APP)
             languageOfApp()
         }
         // assert

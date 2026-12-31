@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
             OtiumTheme {
                 // Reason: a phone that dozes stops downloading
                 Surface(if (Joining.running) Modifier.fillMaxSize().keepScreenOn() else Modifier.fillMaxSize()) {
-                    when (Page.of(looker != null, online, invite, Joining.lockDue, Joining.refusal?.code, Joining.running || SignIn.running, languageDue)) {
+                    when (Page.of(looker != null, online, invite, OwnersLock.due, Joining.refusal?.code, Joining.running || SignIn.running, languageDue)) {
                         Page.LANGUAGE -> LanguagePage {
                             languageDue = false
                             Language.choose(this, it)
@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val wasAtRisk = pushAtRisk
         pushAtRisk = Push.atRisk(this)
-        if (Joining.lockDue && hasLock()) Joining.settleLock()
+        if (OwnersLock.due && hasLock()) OwnersLock.settle()
         if (isDeviceOwner()) OwnerConfig.load(this)?.let { Joining.goOn(applicationContext, it, askForLock = !hasLock()) }
         if (!Joining.running) SignIn.resume(applicationContext)
         if (!Joining.running && !SignIn.running) MercuryApp.start(applicationContext)

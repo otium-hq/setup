@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, connect: () -> Unit) {
     val context = LocalContext.current
-    val signedIn = Logins.signedIn(context)
+    val signedIn = SignIn.done(context)
     val allIn = Joining.logins.all { it.app in signedIn }
     val refused = MercuryApp.state == MercuryApp.State.REFUSED
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(8.dp)) {

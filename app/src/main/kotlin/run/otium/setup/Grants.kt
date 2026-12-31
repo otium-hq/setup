@@ -8,11 +8,14 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.UserManager
 import android.util.Log
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private const val TAG = "Grants"
 private const val PHONE = "org.fossify.phone"
 private const val GRANTED = "granted"
 private const val MESSAGES = "org.fossify.messages"
+private const val EMPTYING_MS = 10_000L
 
 /** Permissions setup grants each installed app up front, so none has to ask the owner. Device owner only. */
 object Grants {
@@ -88,6 +91,17 @@ object Grants {
         if (context.packageManager.checkPermission(ACCESS_LOCAL_NETWORK, packageName) != PackageManager.PERMISSION_GRANTED) return
         dpm(context).setPermissionGrantState(admin(context), packageName, ACCESS_LOCAL_NETWORK, DevicePolicyManager.PERMISSION_GRANT_STATE_DENIED)
         give(context, packageName, ACCESS_LOCAL_NETWORK)
+    }
+
+    /** Empties an app, as if just installed. Device owner only. */
+    fun startOver(context: Context, packageName: String) {
+        if (!isDeviceOwner(context)) return
+        val done = CountDownLatch(1)
+        dpm(context).clearApplicationUserData(admin(context), packageName, Runnable::run) { _, _ -> done.countDown() }
+        done.await(EMPTYING_MS, TimeUnit.MILLISECONDS)
+        // Reason: Android takes an emptied app's permissions and language away too
+        grant(context, listOf(packageName))
+        Language.toEnglish(context, packageName)
     }
 
     /** Has Android close an app that freezes or crashes, without asking the owner: setup opens it again. Only while setup signs in; it's the owner's choice otherwise. */

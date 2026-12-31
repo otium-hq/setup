@@ -27,7 +27,10 @@ private const val HIDDEN = "••••••••"
 fun SignMeIn(logins: List<Login>) {
     val context = LocalContext.current
     val signIns = SignIn.possible(context, logins)
-    val possible = if (DavAccount.unsent == 0) signIns else signIns - LoginApp.DAVX5
+    val left = logins.map { it.app } - SignIn.done(context)
+    // Reason: the owner may have signed in to these themself since, and only they can say
+    val tried = left.filter { it in SecondTry.MUTE && Logins.started(context, it) }
+    val possible = signIns - tried - if (DavAccount.unsent == 0) emptySet() else setOf(LoginApp.DAVX5)
     if (DavAccount.unsent > 0) {
         Text(pluralStringResource(R.plurals.unsent, DavAccount.unsent, DavAccount.unsent))
         OutlinedButton(onClick = { Joining.signMeIn(context.applicationContext, signIns.filterKeys { it == LoginApp.DAVX5 }, letGo = true) }, enabled = !SignIn.running) {
@@ -38,10 +41,16 @@ fun SignMeIn(logins: List<Login>) {
         Text(stringResource(R.string.can_sign_in, possible.keys.map { stringResource(it.label) }.joinToString()))
         Button(onClick = { Joining.signMeIn(context.applicationContext, possible) }, enabled = !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
     }
-    SignIn.results.filterValues { !it }.keys.forEach { Text(stringResource(if (it == LoginApp.BITWARDEN) R.string.vault_by_hand else R.string.app_not_signed_in, stringResource(it.label))) }
-    val byHand = logins.map { it.app } - signIns.keys - SignIn.results.keys - Logins.signedIn(context)
-    byHand.forEach { Text(stringResource(R.string.app_by_hand, stringResource(it.label))) }
-    if (SignIn.homeAway) Text(stringResource(R.string.home_away))
+    val failed = left.filter { it in tried || SignIn.results[it] == false }
+    failed.forEach { app ->
+        Text(stringResource(if (app == LoginApp.BITWARDEN) R.string.vault_by_hand else R.string.app_not_signed_in, stringResource(app.label)))
+        if (app in tried) {
+            OutlinedButton({ SignIn.byHand(context.applicationContext, app) }) { Text(stringResource(R.string.i_signed_in)) }
+            if (app in signIns) TextButton({ Joining.signMeIn(context.applicationContext, signIns.filterKeys { it == app }, letGo = true) }) { Text(stringResource(R.string.empty_it)) }
+        }
+    }
+    (left - signIns.keys - failed.toSet()).forEach { Text(stringResource(R.string.app_by_hand, stringResource(it.label))) }
+    if (SecondTry.homeAway) Text(stringResource(R.string.home_away))
     if (MercuryApp.state == MercuryApp.State.TRYING) Text(stringResource(R.string.mercury_trying))
     if (MercuryApp.state == MercuryApp.State.REFUSED) Text(stringResource(R.string.mercury_refused))
 }

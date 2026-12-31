@@ -1,10 +1,7 @@
 package run.otium.setup
 
 import android.accessibilityservice.AccessibilityService
-import android.app.KeyguardManager
 import android.content.Intent
-import android.media.AudioManager
-import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -93,6 +90,10 @@ class SignInService : AccessibilityService() {
     /** Whether the app being signed in has been in front yet. */
     private var seen = false
 
+    /** How many steps of the last script worked. */
+    var reached = 0
+        private set
+
     fun stop() {
         stopped = true
         mainExecutor.execute { cover?.lift() }
@@ -121,6 +122,7 @@ class SignInService : AccessibilityService() {
             val again = script.steps.getOrNull(index - 1)?.takeIf { it is Step.Tap && it.again }
             !waitFor(script.packageName, step, stepTimeoutMs, again)
         }
+        reached = stuck?.index ?: script.steps.size
         if (stuck == null) return true
         if (returned && returns > 0) {
             // Reason: opened again, the apps show their login page from the start
@@ -171,11 +173,6 @@ class SignInService : AccessibilityService() {
         }
         return false
     }
-
-    /** Whether the phone is asleep, locked or in a call: no app can be signed in then. */
-    private fun elsewhere() = !getSystemService(PowerManager::class.java).isInteractive ||
-        getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
-        getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
 
     private fun waitForOwner() {
         while (elsewhere() && !stopped) Thread.sleep(POLL_MS)

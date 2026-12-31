@@ -56,10 +56,10 @@ class SecondTryTest {
         // arrange
         val code = "second-${System.nanoTime()}"
         Logins.save(context, code, listOf(paperless))
-        tapSignMeIn(signsIn = false)
+        tap("Sign me in", signsIn = false)
         Logins.save(context, code, listOf(paperless.copy(secret = PAPERLESS_TOKEN)))
         // act
-        tapSignMeIn(signsIn = true)
+        tap("Empty it and try again", signsIn = true)
         shell("input keyevent KEYCODE_HOME")
         // Reason: it looks for the browser first, and the store has none for the emulator's processor
         val deadline = System.currentTimeMillis() + 60_000
@@ -70,8 +70,8 @@ class SecondTryTest {
         assertThat(shell("dumpsys activity services run.otium.setup")).doesNotContain("run.otium.setup/.Unfinished")
     }
 
-    private fun tapSignMeIn(signsIn: Boolean) = ActivityScenario.launch(MainActivity::class.java).use {
-        compose.onNodeWithText("Sign me in").performScrollTo().performClick()
+    private fun tap(button: String, signsIn: Boolean) = ActivityScenario.launch(MainActivity::class.java).use {
+        compose.onNodeWithText(button).performScrollTo().performClick()
         compose.waitUntil(150_000) { !SignIn.running && !Joining.running && SignIn.results[LoginApp.PAPERLESS] == signsIn }
     }
 

@@ -49,20 +49,47 @@ class PaperlessTest {
         assertThat(signedIn).containsExactly(LoginApp.PAPERLESS.packageName)
     }
 
-    /** Setup died before it saw the sign-in go through, or a new code made the old one useless: Paperless shows no form then. */
+    /** Its owner may have signed in themself. Setup can't tell, and must not empty it unasked. */
     @Test
-    fun aPaperlessThatIsSignedInAlreadySignsInAgain() {
+    fun aPaperlessSomebodySignedInToIsEmptiedOnlyIfTheOwnerSaysSo() {
         // arrange
+        val scripts = signedIn()
+        val mark = "/sdcard/Android/data/${LoginApp.PAPERLESS.packageName}/files/mark"
+        shell("mkdir -p ${mark.substringBeforeLast('/')}")
+        shell("touch $mark")
+        // act
+        SignIn.run(context, scripts)
+        // assert
+        assertThat(Logins.signedIn(context)).isEmpty()
+        assertThat(shell("ls $mark")).contains(mark)
+        // act
+        SignIn.run(context, scripts, letGo = true)
+        // assert
+        assertThat(Logins.signedIn(context)).containsExactly(LoginApp.PAPERLESS)
+        assertThat(shell("ls $mark")).doesNotContain(mark)
+    }
+
+    /** A new code makes the old sign-in useless, and Paperless shows no form while it has one. */
+    @Test
+    fun aPaperlessOfTheOldHomeSignsInWithANewCode() {
+        // arrange
+        val scripts = signedIn()
+        // act
+        SecondTry.forgetOldHome(context, Logins.load(context))
+        SignIn.run(context, scripts)
+        // assert
+        assertThat(Logins.signedIn(context)).containsExactly(LoginApp.PAPERLESS)
+    }
+
+    /** Signs Paperless in, with a code setup then forgets. */
+    private fun signedIn(): Map<LoginApp, SignInScript> {
         val login = Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN)
         val scripts = mapOf(LoginApp.PAPERLESS to requireNotNull(signInScript(context, login)))
         Logins.save(context, "paper-${System.nanoTime()}", listOf(login))
         SignIn.run(context, scripts)
         assertThat(Logins.signedIn(context)).containsExactly(LoginApp.PAPERLESS)
         Logins.save(context, "paper-${System.nanoTime()}", listOf(login))
-        // act
-        SignIn.run(context, scripts)
-        // assert
-        assertThat(Logins.signedIn(context)).containsExactly(LoginApp.PAPERLESS)
+        return scripts
     }
 
     private fun letInAllButTheFirst(door: ServerSocket) = try {

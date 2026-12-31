@@ -64,7 +64,7 @@ private fun rows(context: Context): List<AppRow> {
     val apps = Joining.apps.ifEmpty { logins.map { Outcome(it.packageName, Outcome.State.CURRENT) } }
     // Reason: Mercury comes with the phone, and signs in once Element is
     val mercury = listOf(MercuryApp.PACKAGE).filter { LoginApp.ELEMENT in logins && Phone.installed(context, it) }
-    val toSignIn = (logins - Logins.signedIn(context) - SignIn.results.filterValues { it }.keys).packages() + mercury.filter { MercuryApp.state != MercuryApp.State.SIGNED_IN }
+    val toSignIn = (logins - SignIn.done(context)).packages() + mercury.filter { MercuryApp.state != MercuryApp.State.SIGNED_IN }
     val failed = SignIn.results.filterValues { !it }.keys.packages() + mercury.filter { MercuryApp.state == MercuryApp.State.REFUSED }
     return appRows(apps + mercury.map { Outcome(it, Outcome.State.CURRENT) }, toSignIn, SignIn.current, failed)
 }

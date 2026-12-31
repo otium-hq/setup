@@ -25,10 +25,11 @@ private val CONNECTION = setOf(Push.NTFY, Accessibility.OPENCLAW_PACKAGE, LoginA
 /** `name` is a string resource. */
 data class AppRow(val name: Int, val step: AppStep)
 
-/** The rows, from the first download to the last sign-in. `toSignIn`, `signingIn` and `failed` are package names. */
+/** The rows, from the first download to the last sign-in. What connects the phone comes last, as it's done last. `toSignIn`, `signingIn` and `failed` are package names. */
 fun appRows(apps: List<Outcome>, toSignIn: Set<String>, signingIn: String?, failed: Set<String>): List<AppRow> = apps
     .groupBy({ if (it.packageName in CONNECTION) R.string.name_connection else appName(it.packageName) }) { step(it, toSignIn, signingIn, failed) }
     .map { (name, steps) -> AppRow(name, together(steps)) }
+    .sortedBy { it.name == R.string.name_connection }
 
 /** What goes on right now, else what went wrong. Done only once they all are. */
 private fun together(steps: List<AppStep>): AppStep = steps.firstOrNull { it.busy } ?: steps.firstOrNull { it is AppStep.Problem } ?: steps.firstOrNull { it != AppStep.Done } ?: AppStep.Done

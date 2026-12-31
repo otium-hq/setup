@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 
 /** Joins the home and installs the apps. One run per process, and what it has brought so far, shown by whichever screen is open. */
@@ -29,11 +28,6 @@ object Joining {
     /** The home's last no to this phone. Setup then looks for a home again. */
     var refusal by mutableStateOf<Refusal?>(null)
         private set
-
-    /** Whether the owner still has to pick a PIN. The home already lets the phone in meanwhile. */
-    var lockDue by mutableStateOf(false)
-        private set
-    private var lockSettled = CountDownLatch(0)
 
     /** Whether the owner does this alone, on the phone: setup then signs them in by itself and ends in Mercury's chat. */
     var guided by mutableStateOf(false)
@@ -69,29 +63,22 @@ object Joining {
         refusal = null
         SignIn.back()
         this.guided = guided
-        lockDue = askForLock
-        lockSettled = CountDownLatch(if (askForLock) 1 else 0)
+        OwnersLock.ask(askForLock)
         outcomes.clear()
         // Reason: from the first second, or the page would be empty while setup looks for the home and reads the stores' lists
         apps = if (settled) emptyList() else sources(context).flatMap { it.apps }.map { Outcome(it, Outcome.State.WAITING) }
         oneRun.start(owner?.enrolToken) {
             try {
                 if (!settled) provision(context, owner)
-                lockDue = false
+                OwnersLock.over()
                 running = false
                 if (guided && refusal == null && !SignIn.left) finish(context)
             } finally {
-                lockDue = false
+                OwnersLock.over()
                 running = false
                 Unfinished.hideOnceDone(context)
             }
         }
-    }
-
-    /** The owner has a PIN now. */
-    fun settleLock() {
-        lockDue = false
-        lockSettled.countDown()
     }
 
     private fun provision(context: Context, owner: OwnerConfig?) {
@@ -157,10 +144,12 @@ object Joining {
         outcomes += Note(R.string.waiting_for_home, owner.domain)
         val result = Phone.signUp(context, owner.signUp, owner.enrolToken) { outcomes += Note(null, it) }.run { signIns ->
             outcomes += Note(R.string.home_let_in)
+            // Reason: before the save, or setup dying in between would leave them as they are
+            if (!Logins.knows(context, owner.enrolToken)) SecondTry.forgetOldHome(context, signIns.logins)
             Logins.save(context, owner.enrolToken, signIns.logins)
             nameOwner(context, Logins.load(context))
             // Reason: the installs open other apps, which would cover Android's own PIN screens
-            lockSettled.await()
+            OwnersLock.await()
             var pushReady = signIns.ntfy == null
             outcomes += Note(R.string.installing)
             // Reason: Mercury's hello doesn't wait for the big apps, nor for one that can't be had

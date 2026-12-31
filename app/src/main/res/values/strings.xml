@@ -35,6 +35,8 @@
         <item quantity="other">%1$d changes to your calendar or contacts haven\'t reached your home, so setup left DAVx5 as it was.</item>
     </plurals>
     <string name="vault_by_hand">%1$s: setup couldn\'t sign you in. Open %1$s and sign in there once with your home password: Show my login has it.</string>
+    <string name="i_signed_in">I\'ve signed in</string>
+    <string name="empty_it">Empty it and try again</string>
     <string name="touch_by_hand">Your finger opens your passwords once %3$s is on. You\'ll find it in Passwords, under %1$s, %2$s.</string>
     <string name="let_go">Sign in and lose them</string>
     <string name="stalled">Can\'t download right now. Check the Wi-Fi; setup goes on by itself.</string>

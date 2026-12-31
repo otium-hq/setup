@@ -45,10 +45,13 @@ object Logins {
 
     fun load(context: Context): List<Login> = read(stored(context))
 
+    /** Whether this sign-up `code` brought logins before. */
+    fun knows(context: Context, code: String): Boolean = prefs(context).getString(CODE, null) == code
+
     /** Adds `logins` to what this sign-up `code` brought before. A new code starts over: the home changed every password. */
     fun save(context: Context, code: String, logins: List<Login>) {
         val prefs = prefs(context)
-        val sameCode = prefs.getString(CODE, null) == code
+        val sameCode = knows(context, code)
         val all = if (sameCode) stored(context) else JSONObject()
         logins.forEach { (app, url, user, secret) ->
             all.put("${app.service}_url", url).putOpt("${app.service}_user", user).put("${app.service}_${app.secret}", secret)

@@ -38,7 +38,7 @@ class AppRowTest {
         assertThat(steps).containsExactly(AppStep.Problem(R.string.row_not_in_store), AppStep.Problem(R.string.row_not_signed_in), AppStep.SigningIn)
     }
 
-    /** Nobody knows ntfy or DAVx5, and they're of no use one by one. */
+    /** Nobody knows ntfy or DAVx5, and they're of no use one by one. The row is done last, so it's the last one: at the top, "waiting" would look like there's no home. */
     @Test
     fun whatConnectsThePhoneToTheHomeIsOneRow() {
         // arrange
@@ -54,7 +54,7 @@ class AppRowTest {
         )
         // assert
         assertThat(all.map { it.size }).containsOnly(2)
-        assertThat(all.map { it.first() }).containsExactly(
+        assertThat(all.map { it.last() }).containsExactly(
             AppRow(R.string.name_connection, AppStep.Waiting),
             AppRow(R.string.name_connection, AppStep.SigningIn),
             AppRow(R.string.name_connection, AppStep.Waiting),
