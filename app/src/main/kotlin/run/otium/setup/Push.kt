@@ -46,7 +46,8 @@ object Push {
         context.packageManager.getLaunchIntentForPackage(NTFY) ?: return false
         configure(context, signIn)
         if (guided) {
-            SignIn.open(context, NTFY, NTFY_OPEN_MS)
+            // Reason: ntfy opened in plain sight beats a phone without notifications
+            if (!SignIn.open(context, NTFY, NTFY_OPEN_MS)) wake(context)
         } else {
             wake(context)
             Joining.outcomes += Note(R.string.push_uses, signIn.url)

@@ -148,10 +148,10 @@ object SignIn {
     /** Runs each of `scripts`, one after the other on the screen. Blocking. Returns the packages that are signed in. */
     fun run(context: Context, scripts: List<SignInScript>): List<String> = withService(context) { service -> scripts.filter { service.attempt(it) }.map { it.packageName } }.orEmpty()
 
-    /** Opens an app behind the cover for `forMs`. Blocking. */
-    fun open(context: Context, packageName: String, forMs: Long) {
-        val app = context.packageManager.getLaunchIntentForPackage(packageName) ?: return
-        withService(context) { service -> if (service.attempt(SignInScript(packageName, app, emptyList()))) Thread.sleep(forMs) }
+    /** Opens an app behind the cover for `forMs`. Blocking. False if setup's helper didn't start. */
+    fun open(context: Context, packageName: String, forMs: Long): Boolean {
+        val app = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        return withService(context) { service -> if (service.attempt(SignInScript(packageName, app, emptyList()))) Thread.sleep(forMs) } != null
     }
 
     private fun SignInService.attempt(script: SignInScript): Boolean {
