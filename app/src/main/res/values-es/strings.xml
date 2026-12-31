@@ -46,6 +46,7 @@
     <string name="unfinished_browser">Tu navegador aún se está instalando</string>
     <string name="goes_on_by_itself">Ya puedes usar tu teléfono. Sigue solo cuando hay wifi.</string>
     <string name="home_away">Tu casa no responde ahora, así que OTIUM Setup ha dejado Chat como estaba. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="own_key">Tus chats están protegidos con una clave que creaste tú. Abre Chat y escríbela.</string>
     <string name="mercury_trying">Mercury: tu casa aún no acepta la conexión. Deja OTIUM Setup abierto; lo sigue intentando.</string>
     <string name="mercury_refused">Mercury: tu casa tiene contraseñas nuevas. Vuelve a configurar este teléfono con un código nuevo.</string>
     <string name="by_hand">Para iniciar sesión a mano, copia cada línea y pégala en la app. El portapapeles se borra a los 3 minutos, más o menos.</string>

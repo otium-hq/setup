@@ -48,6 +48,7 @@ object SignIn {
     fun run(context: Context, scripts: Map<LoginApp, SignInScript>, letGo: Boolean = false) {
         if (scripts.isEmpty()) return
         SecondTry.homeAway = false
+        SecondTry.ownKey = false
         withService(context) { service ->
             scripts.filter { (app, _) -> app != LoginApp.DAVX5 || DavAccount.madeWay(context, letGo) }.filter { (app, script) ->
                 if (letGo && app in SecondTry.MUTE) Grants.startOver(context, script.packageName)

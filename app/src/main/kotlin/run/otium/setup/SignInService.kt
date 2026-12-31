@@ -118,11 +118,11 @@ class SignInService : AccessibilityService() {
             coverUp()
         }
         startActivity(script.open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val stuck = script.steps.withIndex().firstOrNull { (index, step) ->
-            val again = script.steps.getOrNull(index - 1)?.takeIf { it is Step.Tap && it.again }
-            !waitFor(script.packageName, step, stepTimeoutMs, again)
+        var last: Step? = null
+        val stuck = script.steps.follow { options ->
+            waitFor(script.packageName, options, stepTimeoutMs, last?.takeIf { it is Step.Tap && it.again }).also { last = it }
         }
-        reached = stuck?.index ?: script.steps.size
+        reached = stuck ?: script.steps.size
         if (stuck == null) return true
         if (returned && returns > 0) {
             // Reason: opened again, the apps show their login page from the start
@@ -131,11 +131,12 @@ class SignInService : AccessibilityService() {
             return signIn(script, stepTimeoutMs, returns - 1)
         }
         // Reason: the step's number, not the step: it holds the password
-        Log.w(TAG, "${script.packageName}: step ${stuck.index + 1} didn't work")
+        Log.w(TAG, "${script.packageName}: step ${stuck + 1} didn't work")
         return false
     }
 
-    private fun waitFor(packageName: String, step: Step, timeoutMs: Long, again: Step?): Boolean {
+    /** Waits until one of `options` works. Null if none does in time. */
+    private fun waitFor(packageName: String, options: List<Step>, timeoutMs: Long, again: Step?): Step? {
         // Reason: the clock, not a number of tries: reading a frozen app's screen takes seconds
         var deadline = SystemClock.elapsedRealtime() + timeoutMs
         var tapAt = SystemClock.elapsedRealtime() + TAP_AGAIN_MS
@@ -154,24 +155,24 @@ class SignInService : AccessibilityService() {
                 mainExecutor.execute(::lift)
             }
             returned = liftedAt != null && front?.packageName == this.packageName
-            if (returned) return false
+            if (returned) return null
             val screen = front?.takeIf { it.packageName == packageName }
             liftedAt?.let { since ->
                 val away = SystemClock.elapsedRealtime() - since
                 left = screen == null && away > AWAY_MS
-                if (left) return false
+                if (left) return null
                 if (screen != null && away > LIFT_MS) mainExecutor.execute { coverUp() }
                 // Reason: the app gets its full time again once the owner is back from a call
                 deadline = SystemClock.elapsedRealtime() + timeoutMs
             }
-            if (screen != null && screen.all().perform(step)) return true
+            screen?.all()?.let { shown -> options.firstOrNull { shown.perform(it) } }?.let { return it }
             if (again != null && screen != null && SystemClock.elapsedRealtime() > tapAt) {
                 screen.all().perform(again)
                 tapAt = SystemClock.elapsedRealtime() + TAP_AGAIN_MS
             }
             Thread.sleep(POLL_MS)
         }
-        return false
+        return null
     }
 
     private fun waitForOwner() {

@@ -47,6 +47,7 @@ class StatusPageTest {
     fun nothingIsLeft() {
         Joining.logins = emptyList()
         SignIn.back()
+        SecondTry.ownKey = false
         Missing.update(context, Missing.apps.map { Outcome(it, Outcome.State.INSTALLED) })
         chat(null)
     }
@@ -107,6 +108,22 @@ class StatusPageTest {
         // assert
         compose.onNodeWithText("Empty it and try again").assertExists()
         compose.onNodeWithText("Sign me in").assertDoesNotExist()
+    }
+
+    /** Setup must not reset the keys, that deletes the chats. So it's the owner's turn. */
+    @Test
+    @Config(qualifiers = "es")
+    fun `chats locked with the owner's own key say how to open them`() {
+        // arrange
+        val element = Login(LoginApp.ELEMENT, "https://matrix.example.org", "ada", "secret")
+        Logins.save(context, "code", listOf(element))
+        Logins.addSignedIn(context, setOf(LoginApp.PAPERLESS))
+        Joining.logins = listOf(element)
+        SecondTry.ownKey = true
+        // act
+        show()
+        // assert
+        listOf("Tus chats están protegidos con una clave que creaste tú. Abre Chat y escríbela.", "Abrir app", "Ya he iniciado sesión").forEach { compose.onNodeWithText(it).assertExists() }
     }
 
     private fun show() = compose.setContent { StatusPage("example.org", deviceOwner = true, pushAtRisk = false) {} }

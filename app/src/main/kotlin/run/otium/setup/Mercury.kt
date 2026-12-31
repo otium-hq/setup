@@ -8,6 +8,9 @@ import java.net.URLEncoder
 private const val API = "_matrix/client/v3"
 private const val LATEST = 20
 
+/** What a message is to the home: in an encrypted chat it only sees that there is one. */
+private val MESSAGES = setOf("m.room.message", "m.room.encrypted")
+
 /** What the Mercury app needs to reach the owner's chat. `user` is the full id, `@ada:example.org`; `token` is a secret. */
 data class MercuryLogin(val url: String, val user: String, val token: String)
 
@@ -45,7 +48,7 @@ class Mercury(private val device: String, private val ask: (String, String?, Str
     /** Whether Mercury has said something in `chat`. */
     fun hasWritten(login: MercuryLogin, chat: String): Boolean {
         val events = JSONObject(read(ask("${login.url}/$API/rooms/${encode(chat)}/messages?dir=b&limit=$LATEST", null, login.token))).getJSONArray("chunk")
-        return (0 until events.length()).map(events::getJSONObject).any { it.getString("type") == "m.room.message" && isMercury(it.getString("sender")) }
+        return (0 until events.length()).map(events::getJSONObject).any { it.getString("type") in MESSAGES && isMercury(it.getString("sender")) }
     }
 
     private fun isMercury(user: String) = user.startsWith("@mercury:")

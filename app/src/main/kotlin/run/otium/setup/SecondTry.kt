@@ -18,6 +18,9 @@ object SecondTry {
     /** Whether the home didn't answer when setup last tried. */
     var homeAway by mutableStateOf(false)
 
+    /** Whether the owner's chats are locked with a key they made themself, which the home password doesn't open. */
+    var ownKey by mutableStateOf(false)
+
     /** Empties the [MUTE] ones among `logins`' apps: signed in with an older code's passwords they'd never show their form. Only when the phone joins with a new code. */
     fun forgetOldHome(context: Context, logins: List<Login>) = logins.map { it.app }.filter { it in MUTE && Phone.installed(context, it.packageName) }.forEach { Grants.startOver(context, it.packageName) }
 
@@ -61,6 +64,10 @@ object SecondTry {
         // Reason: without its home it shows the chats it has, and nobody could tell whether it's still signed in
         if (!homeAnswers(context)) return false.also { homeAway = true }
         fun goesThrough(vararg steps: Step) = service.signIn(SignInScript(script.packageName, open, steps.toList()), LOOK_MS)
+
+        // Reason: opened without CLEAR_TASK, or its answer to the home password would be gone. Trying again or resetting the keys is for the owner
+        fun refused() = context.packageManager.getLaunchIntentForPackage(script.packageName)?.let { service.signIn(SignInScript(script.packageName, it, listOf(Step.See("Incorrect recovery key"))), LOOK_MS) } == true
+        if (refused()) return false.also { ownKey = true }
         fun unlock(): Boolean {
             Grants.endProcess(context, script.packageName)
             // Reason: it locked up before it saved the sign-in, and is back at its welcome page
@@ -68,6 +75,11 @@ object SecondTry {
             return service.signIn(SignInScript(script.packageName, open, listOf(Step.Tap("Not now"), Step.See("Chats"))))
         }
         if (goesThrough(Step.See("Chats")) || goesThrough(Step.Tap("Not now"), Step.See("Chats"))) return true
+        // Reason: it was signed in before the home had chat keys, or the owner left at this page
+        if (goesThrough(Step.See("Confirm your digital identity"))) {
+            val keys = script.steps.filterIsInstance<Step.IfAsked>().flatMap { it.steps }
+            return service.signIn(SignInScript(script.packageName, open, keys + Step.IfAsked(listOf(Step.Tap("Not now"))) + Step.See("Chats"))).also { ownKey = !it && refused() }
+        }
         if (!goesThrough(Step.See("Device removed"))) return unlock()
         Grants.startOver(context, script.packageName)
         // Reason: it can lock up in this sign-in too

@@ -22,6 +22,26 @@ sealed interface Step {
 
     /** Waits for `label`, which the app shows only once the login went through. */
     data class See(val label: String) : Step
+
+    /** `steps` for a page the app may not show: skipped once the step after this one works instead. */
+    data class IfAsked(val steps: List<Step>) : Step
+}
+
+/** Does the steps in order. `work` waits until one of those it's given works, and says which; null once time is up. Returns how many worked before one didn't, null if all did. */
+fun List<Step>.follow(work: (List<Step>) -> Step?): Int? {
+    val left = toMutableList()
+    var done = 0
+    while (left.isNotEmpty()) {
+        val step = left.removeAt(0)
+        if (step is Step.IfAsked) {
+            val did = work(listOf(step.steps.first(), left.first())) ?: return done
+            if (did == step.steps.first()) left.addAll(0, step.steps.drop(1)) else left.removeAt(0)
+        } else {
+            work(listOf(step)) ?: return done
+        }
+        done++
+    }
+    return null
 }
 
 /** How setup signs an app in: the screen to open, then the steps. */
@@ -53,6 +73,8 @@ fun signInScript(context: Context, login: Login): SignInScript? {
                 Step.Type(0, 2, login.user.orEmpty()),
                 Step.Type(1, 2, login.secret),
                 Step.Tap("Continue"),
+                // Reason: the home password opens the chat keys, in a home that has them. Nothing else on these pages is setup's to press: resetting the keys deletes the old chats
+                Step.IfAsked(listOf(Step.Tap("Use recovery key"), Step.Type(0, 1, login.secret), Step.Tap("Continue"), Step.See("Device verified"), Step.Tap("Continue"))),
                 // Reason: Element X asks for usage data, and gets no notifications until that's answered
                 Step.Tap("Not now"),
                 Step.See("Chats"),

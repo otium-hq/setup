@@ -90,4 +90,11 @@ class MercuryTest {
         assertThat(chat).isEqualTo("!m")
         assertThat(listOf(before, after)).containsExactly(false, true)
     }
+
+    /** The home can't tell what he wrote, only that he did. */
+    @Test
+    fun `his hello counts in an encrypted chat too`() {
+        val hello = """{"type": "m.room.encrypted", "sender": "@mercury:example.org"}"""
+        assertThat(mercury(HttpReply(200, """{"chunk": [$hello]}""")).hasWritten(old, "!m")).isTrue()
+    }
 }

@@ -23,6 +23,8 @@ fun List<AccessibilityNodeInfo>.perform(step: Step): Boolean {
         } == true
 
         is Step.See -> labelled(step.label).isNotEmpty()
+
+        is Step.IfAsked -> error("never done as one step")
     }
 }
 
