@@ -12,8 +12,7 @@ object Missing {
 
     fun load(context: Context) {
         // Reason: a newer setup may not bring an app any more, and no try would ever settle it
-        val listed = BuildConfig.OTIUM_APPS + BuildConfig.FDROID_ORG_APPS + BuildConfig.OTIUM_APPS_LAST
-        apps = prefs(context).all.filterKeys { it in listed }.mapValues { "${it.value}" }
+        apps = prefs(context).all.filterKeys { it in Phone.listed }.mapValues { "${it.value}" }
     }
 
     /** Takes in how `outcomes` went: what's missing is added, what isn't any more goes. */

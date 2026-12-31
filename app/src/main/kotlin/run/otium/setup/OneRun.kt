@@ -43,14 +43,14 @@ class OneRun {
         main.postDelayed(::end, AGAIN_MS)
     }
 
-    /** Runs `work`; InterruptedException out of it means a new code came. */
+    /** Runs `work`; InterruptedException out of it means a new code came, or its job is over. */
     fun start(code: String?, work: () -> Unit) {
         this.code = code
         run = thread(name = "provision") {
             try {
                 work()
             } catch (_: InterruptedException) {
-                Log.i(TAG, "a new code ended this run")
+                Log.i(TAG, "this run was ended")
             } finally {
                 main.post {
                     run = null

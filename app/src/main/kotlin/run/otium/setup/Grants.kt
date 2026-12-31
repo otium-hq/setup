@@ -46,13 +46,17 @@ object Grants {
         val due = packages.filter { it !in granted && Phone.installed(context, it) }
         grant(context, due)
         // Reason: only now, so an app whose turn a dying setup cut short is still due
-        if (due.isNotEmpty()) save(context, granted + due)
+        if (due.isNotEmpty()) remember(context, due)
     }
+
+    /** Counts `packages` as granted. */
+    fun remember(context: Context, packages: List<String>) = save(context, granted(context) + packages)
 
     /** `packageName` is about to be installed anew, and Android gives it none of its old permissions. */
     fun forget(context: Context, packageName: String) = save(context, granted(context) - packageName)
 
-    private fun granted(context: Context): Set<String> = prefs(context).getStringSet(GRANTED, null).orEmpty()
+    /** The apps setup has brought or found, on the phone or removed since. */
+    fun granted(context: Context): Set<String> = prefs(context).getStringSet(GRANTED, null).orEmpty()
 
     private fun save(context: Context, granted: Set<String>) {
         prefs(context).edit().putStringSet(GRANTED, granted).commit()

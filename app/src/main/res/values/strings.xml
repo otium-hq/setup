@@ -38,6 +38,9 @@
     <string name="stalled">Can\'t download right now. Check the Wi-Fi; setup goes on by itself.</string>
     <string name="connect_again">Connect to my home again</string>
     <string name="unfinished_phone">Your phone isn\'t finished yet</string>
+    <string name="late_apps_channel">New apps</string>
+    <string name="late_apps">New in your home: %1$s</string>
+    <string name="tap_to_sign_in">Tap to sign in.</string>
     <string name="tap_to_go_on">Tap to go on.</string>
     <string name="unfinished_browser">Your browser is still being installed</string>
     <string name="goes_on_by_itself">You can already use your phone. It goes on by itself on Wi-Fi.</string>

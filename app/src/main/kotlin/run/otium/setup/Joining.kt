@@ -10,9 +10,6 @@ import androidx.compose.runtime.setValue
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 
-/** The home said no to `code`, for `reason`. */
-data class Refusal(val code: String, val reason: Note)
-
 /** Joins the home and installs the apps. One run per process, and what it has brought so far, shown by whichever screen is open. */
 object Joining {
     var running by mutableStateOf(false)
@@ -123,10 +120,13 @@ object Joining {
         if (owner.greeted && Logins.left(context).isEmpty()) OwnerConfig.save(context, owner.copy(finished = true))
     }
 
-    /** Another try for the apps that are missing, once the owner asks for it. Ends when nothing more comes. Call from the main thread. */
-    fun tryAgain(context: Context) {
+    /** Another round for `apps`, by default those that are missing. Ends when nothing more comes, with `then`. Call from the main thread. */
+    fun tryAgain(context: Context, apps: () -> Set<String> = { Missing.apps.keys }, then: () -> Unit = {}) {
         if (going) return
-        oneRun.start(OwnerConfig.load(context)?.enrolToken) { installApps(context, Phone.sourcesOf(context, Missing.apps.keys), { true }) }
+        oneRun.start(OwnerConfig.load(context)?.enrolToken) {
+            installApps(context, Phone.sourcesOf(context, apps()), { true })
+            then()
+        }
     }
 
     /** Signs in to what's left, once the owner asks for it. A first boot that isn't done then ends like the first run does. Call from the main thread. */

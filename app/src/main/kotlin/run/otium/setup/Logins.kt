@@ -31,6 +31,7 @@ object Logins {
     private const val LOGINS = "logins"
     private const val SIGNED_IN = "signed_in"
     private const val STARTED = "started"
+    private const val ANNOUNCED = "announced"
 
     /** The logins in the home's reply, which `save` stores in the same shape. */
     fun read(reply: JSONObject): List<Login> = LoginApp.entries.filter { reply.has("${it.service}_url") }.map { app ->
@@ -55,7 +56,7 @@ object Logins {
         }
         // Reason: commit, not apply: the home forgets the logins right after this
         val edit = prefs.edit()
-        if (!sameCode) edit.remove(SIGNED_IN).remove(STARTED)
+        if (!sameCode) edit.remove(SIGNED_IN).remove(STARTED).remove(ANNOUNCED)
         check(edit.putString(CODE, code).putString(LOGINS, all.toString()).commit()) { "couldn't save the logins" }
     }
 
@@ -79,6 +80,16 @@ object Logins {
         val started = prefs(context).getStringSet(STARTED, null).orEmpty() + app.name
         // Reason: commit, not apply: it's for after a restart
         prefs(context).edit().putStringSet(STARTED, started).commit()
+    }
+
+    /** The apps a notification has told the owner about. */
+    fun announced(context: Context): Set<LoginApp> {
+        val names = prefs(context).getStringSet(ANNOUNCED, null).orEmpty()
+        return LoginApp.entries.filter { it.name in names }.toSet()
+    }
+
+    fun addAnnounced(context: Context, apps: List<LoginApp>) {
+        prefs(context).edit().putStringSet(ANNOUNCED, (announced(context) + apps).map { it.name }.toSet()).commit()
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

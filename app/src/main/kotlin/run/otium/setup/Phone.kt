@@ -32,6 +32,9 @@ object Phone {
         source(context, "fdroid", BuildConfig.FDROID_ORG_URL, BuildConfig.FDROID_ORG_FINGERPRINT, BuildConfig.FDROID_ORG_APPS.toList()),
     )
 
+    /** Every app setup brings. */
+    val listed: List<String> = BuildConfig.OTIUM_APPS.toList() + BuildConfig.FDROID_ORG_APPS + BuildConfig.OTIUM_APPS_LAST
+
     /** All of them, the big ones from the OTIUM repo last. */
     fun sources(context: Context) = firstSources(context) + source(context, "otium-last", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS_LAST.toList())
 
@@ -98,7 +101,7 @@ object Phone {
     fun homeFinder(url: String = CODE_PAGE) = HomeFinder({ ask(url) }, Thread::sleep)
 
     /** Signs this phone up at `url`, the home's sign-up service. */
-    fun signUp(context: Context, url: String, token: String, busy: (String) -> Unit = {}) = SignUp(token, PhoneKey.get(context, token), { path, json -> ask("$url/$path", json) }, Thread::sleep, busy)
+    fun signUp(context: Context, url: String, token: String, wait: (Long) -> Unit = Thread::sleep, busy: (String) -> Unit = {}) = SignUp(token, PhoneKey.get(context, token), { path, json -> ask("$url/$path", json) }, wait, busy)
 
     /** POSTs `json`, or GETs without it. `token` signs the request. */
     fun ask(url: String, json: String? = null, token: String? = null): HttpReply {

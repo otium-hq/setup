@@ -29,6 +29,9 @@ sealed interface SignUpResult {
     data class Refused(val status: Int, val sentence: String?) : SignUpResult
 }
 
+/** The home said no to `code`, for `reason`. */
+data class Refusal(val code: String, val reason: Note)
+
 /**
  * Joins the home: POST enrol for the sign-ins, hand them to the apps, POST done to close them. Safe to run again.
  * `post(path, json)` throws IOException when the home can't be reached. Blocking, and waits as long as the home needs; `busy` gets its sentence meanwhile.

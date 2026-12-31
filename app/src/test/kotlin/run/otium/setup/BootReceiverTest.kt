@@ -2,8 +2,11 @@ package run.otium.setup
 
 import android.app.Application
 import android.app.admin.DevicePolicyManager
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Intent
+import android.net.NetworkCapabilities
 import android.os.UserManager
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
@@ -35,6 +38,35 @@ class BootReceiverTest {
     fun `a phone that's set up isn't bothered`() {
         assertThat(opensAfterARestart(halfway.copy(greeted = true, finished = true))).isFalse()
         assertThat(opensAfterARestart(halfway.copy(guided = false))).isFalse()
+    }
+
+    private fun jobAfter(action: String, owner: OwnerConfig): JobInfo? {
+        val jobs = context.getSystemService(JobScheduler::class.java)
+        jobs.cancelAll()
+        shadowOf(context.getSystemService(DevicePolicyManager::class.java)).setDeviceOwner(ComponentName(context, AdminReceiver::class.java))
+        OwnerConfig.save(context, owner)
+        BootReceiver().onReceive(context, Intent(action))
+        return jobs.allPendingJobs.singleOrNull()
+    }
+
+    /** A home gets new services, and a newer setup brings new apps. Not over mobile data. */
+    @Test
+    fun `a finished phone looks for late apps after a restart and after setup's own update`() {
+        // arrange
+        val finished = halfway.copy(greeted = true, finished = true)
+        // act + assert
+        listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED).forEach {
+            assertThat(jobAfter(it, finished)?.requiredNetwork?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)).describedAs(it).isTrue()
+            assertThat(jobAfter(it, halfway)).describedAs(it).isNull()
+        }
+    }
+
+    @Test
+    fun `an update doesn't open setup out of nowhere`() {
+        // act
+        jobAfter(Intent.ACTION_MY_PACKAGE_REPLACED, halfway)
+        // assert
+        assertThat(shadowOf(context).nextStartedActivity).isNull()
     }
 
     /** Nobody opens setup on a phone that's finished, and Android would go on closing hanging apps without a word. */

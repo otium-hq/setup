@@ -132,6 +132,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Unfinished.hide(this)
+        LateApps.hide(this)
     }
 
     override fun onStop() {
