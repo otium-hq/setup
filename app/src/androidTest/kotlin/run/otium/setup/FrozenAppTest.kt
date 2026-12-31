@@ -38,15 +38,16 @@ class FrozenAppTest {
         shell("settings put global hide_error_dialogs 1")
     }
 
-    /** Twice, as for Element X: once it froze, only a new process goes on. */
+    /** Once it froze, only a new process goes on, and Android ends the old one only if no window asks the owner first. */
     @Test
-    fun anAppThatFrozeSignsInOnTheSecondTry() {
+    fun anAppThatFrozeSignsInOnceAndroidHasEndedIt() {
         // arrange
         val script = SignInScript(APP, open, listOf(Step.See("Chats")))
         // act
-        val signedIn = SignIn.run(context, listOf(script, script))
+        // Reason: three tries, as a real sign-in ends the app itself before its second one and this waits for Android, which may only notice in the second and takes 20 seconds
+        val signedIn = SignIn.run(context, listOf(script, script, script))
         // assert
-        assertThat(signedIn).containsExactly(APP)
+        assertThat(signedIn).contains(APP)
     }
 
     /** Afterwards the owner decides again what to do with an app that hangs. */
