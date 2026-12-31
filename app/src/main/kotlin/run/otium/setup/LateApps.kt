@@ -26,13 +26,6 @@ private const val NOTIFICATION = 2
  * Installs without a word; a sign-in needs the screen, so that's one notification.
  */
 class LateApps : JobService() {
-    /** Only this job's own run may be ended with it. */
-    @Volatile
-    private var run: Thread? = null
-
-    @Volatile
-    private var stopped = false
-
     override fun onStartJob(params: JobParameters): Boolean {
         val owner = OwnerConfig.load(this)?.takeIf { it.finished } ?: return false
         if (Joining.going || SignIn.running) {
@@ -41,11 +34,9 @@ class LateApps : JobService() {
         }
         var answered = false
         Joining.tryAgain(applicationContext, {
-            run = Thread.currentThread()
             answered = ask(applicationContext, owner)
-            // Reason: a network call swallows the interrupt, and the rest would go over mobile data
-            if (stopped) throw InterruptedException()
-            due(applicationContext)
+            // Reason: the job comes back until the home answers, and the apps get one try per restart or update
+            if (answered) due(applicationContext) else emptySet()
         }) {
             announce(applicationContext)
             jobFinished(params, !answered)
@@ -55,8 +46,7 @@ class LateApps : JobService() {
 
     /** The Wi-Fi is gone, or Android's time for a job is up. True: go on later. */
     override fun onStopJob(params: JobParameters): Boolean {
-        stopped = true
-        run?.interrupt()
+        Joining.stop()
         return true
     }
 
@@ -80,11 +70,11 @@ class LateApps : JobService() {
             false
         }
 
-        /** The apps on setup's list this phone has never had. Not those the owner took off. */
+        /** The apps on setup's list that never came, as they're new or couldn't be had. Not those the owner took off. One they got elsewhere is here once: the round then counts it as there. */
         fun due(context: Context): Set<String> {
             // Reason: a phone set up before setup kept this list
             if (Grants.granted(context).isEmpty()) Grants.remember(context, Phone.listed.filter { Phone.installed(context, it) })
-            return Phone.listed.filter { it !in Grants.granted(context) && !Phone.installed(context, it) }.toSet()
+            return Phone.listed.filter { it !in Grants.granted(context) }.toSet()
         }
 
         /** Tells the owner about apps that wait for a sign-in, once for each. */

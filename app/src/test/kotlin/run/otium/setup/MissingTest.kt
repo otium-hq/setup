@@ -1,12 +1,16 @@
 package run.otium.setup
 
 import android.app.Application
+import android.os.Looper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import java.io.File
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 class MissingTest {
@@ -45,6 +49,22 @@ class MissingTest {
         Missing.load(context)
         // assert
         assertThat(Missing.apps).isEmpty()
+    }
+
+    /** The browser alone is 369 MB: it would lie around twice on every phone. */
+    @Test
+    fun `what a download leaves behind goes, but for the half of an app that's still missing`() {
+        // arrange
+        Missing.update(context, listOf(Outcome(maps, Outcome.State.WAITING, "CoMaps")))
+        listOf("download.apk", "$mail-1.part", "$maps-2.part").forEach { File(context.cacheDir, it).writeText("bytes") }
+        // act
+        Joining.tryAgain(context, { emptySet() })
+        repeat(100) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+            if (Joining.going) Thread.sleep(10)
+        }
+        // assert
+        assertThat(context.cacheDir.listFiles { it.isFile }?.map { it.name }).containsExactly("$maps-2.part")
     }
 
     @After

@@ -35,6 +35,13 @@ class OneRun {
         return false
     }
 
+    /** Ends the run that's going, if any. */
+    fun stop() {
+        if (run == null) return
+        next = next ?: {}
+        end()
+    }
+
     /** Interrupts the run until it's over: Android swallows an interrupt that comes while setup reads another app's screen. */
     private fun end() {
         // Reason: once the new run has started, there's nothing left to end

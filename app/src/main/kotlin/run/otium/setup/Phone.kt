@@ -15,6 +15,7 @@ import java.util.Locale
 
 /** Real-world wiring for the provisioner: the HTTP, PackageManager and PackageInstaller behind its functions. */
 object Phone {
+    private const val DOWNLOAD = "download.apk"
     private const val TIMEOUT_MS = 15_000
     private const val BUFFER_BYTES = 64 * 1024
     private const val RANGE_NOT_SATISFIABLE = 416
@@ -69,13 +70,22 @@ object Phone {
             if (big(release.packageName) && network.isActiveNetworkMetered) throw IOException("${release.packageName} waits for Wi-Fi")
         }
         check()
-        return File(context.cacheDir, "download.apk").also { file ->
+        return File(context.cacheDir, DOWNLOAD).also { file ->
             // Reason: one per app and version, as a round goes on with the other apps before it comes back to this one
             download(release.apkUrl, file, File(context.cacheDir, "${release.packageName}-${release.versionCode}.part")) {
                 check()
                 progress(it)
             }
         }
+    }
+
+    /** Whether the owner has everything but the big apps, and is in their chat. */
+    fun settled(context: Context, owner: OwnerConfig) = owner.greeted && Logins.left(context).isEmpty() && firstSources(context).flatMap { it.apps }.all { installed(context, it) }
+
+    /** Deletes what downloads left behind, but for the halves of the apps in `wanted`. */
+    fun tidyUp(context: Context, wanted: Set<String>) {
+        val leftovers = context.cacheDir.listFiles { it.name == DOWNLOAD || (it.extension == "part" && it.name.substringBeforeLast("-") !in wanted) }
+        leftovers?.forEach { it.delete() }
     }
 
     /** Runs `work` with the processor kept on: with the screen off it would sleep, and a download with it. */

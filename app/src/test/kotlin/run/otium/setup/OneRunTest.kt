@@ -36,4 +36,26 @@ class OneRunTest {
         }
         assertThat(started).isTrue()
     }
+
+    /** Else a job whose Wi-Fi is gone goes on over mobile data: Android's downloads swallow an interrupt too. */
+    @Test
+    fun `a run can be ended for good, even if one interrupt gets lost`() {
+        // arrange
+        val oneRun = OneRun()
+        oneRun.start("code") {
+            try {
+                Thread.sleep(Long.MAX_VALUE)
+            } catch (_: InterruptedException) {
+                Thread.sleep(Long.MAX_VALUE)
+            }
+        }
+        // act
+        oneRun.stop()
+        // assert
+        repeat(100) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+            Thread.sleep(10)
+        }
+        assertThat(oneRun.going).isFalse()
+    }
 }

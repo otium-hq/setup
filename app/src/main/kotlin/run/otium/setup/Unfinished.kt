@@ -59,6 +59,11 @@ class Unfinished : Service() {
             if (manager(context).activeNotifications.any { it.id == NOTIFICATION }) manager(context).notify(NOTIFICATION, notification(context))
         }
 
+        /** The run is over: only an owner who still has something to do keeps the notice. */
+        fun hideOnceDone(context: Context) {
+            if (!due(OwnerConfig.load(context), going = false)) hide(context)
+        }
+
         fun hide(context: Context) {
             context.stopService(Intent(context, Unfinished::class.java))
         }

@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.pm.PackageInfo
 import com.sun.net.httpserver.HttpServer
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +34,9 @@ class LateAppsTest {
         (Phone.listed - FITNESS).forEach(::install)
     }
 
+    @After
+    fun nothingIsMissing() = Missing.update(context, Missing.apps.keys.map { Outcome(it, Outcome.State.INSTALLED) })
+
     private fun install(app: String) = shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = app })
 
     @Test
@@ -51,6 +55,32 @@ class LateAppsTest {
         LateApps.due(context)
         // act
         shadowOf(context.packageManager).removePackage(CARDS)
+        // assert
+        assertThat(LateApps.due(context)).containsExactly(FITNESS)
+    }
+
+    /** Setup couldn't bring it at first, so it's tried again. Once it came, only the owner can have taken it off. */
+    @Test
+    fun `an app that came late and that the owner removed stays removed, restart after restart`() {
+        // arrange
+        Missing.update(context, listOf(Outcome(FITNESS, Outcome.State.FAILED)))
+        Grants.grantOnce(context, Phone.listed)
+        assertThat(LateApps.due(context)).containsExactly(FITNESS)
+        install(FITNESS)
+        Grants.grantOnce(context, listOf(FITNESS))
+        // act
+        shadowOf(context.packageManager).removePackage(FITNESS)
+        // assert
+        repeat(2) { assertThat(LateApps.due(context)).isEmpty() }
+    }
+
+    /** Else setup never counts it as there, and brings it back once the owner removes it. */
+    @Test
+    fun `an app the owner got elsewhere is looked at once`() {
+        // arrange
+        Grants.grantOnce(context, Phone.listed)
+        // act
+        install(FITNESS)
         // assert
         assertThat(LateApps.due(context)).containsExactly(FITNESS)
     }

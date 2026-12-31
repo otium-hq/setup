@@ -64,7 +64,7 @@ object Joining {
         ran = true
         Missing.load(context)
         // Reason: with only the big apps left, there's nothing to show the owner and nothing to ask the home
-        val settled = guided && owner != null && settled(context, owner)
+        val settled = guided && owner != null && Phone.settled(context, owner)
         running = !settled
         refusal = null
         SignIn.back()
@@ -82,16 +82,9 @@ object Joining {
             } finally {
                 lockDue = false
                 running = false
-                hideNotice(context)
+                Unfinished.hideOnceDone(context)
             }
         }
-    }
-
-    /** Whether the owner has everything but the big apps, and is in their chat. */
-    private fun settled(context: Context, owner: OwnerConfig) = owner.greeted && Logins.left(context).isEmpty() && Phone.firstSources(context).flatMap { it.apps }.all { Phone.installed(context, it) }
-
-    private fun hideNotice(context: Context) {
-        if (!Unfinished.due(OwnerConfig.load(context), going = false)) Unfinished.hide(context)
     }
 
     /** The owner has a PIN now. */
@@ -120,14 +113,20 @@ object Joining {
         if (owner.greeted && Logins.left(context).isEmpty()) OwnerConfig.save(context, owner.copy(finished = true))
     }
 
-    /** Another round for `apps`, by default those that are missing. Ends when nothing more comes, with `then`. Call from the main thread. */
-    fun tryAgain(context: Context, apps: () -> Set<String> = { Missing.apps.keys }, then: () -> Unit = {}) {
+    /** Another round for `apps`, by default those that are missing. Ends when nothing more comes, or with [stop]; `after` runs either way. Call from the main thread. */
+    fun tryAgain(context: Context, apps: () -> Set<String> = { Missing.apps.keys }, after: () -> Unit = {}) {
         if (going) return
         oneRun.start(OwnerConfig.load(context)?.enrolToken) {
-            installApps(context, Phone.sourcesOf(context, apps()), { true })
-            then()
+            try {
+                installApps(context, Phone.sourcesOf(context, apps()), { true })
+            } finally {
+                after()
+            }
         }
     }
+
+    /** Ends what's going, wherever it is. Call from the main thread. */
+    fun stop() = oneRun.stop()
 
     /** Signs in to what's left, once the owner asks for it. A first boot that isn't done then ends like the first run does. Call from the main thread. */
     fun signMeIn(context: Context, scripts: Map<LoginApp, SignInScript>, letGo: Boolean = false) {
@@ -143,7 +142,7 @@ object Joining {
                 if (SignIn.left || !oneRun.free(owner.enrolToken) {}) return@post
                 oneRun.start(owner.enrolToken) {
                     finish(context)
-                    hideNotice(context)
+                    Unfinished.hideOnceDone(context)
                 }
             }
         }
@@ -195,5 +194,6 @@ object Joining {
             logins = Logins.load(context).filter { context.packageManager.getLaunchIntentForPackage(it.app.packageName) != null }
         }
         stalled = false
+        Phone.tidyUp(context, Missing.apps.keys)
     }
 }
