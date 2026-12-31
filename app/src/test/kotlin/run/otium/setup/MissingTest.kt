@@ -45,7 +45,7 @@ class MissingTest {
     @Test
     fun `an app that a newer setup doesn't bring any more isn't missing`() {
         // act
-        Missing.update(context, listOf(Outcome("org.mozilla.fennec_fdroid", Outcome.State.FAILED, "Fennec")))
+        Missing.update(context, listOf(Outcome("org.example.gone", Outcome.State.FAILED, "Gone")))
         Missing.load(context)
         // assert
         assertThat(Missing.apps).isEmpty()

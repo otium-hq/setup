@@ -34,7 +34,6 @@ class PhoneTest {
         val apps = Phone.sources(context).flatMap { it.apps }
         // assert
         assertThat(apps.last()).isEqualTo(KROMITE)
-        assertThat(apps).doesNotContain("org.mozilla.fennec_fdroid")
     }
 
     /** The owner may have left the house, and F-Droid's list alone is 75 MB. */

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- OTIUM's colors, from ../brand/brand-sheet.html -->
-<resources>
-    <color name="gold">#9A671D</color>
-    <color name="paper">#FAF7F0</color>
-    <color name="ink">#1F1C16</color>
-    <color name="raised">#F1EDE2</color>
-    <color name="terracotta">#B4543C</color>
-</resources>
