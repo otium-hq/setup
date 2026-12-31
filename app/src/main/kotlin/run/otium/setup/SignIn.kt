@@ -4,11 +4,14 @@ import android.Manifest
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.SystemClock
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlin.concurrent.thread
 
+private const val TAG = "SignIn"
 private const val CONNECT_TIMEOUT_MS = 10_000L
 
 /** Signs the owner in to their apps through the apps' own login screens. Needs WRITE_SECURE_SETTINGS. */
@@ -51,7 +54,14 @@ object SignIn {
         withService(context) { service ->
             scripts.filter { (app, _) -> app != LoginApp.DAVX5 || DavAccount.madeWay(context, letGo) }.filter { (app, script) ->
                 if (letGo && app in SecondTry.MUTE) Grants.startOver(context, script.packageName)
-                Language.inEnglish(context, script.packageName) { service.attempt(SecondTry.due(context, app, script)) || SecondTry.run(context, service, app, script) }.also { signedIn ->
+                val start = SystemClock.elapsedRealtime()
+                Language.inEnglish(context, script.packageName) {
+                    val first = service.attempt(SecondTry.due(context, app, script))
+                    (first || SecondTry.run(context, service, app, script)).also {
+                        // Reason: tells afterwards on which phones an app locks up, and for how long the owner had to wait
+                        Log.i(TAG, "${script.packageName}: signed in=$it, at the first try=$first, ${(SystemClock.elapsedRealtime() - start) / 1000} s")
+                    }
+                }.also { signedIn ->
                     // Reason: its row changes now, not when all are done
                     if (signedIn) Logins.addSignedIn(context, setOf(app))
                     if (app == LoginApp.BITWARDEN) Vault.finish(context) { ask, switch -> service.signIn(ask) && answered(ask.packageName, switch, service::getRootInActiveWindow, { service.performGlobalAction(GLOBAL_ACTION_BACK) }) }
