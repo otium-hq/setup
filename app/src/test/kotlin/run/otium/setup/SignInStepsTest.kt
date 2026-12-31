@@ -17,7 +17,7 @@ class SignInStepsTest {
 
     /** Element's pages after its login form. The recovery page takes the home password once: another try or "Can't confirm?" is only for the owner. */
     private val chats = listOf("Not now", "Chats")
-    private val keys = listOf("Use recovery key", "the field", "Continue", "Device verified", "Continue") + chats
+    private val keys = listOf("Use recovery key", "the field", "Continue", "Device verified", "Done") + chats
 
     @Test
     fun `Element gets the home password again if it asks for the chat keys`() {
