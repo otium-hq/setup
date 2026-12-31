@@ -12,6 +12,8 @@ class StatusTitleTest {
     fun `ready only once no app and no sign-in is missing`() {
         assertThat(statusTitle(listOf(login), setOf(LoginApp.PAPERLESS), listOf(app(Outcome.State.INSTALLED)))).isEqualTo(R.string.ready)
         assertThat(statusTitle(listOf(login), emptySet(), listOf(app(Outcome.State.INSTALLED)))).isEqualTo(R.string.almost_ready)
-        assertThat(statusTitle(listOf(login), setOf(LoginApp.PAPERLESS), listOf(app(Outcome.State.WAITING)))).isEqualTo(R.string.almost_ready)
+        listOf(Outcome.State.WAITING, Outcome.State.BAD_HASH, Outcome.State.FAILED).forEach {
+            assertThat(statusTitle(listOf(login), setOf(LoginApp.PAPERLESS), listOf(app(it)))).describedAs("$it").isEqualTo(R.string.almost_ready)
+        }
     }
 }

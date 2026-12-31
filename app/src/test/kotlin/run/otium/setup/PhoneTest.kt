@@ -40,10 +40,17 @@ class PhoneTest {
     /** The owner may have left the house. Going through every list again would also fetch F-Droid's 75 MB index again. */
     @Test
     fun `once the owner is signed in, only what's missing is fetched`() {
+        // arrange
+        val soFar = listOf(
+            Outcome("com.fsck.k9", Outcome.State.INSTALLED),
+            Outcome("de.wger.flutter", Outcome.State.WAITING),
+            Outcome("de.astubenbord.paperless_mobile", Outcome.State.BAD_HASH),
+            Outcome("app.comaps.fdroid", Outcome.State.FAILED),
+        )
         // act
-        val left = Phone.sourcesLeft(context, waiting = setOf("de.wger.flutter")).flatMap { it.apps }
+        val left = Phone.sourcesLeft(context, soFar).flatMap { it.apps }
         // assert
-        assertThat(left).containsExactly("de.wger.flutter", KROMITE)
+        assertThat(left).containsExactly("de.wger.flutter", "de.astubenbord.paperless_mobile", "app.comaps.fdroid", KROMITE)
     }
 
     @Test

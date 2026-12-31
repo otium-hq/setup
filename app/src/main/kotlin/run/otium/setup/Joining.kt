@@ -115,7 +115,7 @@ object Joining {
 
     /** Installs the big apps and those that couldn't be had, while the owner already uses the phone. */
     private fun finish(context: Context) {
-        val left = Phone.sourcesLeft(context, apps.filter { it.state == Outcome.State.WAITING }.map { it.packageName }.toSet())
+        val left = Phone.sourcesLeft(context, apps)
         if (left.isNotEmpty()) installApps(context, left)
         val owner = OwnerConfig.load(context) ?: return
         if (owner.greeted && Logins.left(context).isEmpty()) OwnerConfig.save(context, owner.copy(finished = true))

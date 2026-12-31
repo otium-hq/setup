@@ -30,10 +30,11 @@ object Phone {
     /** All of them, the big ones from the OTIUM repo last. */
     fun sources(context: Context) = firstSources(context) + source(context, "otium-last", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS_LAST.toList())
 
-    /** Only what's still to come: the `waiting` apps, and the big ones this phone doesn't have. */
+    /** Only what's still to come: what's missing from `soFar`, and the big ones this phone doesn't have. */
     // Reason: a source without apps would still download its index, and F-Droid's is 75 MB
-    fun sourcesLeft(context: Context, waiting: Set<String>): List<Source> = sources(context).map { source ->
-        Source(source.latest, source.apps.filter { it in waiting || (big(it) && !installed(context, it)) })
+    fun sourcesLeft(context: Context, soFar: List<Outcome>): List<Source> = sources(context).map { source ->
+        val missing = soFar.filter { it.missing }.map { it.packageName }
+        Source(source.latest, source.apps.filter { it in missing || (big(it) && !installed(context, it)) }, source.forget)
     }.filter { it.apps.isNotEmpty() }
 
     private fun big(packageName: String) = packageName in BuildConfig.OTIUM_APPS_LAST
@@ -83,7 +84,8 @@ object Phone {
 
     fun source(context: Context, name: String, url: String, fingerprint: String, apps: List<String>, abis: List<String> = Build.SUPPORTED_ABIS.toList()): Source {
         val dir = File(context.cacheDir, "repo-$name").apply { mkdirs() }
-        return Source(FdroidRepo(url, fingerprint, dir, abis, { url, file -> download(url, file) })::latest, apps)
+        val repo = FdroidRepo(url, fingerprint, dir, abis) { url, file -> download(url, file) }
+        return Source(repo::latest, apps, repo::forget)
     }
 
     /** Looks for the home on the Wi-Fi, at `url`. */

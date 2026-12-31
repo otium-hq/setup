@@ -7,6 +7,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
 
 // Reason: android.util.JsonReader (the streaming parser) needs Robolectric on the JVM
 @RunWith(RobolectricTestRunner::class)
@@ -91,11 +92,27 @@ class FdroidRepoTest {
     }
 
     @Test
-    fun `index that doesn't match the signed hash is rejected`() {
+    fun `index that doesn't match the signed hash counts as a dropped connection`() {
         // arrange
         val tampered = fixture("index-v2.json").decodeToString().replace("1111", "4444").toByteArray()
         // act + assert
         assertThatThrownBy { repo(index = tampered).latest("ai.openclaw.app") }
-            .isInstanceOf(SecurityException::class.java)
+            .isInstanceOf(IOException::class.java)
+    }
+
+    @Test
+    fun `a forgotten index is read again`() {
+        // arrange
+        val fetched = mutableListOf<String>()
+        val repo = FdroidRepo("https://repo.example.org/repo", fingerprint, dir.root, listOf("arm64-v8a")) { url, file ->
+            fetched += url.substringAfterLast('/')
+            file.writeBytes(fixture(fetched.last()))
+        }
+        // act
+        repeat(2) { repo.latest("ai.openclaw.app") }
+        repo.forget()
+        repo.latest("ai.openclaw.app")
+        // assert
+        assertThat(fetched).containsExactly("entry.jar", "index-v2.json", "entry.jar", "index-v2.json")
     }
 }

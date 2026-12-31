@@ -50,7 +50,7 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
 }
 
 /** Whether an app or a sign-in is still missing. */
-fun statusTitle(logins: List<Login>, signedIn: Set<LoginApp>, apps: List<Outcome>): Int = if (logins.all { it.app in signedIn } && apps.none { it.state == Outcome.State.WAITING }) R.string.ready else R.string.almost_ready
+fun statusTitle(logins: List<Login>, signedIn: Set<LoginApp>, apps: List<Outcome>): Int = if (logins.all { it.app in signedIn } && apps.none { it.missing }) R.string.ready else R.string.almost_ready
 
 /** A link that opens and closes `content`. */
 @Composable

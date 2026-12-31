@@ -3,6 +3,7 @@ package run.otium.setup
 import android.util.JsonReader
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.jar.JarFile
@@ -23,10 +24,15 @@ class FdroidRepo(
     private val abis: List<String>,
     private val download: (String, File) -> Unit,
 ) {
-    private val newest: Map<String, Release> by lazy { verifiedIndex() }
+    private var newest: Map<String, Release>? = null
 
     /** Highest versionCode of the package that runs on this phone's processor (`abis`), or null if the repo has none. */
-    fun latest(packageName: String): Release? = newest[packageName]
+    fun latest(packageName: String): Release? = (newest ?: verifiedIndex().also { newest = it })[packageName]
+
+    /** Has the next [latest] read the index again. */
+    fun forget() {
+        newest = null
+    }
 
     private fun verifiedIndex(): Map<String, Release> {
         val jar = File(dir, "entry.jar").also { download("$url/entry.jar", it) }
@@ -35,7 +41,8 @@ class FdroidRepo(
         val digest = MessageDigest.getInstance("SHA-256")
         // Reason: one pass both hashes and parses; nothing parsed is used unless the hash then checks out
         val releases = JsonReader(DigestInputStream(index.inputStream(), digest).reader()).use(::releases)
-        if (digest.digest().hex() != meta.getString("sha256").lowercase()) throw SecurityException("index-v2.json doesn't match entry.json")
+        // Reason: not a SecurityException: a store being published has its new index up a moment before the entry that signs it
+        if (digest.digest().hex() != meta.getString("sha256").lowercase()) throw IOException("index-v2.json doesn't match entry.json")
         return releases
     }
 
