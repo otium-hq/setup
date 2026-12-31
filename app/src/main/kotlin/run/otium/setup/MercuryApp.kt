@@ -103,8 +103,8 @@ object MercuryApp {
         false
     }
 
-    /** Takes the password back as soon as Mercury's app is in, or gives up for now. */
-    private fun settle(context: Context) {
+    /** Takes the password back as soon as Mercury's app is in, or gives up for now. Blocking, for minutes. */
+    fun settle(context: Context) {
         for (left in SETTLE_TRIES - 1 downTo 0) {
             if (isIn(context, patient = left > 0)) return
             if (left > 0) Thread.sleep(SETTLE_MS)
@@ -134,10 +134,8 @@ object MercuryApp {
         return true
     }
 
-    /** For a phone nobody opens setup on, as after an update. Blocking. */
-    fun look(context: Context) {
-        if (tried(context) && state == State.SIGNED_IN) isIn(context, patient = true)
-    }
+    /** Hands Mercury what he's still missing, on a phone nobody opens setup on, as after an update. True if [settle] is next. Blocking. */
+    fun look(context: Context): Boolean = tried(context) && state == State.SIGNED_IN
 
     /** Takes the home password back from Mercury's app once it's in. False while it isn't. Not `patient`: also if the password couldn't open the chats, as with a key the owner made themself. Blocking. */
     fun takeBack(context: Context, patient: Boolean = true): Boolean {

@@ -4,17 +4,23 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.admin.DevicePolicyManager
+import android.app.job.JobParameters
 import android.content.ComponentName
 import android.content.pm.PackageInfo
+import android.os.Bundle
+import android.os.Looper
+import androidx.core.os.bundleOf
 import com.sun.net.httpserver.HttpServer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadow.api.Shadow
 import java.net.InetAddress
 import java.net.InetSocketAddress
 
@@ -26,11 +32,13 @@ private const val FITNESS = "de.wger.flutter"
 class LateAppsTest {
     private val context: Application = RuntimeEnvironment.getApplication()
     private val owner = OwnerConfig("example.org", "t".repeat(32), pairingToken = null, signedUp = true, guided = true, greeted = true, finished = true)
+    private val dpm = context.getSystemService(DevicePolicyManager::class.java)
+    private val admin = ComponentName(context, AdminReceiver::class.java)
     private val notices get() = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.map { "${it.extras.getCharSequence(Notification.EXTRA_TITLE)}" }
 
     @Before
     fun aFinishedPhone() {
-        shadowOf(context.getSystemService(DevicePolicyManager::class.java)).setDeviceOwner(ComponentName(context, AdminReceiver::class.java))
+        shadowOf(dpm).setDeviceOwner(admin)
         (Phone.listed(context) - FITNESS).forEach(::install)
     }
 
@@ -108,6 +116,54 @@ class LateAppsTest {
     @Test
     fun `a home that can't be reached is asked again later`() {
         assertThat(LateApps.ask(context, owner, "http://127.0.0.1:1")).isFalse()
+    }
+
+    /** Nobody opens setup after its update, and Mercury needs a moment to sign in with what the new setup hands him. */
+    @Test
+    fun `the job goes on until Mercury is in, and takes the home password back`() {
+        // arrange: a phone from before Mercury signed in by himself
+        listOf(FITNESS, LoginApp.ELEMENT.packageName, MercuryApp.PACKAGE).forEach(::install)
+        val handedOver = mutableListOf<Boolean>()
+        val home = matrix { devicesAsked ->
+            handedOver += config().containsKey("matrix_password")
+            devicesAsked > 2
+        }
+        val url = "http://127.0.0.1:${home.address.port}"
+        OwnerConfig.save(context, owner.copy(domain = "home.invalid"))
+        Logins.save(context, owner.enrolToken, listOf(Login(LoginApp.ELEMENT, url, "ada", "ada-pass")))
+        Logins.addSignedIn(context, setOf(LoginApp.ELEMENT))
+        dpm.setApplicationRestrictions(admin, MercuryApp.PACKAGE, bundleOf("matrix_url" to url, "matrix_user" to "@ada:example.org", "matrix_token" to "tok"))
+        val job = Robolectric.buildService(LateApps::class.java).create().get()
+        // act
+        job.onStartJob(Shadow.newInstanceOf(JobParameters::class.java))
+        val deadline = System.nanoTime() + 20_000_000_000
+        while ((Joining.going || !shadowOf(job).isJobFinished) && System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(50)
+        }
+        home.stop(0)
+        // assert
+        assertThat(handedOver).containsExactly(false, true, true)
+        assertThat(shadowOf(job).isJobFinished).isTrue()
+        assertThat(config().keySet()).containsExactlyInAnyOrder("matrix_url", "matrix_user", "matrix_token")
+    }
+
+    private fun config(): Bundle = dpm.getApplicationRestrictions(admin, MercuryApp.PACKAGE)
+
+    /** A Matrix home without chat keys. `mercuryIsIn` gets how often setup has asked for the owner's devices. */
+    private fun matrix(mercuryIsIn: (Int) -> Boolean) = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
+        var asked = 0
+        createContext("/") {
+            val answer = if (it.requestURI.path.endsWith("/devices")) {
+                val devices = if (mercuryIsIn(++asked)) """{"device_id": "M", "display_name": "Mercury"}""" else ""
+                """{"devices": [$devices]}"""
+            } else {
+                "{}"
+            }
+            it.sendResponseHeaders(200, answer.length.toLong())
+            it.responseBody.use { body -> body.write(answer.toByteArray()) }
+        }
+        start()
     }
 
     /** Like homecloud's sign-up service: the sign-ins this phone hasn't closed yet, then a 204. */

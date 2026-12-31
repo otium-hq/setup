@@ -13,6 +13,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import java.io.IOException
+import kotlin.concurrent.thread
 
 private const val TAG = "LateApps"
 private const val JOB = 1
@@ -33,14 +34,19 @@ class LateApps : JobService() {
             return true
         }
         var answered = false
+        var handedOver = false
         Joining.tryAgain(applicationContext, {
             answered = ask(applicationContext, owner)
-            if (answered) MercuryApp.look(applicationContext)
+            handedOver = MercuryApp.look(applicationContext)
             // Reason: the job comes back until the home answers, and the apps get one try per restart or update
             if (answered) due(applicationContext) else emptySet()
         }) {
             announce(applicationContext)
-            jobFinished(params, !answered)
+            // Reason: Mercury needs a moment to sign in, and Android may end setup once its job is over. Not part of the run, as the owner may open setup meanwhile
+            thread(name = "late-mercury") {
+                if (handedOver) MercuryApp.settle(applicationContext)
+                jobFinished(params, !answered)
+            }
         }
         return true
     }
