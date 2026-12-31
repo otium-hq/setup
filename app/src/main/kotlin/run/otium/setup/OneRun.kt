@@ -3,6 +3,9 @@ package run.otium.setup
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlin.concurrent.thread
 
 private const val TAG = "OneRun"
@@ -11,7 +14,7 @@ private const val AGAIN_MS = 1_000L
 /** Setup's work in the background, one run at a time. Call from the main thread. */
 class OneRun {
     private val main = Handler(Looper.getMainLooper())
-    private var run: Thread? = null
+    private var run by mutableStateOf<Thread?>(null)
     private var code: String? = null
 
     val going get() = run != null

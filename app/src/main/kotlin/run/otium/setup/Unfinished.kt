@@ -44,8 +44,8 @@ class Unfinished : Service() {
 
         private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
 
-        /** `going`: whether setup is still working. With the owner's chat there and nothing going, what's left is for them to do, on the Ready page. */
-        fun due(owner: OwnerConfig?, going: Boolean): Boolean = owner == null || (owner.guided && (!owner.greeted || going))
+        /** `going`: whether setup is still working. With the owner's chat there and nothing going, what's left is for them to do, on the Ready page; so is another try for a missing app. */
+        fun due(owner: OwnerConfig?, going: Boolean): Boolean = owner == null || (owner.guided && (!owner.greeted || (going && !owner.finished)))
 
         /** The owner leaves setup. */
         fun show(context: Context) {

@@ -1,6 +1,9 @@
 package run.otium.setup
 
 import android.app.Application
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageInfo
 import android.os.Looper
 import org.assertj.core.api.Assertions.assertThat
@@ -73,6 +76,37 @@ class JoiningTest {
         Robolectric.buildService(Unfinished::class.java).create().get().onStartCommand(null, 0, 1)
         // assert
         assertThat(Joining.going).isTrue()
+    }
+
+    /** An owner who took an app off the phone doesn't want it back with the one that's missing. */
+    @Test
+    fun `another try brings only what's missing`() {
+        // arrange: the browser isn't on this phone either
+        Missing.update(context, listOf(Outcome(Push.NTFY, Outcome.State.FAILED)))
+        // act
+        Joining.tryAgain(context)
+        // assert
+        assertThat(waitsUntil { Joining.apps.isNotEmpty() }).isTrue()
+        assertThat(Joining.apps.map { it.packageName }).containsExactly(Push.NTFY)
+        assertThat(Joining.running).isFalse()
+        Missing.update(context, listOf(Outcome(Push.NTFY, Outcome.State.INSTALLED)))
+    }
+
+    /** Else the page offers no sign-in for it until setup is opened anew. */
+    @Test
+    fun `an app that came late can be signed in`() {
+        // arrange
+        val paperless = Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "token")
+        Logins.save(context, "code-5", listOf(paperless))
+        Joining.logins = emptyList()
+        val screen = ComponentName(LoginApp.PAPERLESS.packageName, "Main")
+        shadowOf(context.packageManager).addActivityIfNotPresent(screen)
+        shadowOf(context.packageManager).addIntentFilterForActivity(screen, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+        // act: with nothing to download, the round is over at once
+        Joining.tryAgain(context)
+        // assert
+        assertThat(waitsUntil { !Joining.going }).isTrue()
+        assertThat(Joining.logins).containsExactly(paperless)
     }
 
     /** Else its last word to the main thread gets lost with this test's, and the next test can't start a run. */

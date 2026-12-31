@@ -5,10 +5,10 @@
     <string name="app_installed">%1$s: instalada</string>
     <string name="app_current">%1$s: al día</string>
     <string name="app_not_in_repo">%1$s: no instalada, no está en nuestra tienda</string>
-    <string name="app_bad_hash">%1$s: no instalada, la descarga no es el archivo que firmó nuestra tienda</string>
-    <string name="app_failed">%1$s: Android no ha podido instalarla</string>
     <string name="app_needs_newer_android">%1$s: no instalada, necesita un Android más nuevo</string>
     <string name="still_missing">Aún sin instalar: %1$s. OTIUM Setup lo sigue intentando.</string>
+    <string name="not_installed">Sin instalar: %1$s</string>
+    <string name="try_again">Intentar de nuevo</string>
     <string name="no_control">OTIUM Setup aún no puede hacer nada: no controla este dispositivo. Restablécelo o quita todas sus cuentas, y luego haz a OTIUM Setup propietario del dispositivo desde un ordenador (mira Dev phone en su readme).</string>
     <string name="push_at_risk">Los mensajes aún no llegan a este teléfono: Android tiene que dejar que ntfy funcione en segundo plano.</string>
     <string name="let_messages_through">Dejar pasar los mensajes</string>

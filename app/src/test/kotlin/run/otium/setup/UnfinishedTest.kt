@@ -19,5 +19,7 @@ class UnfinishedTest {
     fun `it ends once there's nothing more setup can do by itself`() {
         assertThat(Unfinished.due(joined.copy(greeted = true), going = false)).isFalse()
         assertThat(Unfinished.due(joined.copy(guided = false), going = true)).isFalse()
+        // Reason: another try for a missing app, which the owner asked for
+        assertThat(Unfinished.due(joined.copy(greeted = true, finished = true), going = true)).isFalse()
     }
 }

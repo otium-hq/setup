@@ -65,6 +65,7 @@ object Joining {
         }
         if (!free) return
         ran = true
+        Missing.load(context)
         // Reason: with only the big apps left, there's nothing to show the owner and nothing to ask the home
         val settled = guided && owner != null && settled(context, owner)
         running = !settled
@@ -104,6 +105,7 @@ object Joining {
 
     private fun provision(context: Context, owner: OwnerConfig?) {
         if (owner == null) {
+            outcomes += Note(R.string.installing)
             installApps(context, Phone.sources(context))
         } else if (!joinHome(context, owner)) {
             OwnerConfig.clear(context)
@@ -115,10 +117,16 @@ object Joining {
 
     /** Installs the big apps and those that couldn't be had, while the owner already uses the phone. */
     private fun finish(context: Context) {
-        val left = Phone.sourcesLeft(context, apps)
-        if (left.isNotEmpty()) installApps(context, left)
+        val left = Missing.apps.keys + BuildConfig.OTIUM_APPS_LAST.filter { !Phone.installed(context, it) }
+        if (left.isNotEmpty()) installApps(context, Phone.sourcesOf(context, left))
         val owner = OwnerConfig.load(context) ?: return
         if (owner.greeted && Logins.left(context).isEmpty()) OwnerConfig.save(context, owner.copy(finished = true))
+    }
+
+    /** Another try for the apps that are missing, once the owner asks for it. Ends when nothing more comes. Call from the main thread. */
+    fun tryAgain(context: Context) {
+        if (going) return
+        oneRun.start(OwnerConfig.load(context)?.enrolToken) { installApps(context, Phone.sourcesOf(context, Missing.apps.keys), { true }) }
     }
 
     /** Signs in to what's left, once the owner asks for it. A first boot that isn't done then ends like the first run does. Call from the main thread. */
@@ -151,10 +159,10 @@ object Joining {
             // Reason: the installs open other apps, which would cover Android's own PIN screens
             lockSettled.await()
             var pushReady = signIns.ntfy == null
+            outcomes += Note(R.string.installing)
             // Reason: Mercury's hello doesn't wait for the big apps, nor for one that can't be had
             installApps(context, if (guided) Phone.firstSources(context) else Phone.sources(context), { guided && MercuryApp.canGreet(context, owner) }) {
                 if (!pushReady) pushReady = signIns.ntfy?.let { Push.setUp(context, it, guided) } ?: true
-                logins = Logins.load(context).filter { context.packageManager.getLaunchIntentForPackage(it.app.packageName) != null }
             }
             pushReady
         }
@@ -173,17 +181,18 @@ object Joining {
 
     /** Installs every app of `sources`, or as many as can be had once `enough` says so. `afterPass` runs each time some are in, even while others can't be downloaded. */
     private fun installApps(context: Context, sources: List<Source>, enough: () -> Boolean = { false }, afterPass: () -> Unit = {}) {
-        outcomes += Note(R.string.installing)
         Phone.provisioner(context, sources).run(show = {
             // Reason: a download doesn't notice the interrupt by itself
             if (Thread.interrupted()) throw InterruptedException()
             if (it.any { app -> app.progress != null }) stalled = false
             // Reason: a later round has only what was left, and the list on the screen keeps the rest
             apps = apps.filter { old -> it.none { new -> new.packageName == old.packageName } } + it.map { app -> app.copy(name = appName(context, app.packageName) ?: app.name) }
+            Missing.update(context, apps)
         }, enough = { enough() }) { soFar ->
             stalled = soFar.any { it.state == Outcome.State.WAITING }
             Grants.grant(context, soFar.map { it.packageName })
             afterPass()
+            logins = Logins.load(context).filter { context.packageManager.getLaunchIntentForPackage(it.app.packageName) != null }
         }
         stalled = false
     }

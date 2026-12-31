@@ -8,22 +8,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-/** What happened to each app, and which ones are still missing. */
+/** What happened to each app. Those another try may still bring are in [StillMissing]. */
 @Composable
 fun Installs(apps: List<Outcome>) {
-    val (missing, settled) = apps.partition { it.state == Outcome.State.WAITING }
-    settled.forEach { Text(stringResource(sentence(it.state), it.name)) }
-    if (missing.isNotEmpty()) Text(stringResource(R.string.still_missing, missing.joinToString { it.name }))
+    apps.forEach { app -> sentence(app.state)?.let { Text(stringResource(it, app.name)) } }
 }
 
-private fun sentence(state: Outcome.State): Int = when (state) {
+/** The names of the apps that aren't in, and another try for them once setup has stopped trying by itself. */
+@Composable
+fun StillMissing(names: Collection<String>, trying: Boolean, tryAgain: () -> Unit) {
+    if (names.isEmpty()) return
+    Text(stringResource(if (trying) R.string.still_missing else R.string.not_installed, names.joinToString()))
+    if (!trying) Button(tryAgain) { Text(stringResource(R.string.try_again)) }
+}
+
+private fun sentence(state: Outcome.State): Int? = when (state) {
     Outcome.State.INSTALLED -> R.string.app_installed
     Outcome.State.CURRENT -> R.string.app_current
     Outcome.State.NOT_IN_REPO -> R.string.app_not_in_repo
-    Outcome.State.BAD_HASH -> R.string.app_bad_hash
-    Outcome.State.FAILED -> R.string.app_failed
     Outcome.State.NEEDS_NEWER_ANDROID -> R.string.app_needs_newer_android
-    Outcome.State.WAITING -> R.string.still_missing
+    Outcome.State.WAITING, Outcome.State.BAD_HASH, Outcome.State.FAILED -> null
 }
 
 @Composable

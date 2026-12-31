@@ -28,12 +28,13 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
     val context = LocalContext.current
     fun launcher(app: LoginApp) = context.packageManager.getLaunchIntentForPackage(app.packageName)
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(8.dp)) {
-        val title = if (domain != null) statusTitle(Joining.logins, Logins.signedIn(context), Joining.apps) else R.string.app_name
+        val title = if (domain != null) statusTitle(Joining.logins, Logins.signedIn(context), Missing.apps) else R.string.app_name
         Text(stringResource(title), Modifier.padding(top = 48.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         domain?.let { Text(stringResource(R.string.server_is, it)) }
         if (!deviceOwner) NoControl()
         if (!Joining.guided) Joining.outcomes.forEach { Text(it.text()) }
         Installs(if (Joining.guided) Joining.apps.filter { it.state != Outcome.State.INSTALLED && it.state != Outcome.State.CURRENT } else Joining.apps)
+        StillMissing(Missing.apps.values, Joining.going) { Joining.tryAgain(context.applicationContext) }
         if (deviceOwner && domain != null && !Push.configured(context)) Text(stringResource(R.string.push_missing))
         if (pushAtRisk) PushWarning { context.startActivity(Push.askToRun()) }
         if (Joining.logins.isNotEmpty()) {
@@ -50,7 +51,7 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
 }
 
 /** Whether an app or a sign-in is still missing. */
-fun statusTitle(logins: List<Login>, signedIn: Set<LoginApp>, apps: List<Outcome>): Int = if (logins.all { it.app in signedIn } && apps.none { it.missing }) R.string.ready else R.string.almost_ready
+fun statusTitle(logins: List<Login>, signedIn: Set<LoginApp>, missing: Map<String, String>): Int = if (logins.all { it.app in signedIn } && missing.isEmpty()) R.string.ready else R.string.almost_ready
 
 /** A link that opens and closes `content`. */
 @Composable

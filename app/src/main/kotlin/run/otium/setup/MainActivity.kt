@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
         val owner = OwnerConfig.load(this)
         domain = owner?.domain
         if (owner?.signedUp == true) Joining.logins = Logins.load(this)
+        Missing.load(this)
         val deviceOwner = isDeviceOwner()
         Log.i(TAG, "started, deviceOwner=$deviceOwner, configured=${owner != null}")
         if (deviceOwner) {

@@ -37,20 +37,10 @@ class PhoneTest {
         assertThat(apps).doesNotContain("org.mozilla.fennec_fdroid")
     }
 
-    /** The owner may have left the house. Going through every list again would also fetch F-Droid's 75 MB index again. */
+    /** The owner may have left the house, and F-Droid's list alone is 75 MB. */
     @Test
-    fun `once the owner is signed in, only what's missing is fetched`() {
-        // arrange
-        val soFar = listOf(
-            Outcome("com.fsck.k9", Outcome.State.INSTALLED),
-            Outcome("de.wger.flutter", Outcome.State.WAITING),
-            Outcome("de.astubenbord.paperless_mobile", Outcome.State.BAD_HASH),
-            Outcome("app.comaps.fdroid", Outcome.State.FAILED),
-        )
-        // act
-        val left = Phone.sourcesLeft(context, soFar).flatMap { it.apps }
-        // assert
-        assertThat(left).containsExactly("de.wger.flutter", "de.astubenbord.paperless_mobile", "app.comaps.fdroid", KROMITE)
+    fun `a list is only read for an app that comes from it`() {
+        assertThat(Phone.sourcesOf(context, setOf(Push.NTFY, KROMITE)).map { it.apps }).containsExactly(listOf(Push.NTFY), listOf(KROMITE))
     }
 
     @Test

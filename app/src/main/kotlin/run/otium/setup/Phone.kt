@@ -30,12 +30,11 @@ object Phone {
     /** All of them, the big ones from the OTIUM repo last. */
     fun sources(context: Context) = firstSources(context) + source(context, "otium-last", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS_LAST.toList())
 
-    /** Only what's still to come: what's missing from `soFar`, and the big ones this phone doesn't have. */
+    /** Only `apps`, and only the sources that have them. */
     // Reason: a source without apps would still download its index, and F-Droid's is 75 MB
-    fun sourcesLeft(context: Context, soFar: List<Outcome>): List<Source> = sources(context).map { source ->
-        val missing = soFar.filter { it.missing }.map { it.packageName }
-        Source(source.latest, source.apps.filter { it in missing || (big(it) && !installed(context, it)) }, source.forget)
-    }.filter { it.apps.isNotEmpty() }
+    fun sourcesOf(context: Context, apps: Set<String>): List<Source> = sources(context)
+        .map { Source(it.latest, it.apps.filter(apps::contains), it.forget) }
+        .filter { it.apps.isNotEmpty() }
 
     private fun big(packageName: String) = packageName in BuildConfig.OTIUM_APPS_LAST
 
