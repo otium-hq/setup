@@ -3,10 +3,7 @@ package run.otium.setup
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +15,6 @@ import kotlin.concurrent.thread
 
 private const val TAG = "MercuryApp"
 private const val RETRY_MS = 20_000L
-private const val HELLO_POLL_MS = 3_000L
 
 // Reason: together five minutes, for a slow home; after that, the next time setup opens
 private const val SETTLE_MS = 5_000L
@@ -33,6 +29,7 @@ object MercuryApp {
     private const val USER = "matrix_user"
     private const val PASSWORD = "matrix_password"
     private const val TOKEN = "matrix_token"
+    private const val GREET = "greet"
 
     private const val PREFS = "mercury"
     private const val BEFORE = "before"
@@ -63,31 +60,16 @@ object MercuryApp {
         }
     }
 
-    /** Whether Mercury can say hello: that takes Element, ntfy and the home. */
-    fun canGreet(context: Context, owner: OwnerConfig) = listOf(Push.NTFY, LoginApp.ELEMENT.packageName).all { Phone.installed(context, it) } && Phone.answers(owner.signUp)
-
-    /** Waits up to `timeoutMs` for Mercury's first words. Blocking. False if they aren't there by then. */
-    fun waitForHello(context: Context, timeoutMs: Long): Boolean {
-        val deadline = SystemClock.elapsedRealtime() + timeoutMs
-        while (SystemClock.elapsedRealtime() < deadline) {
-            try {
-                val login = load(context)
-                val chat = chat
-                if (login != null && chat != null && Mercury(device(context), Phone::ask).hasWritten(login, chat)) return true
-            } catch (later: IOException) {
-                Log.i(TAG, "can't look for the hello now: ${later.message}")
-            }
-            Thread.sleep(HELLO_POLL_MS)
-        }
-        return false
+    /** Whether Mercury has written to the owner. Blocking. Throws IOException if the home can't say. */
+    fun hasWritten(context: Context): Boolean {
+        return Mercury(device(context), Phone::ask).hasWritten(load(context) ?: return false, chat ?: return false)
     }
 
-    /** Shows the owner's chat with Mercury in Element: that ends the first boot, even if he took too long to say hello. */
-    fun openChat(context: Context) {
-        OwnerConfig.load(context)?.let { OwnerConfig.save(context, it.copy(greeted = true)) }
-        val uri = Uri.parse("element://room/${chat ?: return}")
-        context.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(LoginApp.ELEMENT.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
+    /** Whether Mercury's app was told to bring his first words. */
+    fun speaksFirst(context: Context) = config(context).getBoolean(GREET)
+
+    /** Has Mercury's app bring his first words, now or once they come. */
+    fun speakFirst(context: Context) = configure(context) { putBoolean(GREET, true) }
 
     /** False if the home gave no answer, or wants us to come back later: it takes only a few sign-ins in a row. */
     private fun tried(context: Context): Boolean = try {

@@ -153,7 +153,7 @@ object Joining {
             var pushReady = signIns.ntfy == null
             outcomes += Note(R.string.installing)
             // Reason: Mercury's hello doesn't wait for the big apps, nor for one that can't be had
-            installApps(context, sources(context), { guided && MercuryApp.canGreet(context, owner) }) {
+            installApps(context, sources(context), { guided && Hello.possible(context, owner) }) {
                 if (!pushReady) pushReady = signIns.ntfy?.let { Push.setUp(context, it, guided) } ?: true
             }
             pushReady

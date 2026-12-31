@@ -1,5 +1,6 @@
 package run.otium.setup
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, connect: () -> Unit) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val signedIn = SignIn.done(context)
     val allIn = Joining.logins.all { it.app in signedIn }
     val refused = MercuryApp.state == MercuryApp.State.REFUSED
@@ -42,7 +44,7 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
         // Reason: whoever has to sign in by hand needs it
         if (!allIn) MyLogin()
         if (refused) ConnectAgain(connect)
-        if (MercuryApp.chat != null) MainButton(R.string.to_mercury) { MercuryApp.openChat(context) }
+        if (MercuryApp.chat != null) MainButton(R.string.to_mercury) { activity?.let(Hello::open) }
         Folded(R.string.details) {
             domain?.let { Text(stringResource(R.string.server_is, it)) }
             Installs(if (Joining.guided) Joining.apps.filter { it.state != Outcome.State.INSTALLED && it.state != Outcome.State.CURRENT } else Joining.apps)

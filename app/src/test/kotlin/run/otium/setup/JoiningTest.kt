@@ -1,6 +1,8 @@
 package run.otium.setup
 
+import android.app.Activity
 import android.app.Application
+import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
@@ -23,6 +25,8 @@ private const val POLL_MS = 50L
 @RunWith(RobolectricTestRunner::class)
 class JoiningTest {
     private val context: Application = RuntimeEnvironment.getApplication()
+    private val dpm = context.getSystemService(DevicePolicyManager::class.java)
+    private val admin = ComponentName(context, AdminReceiver::class.java)
 
     /** A phone the home signed out may still be busy with an app it can't download, or with a home that's gone. */
     @Test
@@ -38,14 +42,32 @@ class JoiningTest {
         assertThat(OwnerConfig.load(context)?.enrolToken).isEqualTo("code-2")
     }
 
+    /** Mercury's app shows his first words itself, over the home screen. A second time would only throw the owner out of setup. */
+    @Test
+    fun `the first boot ends at the home screen, where Mercury speaks first`() {
+        // arrange
+        shadowOf(dpm).setDeviceOwner(admin)
+        OwnerConfig.save(context, OwnerConfig("example.org", "code", pairingToken = null, signedUp = true, guided = true))
+        // act
+        Hello.show(context)
+        // assert
+        assertThat(OwnerConfig.load(context)?.greeted).isTrue()
+        assertThat(dpm.getApplicationRestrictions(admin, MercuryApp.PACKAGE).getBoolean("greet")).isTrue()
+        assertThat(shadowOf(context).nextStartedActivity.categories).containsExactly(Intent.CATEGORY_HOME)
+        // act + assert
+        Hello.show(context)
+        assertThat(shadowOf(context).nextStartedActivity).isNull()
+    }
+
     /** Mercury may take too long to say hello. "Your phone isn't finished yet" must end all the same. */
     @Test
     fun `an owner who goes to Mercury by themselves is done`() {
         // arrange
+        shadowOf(dpm).setDeviceOwner(admin)
         val owner = OwnerConfig("example.org", "code", pairingToken = null, signedUp = true, guided = true)
         OwnerConfig.save(context, owner)
         // act
-        MercuryApp.openChat(context)
+        Hello.open(Robolectric.buildActivity(Activity::class.java).get())
         // assert
         assertThat(Unfinished.due(OwnerConfig.load(context), going = false)).isFalse()
     }
