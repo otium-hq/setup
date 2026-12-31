@@ -9,6 +9,7 @@ enum class LoginApp(val label: String, val packageName: String, val service: Str
     ELEMENT("Element X", "io.element.android.x", "matrix", "password"),
     DAVX5("DAVx5", "at.bitfire.davdroid", "radicale", "password"),
     PAPERLESS("Paperless", "de.astubenbord.paperless_mobile", "paperless", "token"),
+    BITWARDEN("Bitwarden", "com.x8bit.bitwarden", "vaultwarden", "password"),
 }
 
 /** What setup calls an app: the name under its icon, or our own shorter one. Null if it isn't installed. */

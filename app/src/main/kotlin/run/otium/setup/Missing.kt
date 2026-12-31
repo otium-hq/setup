@@ -12,7 +12,8 @@ object Missing {
 
     fun load(context: Context) {
         // Reason: a newer setup may not bring an app any more, and no try would ever settle it
-        apps = prefs(context).all.filterKeys { it in Phone.listed }.mapValues { "${it.value}" }
+        val listed = Phone.listed(context)
+        apps = prefs(context).all.filterKeys { it in listed }.mapValues { "${it.value}" }
     }
 
     /** Takes in how `outcomes` went: what's missing is added, what isn't any more goes. */

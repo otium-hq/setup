@@ -31,7 +31,7 @@ class LateAppsTest {
     @Before
     fun aFinishedPhone() {
         shadowOf(context.getSystemService(DevicePolicyManager::class.java)).setDeviceOwner(ComponentName(context, AdminReceiver::class.java))
-        (Phone.listed - FITNESS).forEach(::install)
+        (Phone.listed(context) - FITNESS).forEach(::install)
     }
 
     @After
@@ -42,7 +42,7 @@ class LateAppsTest {
     @Test
     fun `an app that's new on setup's list is due, one the owner removed isn't`() {
         // arrange
-        Grants.grantOnce(context, Phone.listed)
+        Grants.grantOnce(context, Phone.listed(context))
         shadowOf(context.packageManager).removePackage(CARDS)
         // act + assert
         assertThat(LateApps.due(context)).containsExactly(FITNESS)
@@ -64,7 +64,7 @@ class LateAppsTest {
     fun `an app that came late and that the owner removed stays removed, restart after restart`() {
         // arrange
         Missing.update(context, listOf(Outcome(FITNESS, Outcome.State.FAILED)))
-        Grants.grantOnce(context, Phone.listed)
+        Grants.grantOnce(context, Phone.listed(context))
         assertThat(LateApps.due(context)).containsExactly(FITNESS)
         install(FITNESS)
         Grants.grantOnce(context, listOf(FITNESS))
@@ -78,7 +78,7 @@ class LateAppsTest {
     @Test
     fun `an app the owner got elsewhere is looked at once`() {
         // arrange
-        Grants.grantOnce(context, Phone.listed)
+        Grants.grantOnce(context, Phone.listed(context))
         // act
         install(FITNESS)
         // assert

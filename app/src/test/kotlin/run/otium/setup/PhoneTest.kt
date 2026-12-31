@@ -36,6 +36,18 @@ class PhoneTest {
         assertThat(apps.last()).isEqualTo(KROMITE)
     }
 
+    /** Nobody could sign in to it otherwise. */
+    @Test
+    fun `Bitwarden only comes once the home has a vault`() {
+        // arrange
+        fun apps() = Phone.firstSources(context).flatMap { it.apps }
+        val before = apps()
+        // act
+        Logins.save(context, "code", listOf(Login(LoginApp.BITWARDEN, "https://vault.example.org", "ada@example.org", "p")))
+        // assert
+        assertThat(apps() - before).containsExactly(LoginApp.BITWARDEN.packageName)
+    }
+
     /** The owner may have left the house, and F-Droid's list alone is 75 MB. */
     @Test
     fun `a list is only read for an app that comes from it`() {

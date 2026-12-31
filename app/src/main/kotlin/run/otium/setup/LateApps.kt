@@ -73,8 +73,8 @@ class LateApps : JobService() {
         /** The apps on setup's list that never came, as they're new or couldn't be had. Not those the owner took off. One they got elsewhere is here once: the round then counts it as there. */
         fun due(context: Context): Set<String> {
             // Reason: a phone set up before setup kept this list
-            if (Grants.granted(context).isEmpty()) Grants.remember(context, Phone.listed.filter { Phone.installed(context, it) })
-            return Phone.listed.filter { it !in Grants.granted(context) }.toSet()
+            if (Grants.granted(context).isEmpty()) Grants.remember(context, Phone.listed(context).filter { Phone.installed(context, it) })
+            return Phone.listed(context).filter { it !in Grants.granted(context) }.toSet()
         }
 
         /** Tells the owner about apps that wait for a sign-in, once for each. */

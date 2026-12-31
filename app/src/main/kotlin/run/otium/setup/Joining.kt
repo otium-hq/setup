@@ -190,6 +190,7 @@ object Joining {
         }, enough = { enough() }) { soFar ->
             stalled = soFar.any { it.state == Outcome.State.WAITING }
             Grants.grantOnce(context, soFar.map { it.packageName })
+            Vault.preset(context)
             afterPass()
             logins = Logins.load(context).filter { context.packageManager.getLaunchIntentForPackage(it.app.packageName) != null }
         }

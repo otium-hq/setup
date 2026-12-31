@@ -42,7 +42,8 @@ sequenceDiagram
     setup ->> setup: hand the owner the KernelSU manager for their own root
     setup ->> home_server: done
     alt a new phone
-        setup ->> apps: sign in to Element X, DAVx5 and Paperless on their own login screens, behind a cover that shows the same list of apps
+        setup ->> apps: sign in to Element X, DAVx5, Paperless and Bitwarden on their own login screens, behind a cover that shows the same list of apps
+        setup ->> setup: Bitwarden fills in passwords and passkeys from now on
         setup ->> home_server: sign Mercury in to chat, hand Mercury's app the token
         setup ->> home_server: wait up to 3 minutes for Mercury's hello
         setup ->> apps: open Mercury's chat in Element X
@@ -52,7 +53,7 @@ sequenceDiagram
     end
 ```
 
-> repos: OTIUM's F-Droid repo and f-droid.org · apps: everything in `cfg.yml`'s app lists
+> repos: OTIUM's F-Droid repo and f-droid.org · apps: everything in `cfg.yml`'s app lists, Bitwarden only if the home has a vault
 
 ### After the first boot
 
@@ -121,7 +122,7 @@ As a privileged system app on Android 14 or newer, setup names F-Droid as the in
 - **setup allowed to draw over other apps**: `appops set run.otium.setup SYSTEM_ALERT_WINDOW allow`, as root. Without it the owner watches setup fill in each app's login screen. The cover gets out of the way of calls, emergency screens and anything else that comes to the front.
 - **F-Droid 2 on the phone before setup runs.** Android records no installer at all if the named one isn't there.
 - **F-Droid allowed to install apps**: `appops set org.fdroid.fdroid REQUEST_INSTALL_PACKAGES allow`, as root. Otherwise its background updates do nothing, and its first manual one sends the owner to Settings. Setup can't do it: a privileged app may not change app-ops.
-- **our repo in F-Droid's `additional_repos.json`**, or our own apps get no updates.
+- **our repo in F-Droid's `additional_repos.json`**, or our own apps, Bitwarden and the browser get no updates.
 
 ## Device tests
 

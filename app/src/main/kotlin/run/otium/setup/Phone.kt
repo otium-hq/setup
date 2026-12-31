@@ -29,12 +29,15 @@ object Phone {
 
     /** The OTIUM repo, then f-droid.org: what a phone needs before its owner is signed in. */
     fun firstSources(context: Context) = listOf(
-        source(context, "otium", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS.toList()),
+        source(context, "otium", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, otiumApps(context)),
         source(context, "fdroid", BuildConfig.FDROID_ORG_URL, BuildConfig.FDROID_ORG_FINGERPRINT, BuildConfig.FDROID_ORG_APPS.toList()),
     )
 
-    /** Every app setup brings. */
-    val listed: List<String> = BuildConfig.OTIUM_APPS.toList() + BuildConfig.FDROID_ORG_APPS + BuildConfig.OTIUM_APPS_LAST
+    // Reason: in a home without a vault nobody could sign in to Bitwarden
+    private fun otiumApps(context: Context) = BuildConfig.OTIUM_APPS.filter { it != LoginApp.BITWARDEN.packageName || Logins.load(context).any { login -> login.app == LoginApp.BITWARDEN } }
+
+    /** Every app setup brings to this phone. */
+    fun listed(context: Context): List<String> = sources(context).flatMap { it.apps }
 
     /** All of them, the big ones from the OTIUM repo last. */
     fun sources(context: Context) = firstSources(context) + source(context, "otium-last", BuildConfig.OTIUM_REPO_URL, BuildConfig.OTIUM_REPO_FINGERPRINT, BuildConfig.OTIUM_APPS_LAST.toList())

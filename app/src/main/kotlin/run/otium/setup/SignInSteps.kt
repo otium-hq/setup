@@ -63,6 +63,21 @@ fun signInScript(context: Context, login: Login): SignInScript? {
         LoginApp.PAPERLESS ->
             SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap(context.getString(R.string.paperless_continue), again = true), Step.Type(2, 3, login.secret), Step.Tap(context.getString(R.string.paperless_sign_in)), Step.See(context.getString(R.string.paperless_changelog))))
 
+        // Reason: both its login pages have one text field. Only the second has this button, and without waiting for it the password would go into the first
+        LoginApp.BITWARDEN -> SignInScript(
+            app,
+            open,
+            listOf(
+                Step.Tap("Log in"),
+                Step.Type(0, 1, login.user.orEmpty()),
+                Step.Tap("Continue"),
+                Step.See("Log in with master password"),
+                Step.Type(0, 1, login.secret),
+                Step.Tap("Log in with master password"),
+                Step.See("My vault"),
+            ),
+        )
+
         // Reason: DAVx5 syncs nothing until told what; the home has one address book and one calendar
         LoginApp.DAVX5 -> SignInScript(
             app,

@@ -63,6 +63,7 @@ object SignIn {
                 Language.inEnglish(context, script.packageName) { service.attempt(due(context, app, script)) || secondTry(context, service, app, script) }.also { signedIn ->
                     // Reason: its row changes now, not when all are done
                     if (signedIn) Logins.addSignedIn(context, setOf(app))
+                    if (signedIn && app == LoginApp.BITWARDEN) Vault.makeDefault(context)
                     if (signedIn || !(service.left || service.stopped)) results = results + (app to signedIn)
                 }
             }.keys
@@ -103,8 +104,8 @@ object SignIn {
             service.signIn(finishDav(script))
         }
 
-        // Reason: its form never shows while it's signed in, maybe with a token a new code made useless, or it's in another language. Emptying it loses nothing: the documents are all on the home
-        app == LoginApp.PAPERLESS -> {
+        // Reason: its form never shows while it's signed in, maybe with a token a new code made useless, or it's in another language. Emptying it loses nothing: what it shows is all on the home
+        app == LoginApp.PAPERLESS || app == LoginApp.BITWARDEN -> {
             startOver(context, script.packageName)
             service.signIn(script)
         }
