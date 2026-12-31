@@ -70,6 +70,7 @@ fun signInScript(context: Context, login: Login): SignInScript? {
             listOf(
                 Step.Tap(context.getString(R.string.bitwarden_log_in)),
                 Step.Type(0, 1, login.user.orEmpty()),
+                Step.See(context.getString(R.string.bitwarden_own_server)),
                 Step.Tap(context.getString(R.string.bitwarden_continue)),
                 Step.See(context.getString(R.string.bitwarden_server, login.user, Uri.parse(login.url).host)),
                 Step.Type(0, 1, login.secret),

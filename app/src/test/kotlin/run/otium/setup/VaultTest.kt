@@ -61,6 +61,18 @@ class VaultTest {
         assertThat(steps[steps.indexOf(Step.Type(0, 1, login.secret)) - 1]).isEqualTo(Step.See("Logging in as ada@example.org on vault.example.org"))
     }
 
+    /** Its first page names bitwarden.com otherwise, and would ask it about the owner's email address. */
+    @Test
+    @Config(qualifiers = "es")
+    fun `the email address leaves the first page only for a server of one's own`() {
+        // arrange
+        install()
+        // act
+        val steps = checkNotNull(signInScript(context, login)).steps
+        // assert
+        assertThat(steps[steps.indexOf(Step.Tap("Continuar")) - 1]).isEqualTo(Step.See("Autoalojado"))
+    }
+
     @Test
     fun `Bitwarden fills in passwords and passkeys`() {
         // act
