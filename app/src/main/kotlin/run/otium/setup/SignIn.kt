@@ -119,6 +119,8 @@ object SignIn {
     private fun finishElement(context: Context, service: SignInService, script: SignInScript): Boolean {
         // Reason: CLEAR_TASK, or a page it got stuck on just comes back
         val open = context.packageManager.getLaunchIntentForPackage(script.packageName)?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
+        // Reason: without its home it shows the chats it has, and nobody could tell whether it's still signed in
+        if (!homeAnswers(context)) return false.also { homeAway = true }
         fun goesThrough(vararg steps: Step) = service.signIn(SignInScript(script.packageName, open, steps.toList()), LOOK_MS)
         fun unlock(): Boolean {
             Grants.endProcess(context, script.packageName)
@@ -128,8 +130,6 @@ object SignIn {
         }
         if (goesThrough(Step.See("Chats")) || goesThrough(Step.Tap("Not now"), Step.See("Chats"))) return true
         if (!goesThrough(Step.See("Device removed"))) return unlock()
-        // Reason: emptied while the home is away, Element X couldn't sign in again
-        if (!homeAnswers(context)) return false.also { homeAway = true }
         startOver(context, script.packageName)
         // Reason: it can lock up in this sign-in too
         return service.signIn(script) || (!service.left && !service.stopped && unlock())

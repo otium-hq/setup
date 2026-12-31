@@ -110,6 +110,21 @@ class SignInTest {
         assertThat(shell("ls $mark")).contains(mark)
     }
 
+    /** Without its home Element X shows the chats it has, even if a new code signed it out. */
+    @Test
+    fun elementXIsNotTakenForSignedInWhileTheHomeIsAway() {
+        // arrange
+        tapSignMeIn(ELEMENT, "Element X: signed in")
+        shell("cmd connectivity airplane-mode enable")
+        try {
+            // act + assert
+            tapSignMeIn(ELEMENT, "Your home doesn't answer")
+        } finally {
+            shell("cmd connectivity airplane-mode disable")
+            waitUntil(60_000) { Phone.answers(ELEMENT.url) }
+        }
+    }
+
     /** Like a long call: setup must not push itself in front of it. */
     @Test
     fun anOwnerWhoLeftIsLeftAloneAndTheSignInStartsAgainWithSetup() {
