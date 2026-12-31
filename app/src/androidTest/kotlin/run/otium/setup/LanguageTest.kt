@@ -29,16 +29,14 @@ class LanguageTest {
 
     @Test
     fun theWholePhoneSpeaksTheChosenLanguage() {
-        // act
-        Language.setPhone(context, "es-US")
-        // assert
-        assertThat(language()).isEqualTo("es")
+        // act + assert
+        toSpanish()
     }
 
     @Test
     fun anAppIsInEnglishOnlyWhileItSignsIn() {
         // arrange
-        Language.setPhone(context, "es-US")
+        toSpanish()
         // act
         val during = Language.inEnglish(context, APP) { languageOfApp() }
         // assert
@@ -50,7 +48,7 @@ class LanguageTest {
     @Test
     fun anAppThatGetsEmptiedStaysInEnglishUntilItIsSignedIn() {
         // arrange
-        Language.setPhone(context, "es-US")
+        toSpanish()
         // act
         val during = Language.inEnglish(context, APP) {
             SignIn.startOver(context, APP)
@@ -65,7 +63,7 @@ class LanguageTest {
     @Test
     fun paperlessIsNeverInEnglish() {
         // arrange
-        Language.setPhone(context, "es-US")
+        toSpanish()
         // act
         val during = Language.inEnglish(context, LoginApp.PAPERLESS.packageName) { languageOfApp(LoginApp.PAPERLESS.packageName) }
         // assert
@@ -75,6 +73,12 @@ class LanguageTest {
     private fun languageOfApp(app: String = APP): String = ParcelFileDescriptor.AutoCloseInputStream(
         InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("cmd locale get-app-locales $app"),
     ).use { it.readBytes().decodeToString() }
+
+    /** Setup itself has to know, or it sees no need to change an app. */
+    private fun toSpanish() {
+        Language.setPhone(context, "es-US")
+        assertThat(language()).isEqualTo("es")
+    }
 
     /** Android tells running apps a moment later. */
     private fun language(): String {
