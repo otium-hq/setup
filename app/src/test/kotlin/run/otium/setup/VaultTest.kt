@@ -50,6 +50,17 @@ class VaultTest {
         assertThat(script?.steps).contains(Step.Tap("Iniciar sesión"), Step.See("Mi caja fuerte"))
     }
 
+    /** An update may stop taking the address from setup. Its password page would then belong to bitwarden.com. */
+    @Test
+    fun `the password is typed only once Bitwarden names the home's vault`() {
+        // arrange
+        install()
+        // act
+        val steps = checkNotNull(signInScript(context, login)).steps
+        // assert
+        assertThat(steps[steps.indexOf(Step.Type(0, 1, login.secret)) - 1]).isEqualTo(Step.See("Logging in as ada@example.org on vault.example.org"))
+    }
+
     @Test
     fun `Bitwarden fills in passwords and passkeys`() {
         // act

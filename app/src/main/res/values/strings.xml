@@ -97,6 +97,7 @@
     <!-- Bitwarden's own words, exactly as it writes them: setup looks for them on its pages -->
     <string name="bitwarden_log_in">Log in</string>
     <string name="bitwarden_continue">Continue</string>
+    <string name="bitwarden_server">Logging in as %1$s on %2$s</string>
     <string name="bitwarden_master">Log in with master password</string>
     <string name="bitwarden_vault">My vault</string>
     <string name="bitwarden_settings">Settings</string>

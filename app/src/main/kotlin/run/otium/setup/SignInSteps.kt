@@ -63,7 +63,7 @@ fun signInScript(context: Context, login: Login): SignInScript? {
         LoginApp.PAPERLESS ->
             SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap(context.getString(R.string.paperless_continue), again = true), Step.Type(2, 3, login.secret), Step.Tap(context.getString(R.string.paperless_sign_in)), Step.See(context.getString(R.string.paperless_changelog))))
 
-        // Reason: both its login pages have one text field. Only the second has the master password's button, and without waiting for it the password would go into the first
+        // Reason: both its login pages have one text field. Only the second names the server, and the password must go to no other one: the address comes from [Vault.preset], which an update may stop taking
         LoginApp.BITWARDEN -> SignInScript(
             app,
             open,
@@ -71,7 +71,7 @@ fun signInScript(context: Context, login: Login): SignInScript? {
                 Step.Tap(context.getString(R.string.bitwarden_log_in)),
                 Step.Type(0, 1, login.user.orEmpty()),
                 Step.Tap(context.getString(R.string.bitwarden_continue)),
-                Step.See(context.getString(R.string.bitwarden_master)),
+                Step.See(context.getString(R.string.bitwarden_server, login.user, Uri.parse(login.url).host)),
                 Step.Type(0, 1, login.secret),
                 Step.Tap(context.getString(R.string.bitwarden_master)),
                 Step.See(context.getString(R.string.bitwarden_vault)),

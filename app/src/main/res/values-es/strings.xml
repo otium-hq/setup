@@ -94,6 +94,7 @@
     <!-- Bitwarden's own words, exactly as it writes them: setup looks for them on its pages -->
     <string name="bitwarden_log_in">Iniciar sesión</string>
     <string name="bitwarden_continue">Continuar</string>
+    <string name="bitwarden_server">Iniciando sesión como %1$s en %2$s</string>
     <string name="bitwarden_master">Iniciar sesión con contraseña maestra</string>
     <string name="bitwarden_vault">Mi caja fuerte</string>
     <string name="bitwarden_settings">Ajustes</string>
