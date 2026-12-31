@@ -56,6 +56,8 @@ class DavTest {
         first.join()
         assertThat(DavAccount.exists(context)).isTrue()
         assertThat(Logins.signedIn(context)).isEmpty()
+        // Reason: DAVx5 may have opened its account's page over setup, which then waits until the owner is back
+        openSetup(::shell)
         // act
         SignIn.run(context, scripts)
         // assert
