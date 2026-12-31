@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 
 private const val HIDDEN = "••••••••"
 
-/** The button that has setup sign the owner in, and how it went. */
+/** The button that has setup sign the owner in, and what it couldn't do. */
 @Composable
 fun SignMeIn(logins: List<Login>) {
     val context = LocalContext.current
@@ -38,23 +38,19 @@ fun SignMeIn(logins: List<Login>) {
         Text(stringResource(R.string.can_sign_in, possible.keys.map { stringResource(it.label) }.joinToString()))
         Button(onClick = { Joining.signMeIn(context.applicationContext, possible) }, enabled = !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
     }
-    SignIn.results.forEach { (app, signedIn) ->
-        val how = when {
-            signedIn -> R.string.app_signed_in
-            app == LoginApp.BITWARDEN -> R.string.vault_by_hand
-            else -> R.string.app_not_signed_in
-        }
-        Text(stringResource(how, stringResource(app.label)))
-    }
+    SignIn.results.filterValues { !it }.keys.forEach { Text(stringResource(if (it == LoginApp.BITWARDEN) R.string.vault_by_hand else R.string.app_not_signed_in, stringResource(it.label))) }
     val byHand = logins.map { it.app } - signIns.keys - SignIn.results.keys - Logins.signedIn(context)
     byHand.forEach { Text(stringResource(R.string.app_by_hand, stringResource(it.label))) }
     if (SignIn.homeAway) Text(stringResource(R.string.home_away))
-    when (MercuryApp.state) {
-        MercuryApp.State.TRYING -> Text(stringResource(R.string.mercury_trying))
-        MercuryApp.State.SIGNED_IN -> Text(stringResource(R.string.app_signed_in, "Mercury"))
-        MercuryApp.State.REFUSED -> Text(stringResource(R.string.mercury_refused))
-        null -> Unit
-    }
+    if (MercuryApp.state == MercuryApp.State.TRYING) Text(stringResource(R.string.mercury_trying))
+    if (MercuryApp.state == MercuryApp.State.REFUSED) Text(stringResource(R.string.mercury_refused))
+}
+
+/** What setup got the owner in to. */
+@Composable
+fun SignedIn(apps: List<LoginApp>) {
+    apps.forEach { Text(stringResource(R.string.app_signed_in, stringResource(it.label))) }
+    if (MercuryApp.state == MercuryApp.State.SIGNED_IN) Text(stringResource(R.string.app_signed_in, stringResource(R.string.name_mercury)))
 }
 
 /** Each login with a copy button per field and one that opens the app. `copy` gets a label and the text; `canOpen` is false if it isn't installed. */

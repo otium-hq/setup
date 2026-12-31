@@ -72,7 +72,8 @@ object Joining {
         lockDue = askForLock
         lockSettled = CountDownLatch(if (askForLock) 1 else 0)
         outcomes.clear()
-        apps = emptyList()
+        // Reason: from the first second, or the page would be empty while setup looks for the home and reads the stores' lists
+        apps = if (settled) emptyList() else sources(context).flatMap { it.apps }.map { Outcome(it, Outcome.State.WAITING) }
         oneRun.start(owner?.enrolToken) {
             try {
                 if (!settled) provision(context, owner)
@@ -96,7 +97,7 @@ object Joining {
     private fun provision(context: Context, owner: OwnerConfig?) {
         if (owner == null) {
             outcomes += Note(R.string.installing)
-            installApps(context, Phone.sources(context))
+            installApps(context, sources(context))
         } else if (!joinHome(context, owner)) {
             OwnerConfig.clear(context)
             return
@@ -104,6 +105,9 @@ object Joining {
         owner?.pairingToken?.let { if (Accessibility.handOffPairing(context, it)) outcomes += Note(R.string.openclaw_code) }
         if (guided) signInAndGreet(context) else outcomes += Note(R.string.done)
     }
+
+    // Reason: the browser comes once the owner is in Mercury's chat
+    private fun sources(context: Context) = if (guided) Phone.firstSources(context) else Phone.sources(context)
 
     /** Installs the big apps and those that couldn't be had, while the owner already uses the phone. */
     private fun finish(context: Context) {
@@ -160,7 +164,7 @@ object Joining {
             var pushReady = signIns.ntfy == null
             outcomes += Note(R.string.installing)
             // Reason: Mercury's hello doesn't wait for the big apps, nor for one that can't be had
-            installApps(context, if (guided) Phone.firstSources(context) else Phone.sources(context), { guided && MercuryApp.canGreet(context, owner) }) {
+            installApps(context, sources(context), { guided && MercuryApp.canGreet(context, owner) }) {
                 if (!pushReady) pushReady = signIns.ntfy?.let { Push.setUp(context, it, guided) } ?: true
             }
             pushReady

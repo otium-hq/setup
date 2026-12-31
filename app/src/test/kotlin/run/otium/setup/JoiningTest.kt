@@ -78,6 +78,18 @@ class JoiningTest {
         assertThat(Joining.going).isTrue()
     }
 
+    /** An empty page while setup looks for the home and reads the stores' lists seems broken. The browser isn't on it: it comes once the owner is in Mercury's chat. */
+    @Test
+    fun `the list is there before the home answers`() {
+        // arrange
+        val owner = OwnerConfig("slow.invalid", "code-5", pairingToken = null, guided = true)
+        // act
+        Joining.start(context, owner, guided = true)
+        // assert
+        assertThat(Joining.apps.map { it.packageName }).containsExactlyElementsOf(Phone.firstSources(context).flatMap { it.apps })
+        assertThat(Joining.apps).allMatch { it.state == Outcome.State.WAITING }
+    }
+
     /** An owner who took an app off the phone doesn't want it back with the one that's missing. */
     @Test
     fun `another try brings only what's missing`() {
@@ -116,6 +128,7 @@ class JoiningTest {
             Thread.getAllStackTraces().keys.filter { it.name == "provision" }.forEach(Thread::interrupt)
             !Joining.going
         }
+        ReflectionHelpers.callInstanceMethod<Unit>(Joining, "setApps", ReflectionHelpers.ClassParameter.from(List::class.java, emptyList<Outcome>()))
     }
 
     private fun start(domain: String, code: String) {

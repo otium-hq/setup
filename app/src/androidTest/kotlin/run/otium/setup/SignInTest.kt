@@ -177,6 +177,7 @@ class SignInTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("Sign me in").performScrollTo().performClick()
             compose.waitUntil(150_000) { !SignIn.running && login.app in SignIn.results }
+            compose.onNodeWithText("Details").performScrollTo().performClick()
             compose.onNodeWithText(outcome, substring = true).performScrollTo().assertIsDisplayed()
         }
     }

@@ -72,6 +72,7 @@
     <string name="ready">Listo</string>
     <string name="almost_ready">Casi listo</string>
     <string name="to_mercury">Ir a Mercury</string>
+    <string name="details">Detalles</string>
     <string name="signing_in">Iniciando sesión en tus apps. No tienes que hacer nada.</string>
     <string name="waiting_for_mercury">Casi listo. Mercury está a punto de saludarte.</string>
     <string name="app_by_hand">%1$s: falta iniciar sesión. Toca Ver mis datos de acceso para ver qué escribir.</string>
@@ -79,7 +80,6 @@
     <string name="row_waiting">en espera</string>
     <string name="row_downloading">descargando</string>
     <string name="row_installing">instalando</string>
-    <string name="row_installed">instalada</string>
     <string name="row_signing_in">iniciando sesión…</string>
     <string name="row_done">Listo</string>
     <string name="row_not_in_store">no está en nuestra tienda</string>
@@ -106,6 +106,7 @@
     <string name="name_workouts">Entrenamientos</string>
     <string name="name_videos">Vídeos</string>
     <string name="name_cards">Tarjetas</string>
+    <string name="name_connection">Conectando con tu casa</string>
 
     <!-- Bitwarden's own words, exactly as it writes them: setup looks for them on its pages -->
     <string name="bitwarden_log_in">Iniciar sesión</string>

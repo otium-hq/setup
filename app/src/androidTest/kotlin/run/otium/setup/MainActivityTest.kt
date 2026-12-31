@@ -56,6 +56,7 @@ class MainActivityTest {
         OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
         // act
         ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Details").performClick()
             // assert
             compose.onNodeWithText("Server: example.org").assertIsDisplayed()
         }
@@ -94,13 +95,14 @@ class MainActivityTest {
         OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             // act
+            compose.onNodeWithText("Details").performScrollTo().performClick()
             compose.onNodeWithText("Connect to my home again").performScrollTo().performClick()
             // assert
             compose.onNodeWithText("Looking for your home", substring = true).assertIsDisplayed()
             // act
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             // assert
-            compose.onNodeWithText("Server: example.org").assertIsDisplayed()
+            compose.onNodeWithText("Ready").assertIsDisplayed()
         }
     }
 
@@ -126,6 +128,7 @@ class MainActivityTest {
         try {
             // act
             ActivityScenario.launch(MainActivity::class.java).use {
+                compose.onNodeWithText("Detalles").performClick()
                 // assert
                 compose.onNodeWithText("Servidor: example.org").assertIsDisplayed()
             }

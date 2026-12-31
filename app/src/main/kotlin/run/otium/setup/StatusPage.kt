@@ -22,33 +22,51 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** After the first boot: what's left to do, the way to Mercury, and the logins. */
+/** After the first boot: what's left for the owner to do and the way to Mercury. All else is behind Details. */
 @Composable
 fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, connect: () -> Unit) {
     val context = LocalContext.current
-    fun launcher(app: LoginApp) = context.packageManager.getLaunchIntentForPackage(app.packageName)
+    val signedIn = Logins.signedIn(context)
+    val allIn = Joining.logins.all { it.app in signedIn }
+    val refused = MercuryApp.state == MercuryApp.State.REFUSED
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(8.dp)) {
-        val title = if (domain != null) statusTitle(Joining.logins, Logins.signedIn(context), Missing.apps) else R.string.app_name
+        val title = if (domain != null) statusTitle(Joining.logins, signedIn, Missing.apps) else R.string.app_name
         Text(stringResource(title), Modifier.padding(top = 48.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-        domain?.let { Text(stringResource(R.string.server_is, it)) }
         if (!deviceOwner) NoControl()
         if (!Joining.guided) Joining.outcomes.forEach { Text(it.text()) }
-        Installs(if (Joining.guided) Joining.apps.filter { it.state != Outcome.State.INSTALLED && it.state != Outcome.State.CURRENT } else Joining.apps)
         StillMissing(Missing.apps, Joining.going) { Joining.tryAgain(context.applicationContext) }
         if (deviceOwner && domain != null && !Push.configured(context)) Text(stringResource(R.string.push_missing))
         if (pushAtRisk) PushWarning { context.startActivity(Push.askToRun()) }
-        if (Joining.logins.isNotEmpty()) {
-            SignMeIn(Joining.logins)
-            if (Vault.touchDue(context)) Text(stringResource(R.string.touch_by_hand, *Vault.touchWords(context).toTypedArray()))
-            if (MercuryApp.chat != null) MainButton(R.string.to_mercury) { MercuryApp.openChat(context) }
-            LockedLogins(Joining.logins) {
-                LoginRows(Joining.logins, { label, text -> SecretClipboard.copy(context, label, text) }, { launcher(it) != null }, { context.startActivity(launcher(it)) })
-            }
+        SignMeIn(Joining.logins)
+        if (Vault.touchDue(context)) Text(stringResource(R.string.touch_by_hand, *Vault.touchWords(context).toTypedArray()))
+        // Reason: whoever has to sign in by hand needs it
+        if (!allIn) MyLogin()
+        if (refused) ConnectAgain(connect)
+        if (MercuryApp.chat != null) MainButton(R.string.to_mercury) { MercuryApp.openChat(context) }
+        Folded(R.string.details) {
+            domain?.let { Text(stringResource(R.string.server_is, it)) }
+            Installs(if (Joining.guided) Joining.apps.filter { it.state != Outcome.State.INSTALLED && it.state != Outcome.State.CURRENT } else Joining.apps)
+            SignedIn(Joining.logins.map { it.app }.filter { it in signedIn })
+            if (allIn && Joining.logins.isNotEmpty()) MyLogin()
+            // Reason: the home signs a phone out for a new one, or for a new code; without this the only way back is a laptop
+            if (deviceOwner && domain != null && !refused) ConnectAgain(connect)
+            Folded(R.string.about) { About() }
         }
-        // Reason: the home signs a phone out for a new one, or for a new code; without this the only way back is a laptop
-        if (deviceOwner && domain != null) TextButton(connect, Modifier.fillMaxWidth()) { Text(stringResource(R.string.connect_again)) }
-        Folded(R.string.about) { About() }
     }
+}
+
+@Composable
+private fun MyLogin() {
+    val context = LocalContext.current
+    fun launcher(app: LoginApp) = context.packageManager.getLaunchIntentForPackage(app.packageName)
+    LockedLogins(Joining.logins) {
+        LoginRows(Joining.logins, { label, text -> SecretClipboard.copy(context, label, text) }, { launcher(it) != null }, { context.startActivity(launcher(it)) })
+    }
+}
+
+@Composable
+private fun ConnectAgain(connect: () -> Unit) {
+    TextButton(connect, Modifier.fillMaxWidth()) { Text(stringResource(R.string.connect_again)) }
 }
 
 /** Whether an app or a sign-in is still missing. */

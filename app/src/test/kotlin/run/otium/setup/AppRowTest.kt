@@ -5,11 +5,13 @@ import org.junit.Test
 
 class AppRowTest {
     private val chat = LoginApp.ELEMENT.packageName
+    private val dav = LoginApp.DAVX5.packageName
 
     private fun step(state: Outcome.State, progress: Float? = null, toSignIn: Set<String> = emptySet(), signingIn: String? = null, failed: Set<String> = emptySet()) = appRows(listOf(Outcome(chat, state, progress)), toSignIn, signingIn, failed).single().step
 
+    /** "installed" next to checkmarks looks like it's stuck, and a checkmark before the sign-in would be taken back. */
     @Test
-    fun anAppGoesFromWaitingToItsCheckmarkInOneRow() {
+    fun anAppWaitsAgainForItsSignInAndHasOneFinishedState() {
         // act
         val steps = listOf(
             step(Outcome.State.WAITING, toSignIn = setOf(chat)),
@@ -20,7 +22,7 @@ class AppRowTest {
             step(Outcome.State.INSTALLED),
         )
         // assert
-        assertThat(steps).containsExactly(AppStep.Waiting, AppStep.Downloading(0.4f), AppStep.Installing, AppStep.Installed, AppStep.SigningIn, AppStep.Done)
+        assertThat(steps).containsExactly(AppStep.Waiting, AppStep.Downloading(0.4f), AppStep.Installing, AppStep.Waiting, AppStep.SigningIn, AppStep.Done)
     }
 
     @Test
@@ -34,5 +36,30 @@ class AppRowTest {
         )
         // assert
         assertThat(steps).containsExactly(AppStep.Problem(R.string.row_not_in_store), AppStep.Problem(R.string.row_not_signed_in), AppStep.SigningIn)
+    }
+
+    /** Nobody knows ntfy or DAVx5, and they're of no use one by one. */
+    @Test
+    fun whatConnectsThePhoneToTheHomeIsOneRow() {
+        // arrange
+        fun rows(vararg states: Outcome.State, toSignIn: Set<String> = emptySet(), signingIn: String? = null) = appRows(listOf(Push.NTFY, Accessibility.OPENCLAW_PACKAGE, chat, dav, MercuryApp.PACKAGE).zip(states.toList(), ::Outcome), toSignIn, signingIn, emptySet())
+        val (waiting, there, broken) = listOf(Outcome.State.WAITING, Outcome.State.INSTALLED, Outcome.State.FAILED)
+        // act
+        val all = listOf(
+            rows(there, waiting, waiting, waiting, there),
+            rows(there, there, there, there, there, toSignIn = setOf(dav, MercuryApp.PACKAGE), signingIn = dav),
+            rows(there, there, there, there, there, toSignIn = setOf(MercuryApp.PACKAGE)),
+            rows(there, broken, there, waiting, there),
+            rows(there, there, there, there, there),
+        )
+        // assert
+        assertThat(all.map { it.size }).containsOnly(2)
+        assertThat(all.map { it.first() }).containsExactly(
+            AppRow(R.string.name_connection, AppStep.Waiting),
+            AppRow(R.string.name_connection, AppStep.SigningIn),
+            AppRow(R.string.name_connection, AppStep.Waiting),
+            AppRow(R.string.name_connection, AppStep.Problem(R.string.row_failed)),
+            AppRow(R.string.name_connection, AppStep.Done),
+        )
     }
 }

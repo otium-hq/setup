@@ -1,0 +1,81 @@
+package run.otium.setup
+
+import android.app.Application
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.os.Bundle
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
+
+@RunWith(RobolectricTestRunner::class)
+class StatusPageTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Application = RuntimeEnvironment.getApplication()
+    private val paperless = Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "token")
+
+    @Before
+    fun aPhoneWithAHome() {
+        val admin = ComponentName(context, AdminReceiver::class.java)
+        val dpm = context.getSystemService(DevicePolicyManager::class.java)
+        shadowOf(dpm).setDeviceOwner(admin)
+        dpm.setApplicationRestrictions(admin, Push.NTFY, Bundle().apply { putString("default_base_url", "https://ntfy.example.org") })
+        Logins.save(context, "code", listOf(paperless))
+        Joining.logins = listOf(paperless)
+        chat("!mercury:example.org")
+    }
+
+    @After
+    fun nothingIsLeft() {
+        Joining.logins = emptyList()
+        Missing.update(context, Missing.apps.map { Outcome(it, Outcome.State.INSTALLED) })
+        chat(null)
+    }
+
+    /** The first thing after the installs. Servers and sign-ins would make a finished phone look like work. */
+    @Test
+    fun `a finished phone says so and shows the way to Mercury, no more`() {
+        // arrange
+        Logins.addSignedIn(context, setOf(LoginApp.PAPERLESS))
+        // act
+        show()
+        // assert
+        listOf("Ready", "Go to Mercury", "Details").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        val behind = listOf("Server: example.org", "Documents: signed in", "Set a PIN for this phone to see your login.", "Connect to my home again", "About & licenses")
+        behind.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        // act
+        compose.onNodeWithText("Details").performClick()
+        // assert
+        behind.forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
+    /** Behind Details nobody would find it, and the phone would stay unfinished. */
+    @Test
+    @Config(qualifiers = "es")
+    fun `what the owner still has to do is on the page itself`() {
+        // arrange
+        Missing.update(context, listOf(Outcome("app.comaps.fdroid", Outcome.State.FAILED)))
+        // act
+        show()
+        // assert
+        listOf("Casi listo", "Sin instalar: Mapas", "Intentar de nuevo", "Documentos: falta iniciar sesión. Toca Ver mis datos de acceso para ver qué escribir.", "Pon un PIN en este teléfono para ver tus datos de acceso.").forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
+    private fun show() = compose.setContent { StatusPage("example.org", deviceOwner = true, pushAtRisk = false) {} }
+
+    private fun chat(room: String?) = ReflectionHelpers.callInstanceMethod<Unit>(MercuryApp, "setChat", ClassParameter.from(String::class.java, room))
+}

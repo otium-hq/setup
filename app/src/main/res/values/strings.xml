@@ -75,6 +75,7 @@
     <string name="ready">Ready</string>
     <string name="almost_ready">Almost ready</string>
     <string name="to_mercury">Go to Mercury</string>
+    <string name="details">Details</string>
     <string name="signing_in">Signing you in to your apps. You don\'t have to do anything.</string>
     <string name="waiting_for_mercury">Almost done. Mercury is about to say hello.</string>
     <string name="app_by_hand">%1$s: not signed in yet. Tap Show my login for what to enter.</string>
@@ -82,7 +83,6 @@
     <string name="row_waiting">waiting</string>
     <string name="row_downloading">downloading</string>
     <string name="row_installing">installing</string>
-    <string name="row_installed">installed</string>
     <string name="row_signing_in">signing in…</string>
     <string name="row_done">Done</string>
     <string name="row_not_in_store">not in our store</string>
@@ -109,9 +109,11 @@
     <string name="name_workouts">Workouts</string>
     <string name="name_videos">Videos</string>
     <string name="name_cards">Cards</string>
+    <string name="name_connection">Connecting to your home</string>
     <string name="name_ntfy" translatable="false">ntfy</string>
     <string name="name_openclaw" translatable="false">OpenClaw</string>
     <string name="name_davx5" translatable="false">DAVx5</string>
+    <string name="name_mercury" translatable="false">Mercury</string>
 
     <!-- Bitwarden's own words, exactly as it writes them: setup looks for them on its pages -->
     <string name="bitwarden_log_in">Log in</string>
