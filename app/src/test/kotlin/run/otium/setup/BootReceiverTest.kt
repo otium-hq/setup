@@ -61,12 +61,26 @@ class BootReceiverTest {
         }
     }
 
+    /** The update ends setup, and its notice with it: without a new one the owner has no way back. A page out of nowhere would startle them. */
     @Test
-    fun `an update doesn't open setup out of nowhere`() {
+    fun `an update in the middle of a first boot brings the notice back, not the page`() {
         // act
         jobAfter(Intent.ACTION_MY_PACKAGE_REPLACED, halfway)
         // assert
         assertThat(shadowOf(context).nextStartedActivity).isNull()
+        assertThat(shadowOf(context).nextStartedService?.component?.className).isEqualTo(Unfinished::class.java.name)
+    }
+
+    /** Android brings the page back by itself. */
+    @Test
+    fun `an owner who is in setup during the update gets no notice`() {
+        // arrange
+        Unfinished.ownerHere = true
+        // act
+        jobAfter(Intent.ACTION_MY_PACKAGE_REPLACED, halfway)
+        Unfinished.ownerHere = false
+        // assert
+        assertThat(shadowOf(context).nextStartedService).isNull()
     }
 
     /** Nobody opens setup on a phone that's finished, and Android would go on closing hanging apps without a word. */

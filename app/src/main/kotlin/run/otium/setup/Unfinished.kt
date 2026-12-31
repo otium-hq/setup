@@ -19,12 +19,15 @@ class Unfinished : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION, notification(this))
-        // Reason: no intent means Android ended setup and brings back only this. Sign-ins need the screen, so it goes on by itself only once they're done
-        if (intent == null) OwnerConfig.load(this)?.takeIf { it.greeted }?.let { Joining.goOn(applicationContext, it, askForLock = false) }
+        // Reason: no intent means Android ended setup and brings back only this
+        if (intent == null) goOn(applicationContext)
         return START_STICKY
     }
 
     companion object {
+        /** Whether the owner sees setup. */
+        var ownerHere = false
+
         private fun notification(context: Context): Notification {
             // Reason: LOW makes no sound
             manager(context).createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
@@ -46,6 +49,18 @@ class Unfinished : Service() {
 
         /** `going`: whether setup is still working. With the owner's chat there and nothing going, what's left is for them to do, on the Ready page; so is another try for a missing app. */
         fun due(owner: OwnerConfig?, going: Boolean): Boolean = owner == null || (owner.guided && (!owner.greeted || (going && !owner.finished)))
+
+        /** Setup was ended while the owner is elsewhere. Sign-ins need the screen, so it goes on by itself only once they're done. */
+        private fun goOn(context: Context) {
+            OwnerConfig.load(context)?.takeIf { it.greeted }?.let { Joining.goOn(context, it, askForLock = false) }
+        }
+
+        /** Setup was ended by its own update. Android brings back the page if it was open, but not this. */
+        fun afterUpdate(context: Context) {
+            if (ownerHere) return
+            goOn(context.applicationContext)
+            show(context)
+        }
 
         /** The owner leaves setup. */
         fun show(context: Context) {

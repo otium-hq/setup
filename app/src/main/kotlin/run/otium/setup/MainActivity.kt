@@ -131,12 +131,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        Unfinished.ownerHere = true
         Unfinished.hide(this)
         LateApps.hide(this)
     }
 
     override fun onStop() {
         super.onStop()
+        Unfinished.ownerHere = false
         if (!isChangingConfigurations) Unfinished.show(this)
     }
 
