@@ -2,6 +2,7 @@ package run.otium.setup
 
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.core.content.edit
 import org.json.JSONObject
 
 /** An app the owner signs in by hand. The home sends `<service>_url`, `<service>_user` if there is one, and `<service>_<secret>`. */
@@ -33,6 +34,7 @@ object Logins {
     private const val SIGNED_IN = "signed_in"
     private const val STARTED = "started"
     private const val ANNOUNCED = "announced"
+    private const val TOUCH = "touch"
 
     /** The logins in the home's reply, which `save` stores in the same shape. */
     fun read(reply: JSONObject): List<Login> = LoginApp.entries.filter { reply.has("${it.service}_url") }.map { app ->
@@ -57,7 +59,7 @@ object Logins {
         }
         // Reason: commit, not apply: the home forgets the logins right after this
         val edit = prefs.edit()
-        if (!sameCode) edit.remove(SIGNED_IN).remove(STARTED).remove(ANNOUNCED)
+        if (!sameCode) edit.remove(SIGNED_IN).remove(STARTED).remove(ANNOUNCED).remove(TOUCH)
         check(edit.putString(CODE, code).putString(LOGINS, all.toString()).commit()) { "couldn't save the logins" }
     }
 
@@ -92,6 +94,11 @@ object Logins {
     fun addAnnounced(context: Context, apps: List<LoginApp>) {
         prefs(context).edit().putStringSet(ANNOUNCED, (announced(context) + apps).map { it.name }.toSet()).commit()
     }
+
+    /** Whether setup got the owner's finger to open Bitwarden. */
+    fun touch(context: Context): Boolean = prefs(context).getBoolean(TOUCH, false)
+
+    fun setTouch(context: Context) = prefs(context).edit { putBoolean(TOUCH, true) }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

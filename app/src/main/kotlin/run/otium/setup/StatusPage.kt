@@ -39,6 +39,7 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
         if (pushAtRisk) PushWarning { context.startActivity(Push.askToRun()) }
         if (Joining.logins.isNotEmpty()) {
             SignMeIn(Joining.logins)
+            if (Vault.touchDue(context)) Text(stringResource(R.string.touch_by_hand, *Vault.touchWords(context).toTypedArray()))
             if (MercuryApp.chat != null) MainButton(R.string.to_mercury) { MercuryApp.openChat(context) }
             LockedLogins(Joining.logins) {
                 LoginRows(Joining.logins, { label, text -> SecretClipboard.copy(context, label, text) }, { launcher(it) != null }, { context.startActivity(launcher(it)) })

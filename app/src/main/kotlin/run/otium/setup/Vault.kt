@@ -3,6 +3,8 @@ package run.otium.setup
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricManager.Authenticators
 import android.os.Bundle
 import android.provider.Settings
 
@@ -27,6 +29,23 @@ object Vault {
             .setApplicationRestrictions(ComponentName(context, AdminReceiver::class.java), PACKAGE, Bundle().apply { putString(SERVER, login.url) })
     }
 
-    /** Has Android fill in and save passwords and passkeys with Bitwarden. Only right after its sign-in, or it would overrule an owner who picked another app. Needs WRITE_SECURE_SETTINGS. */
-    fun makeDefault(context: Context) = SERVICES.forEach { (setting, service) -> Settings.Secure.putString(context.contentResolver, setting, service) }
+    /**
+     * Right after Bitwarden's sign-in: has Android fill in and save passwords and passkeys with it, and the owner touch the sensor once, so that their finger opens it from then on.
+     * Not at another time, or it would overrule an owner who picked another app. Needs WRITE_SECURE_SETTINGS. `run` shows a script's app and does its steps.
+     */
+    fun finish(context: Context, run: (SignInScript) -> Boolean) {
+        SERVICES.forEach { (setting, service) -> Settings.Secure.putString(context.contentResolver, setting, service) }
+        if (!touchDue(context)) return
+        val open = context.packageManager.getLaunchIntentForPackage(PACKAGE) ?: return
+        val (settings, security, touch) = touchWords(context)
+        if (run(SignInScript(PACKAGE, open, listOf(Step.Tap(settings), Step.Tap(security), Step.TurnOn(touch), Step.StaysOn(touch))))) Logins.setTouch(context)
+    }
+
+    /** Where Bitwarden has its switch for the fingerprint, in its own words: two pages, then the switch. */
+    fun touchWords(context: Context): List<String> = listOf(R.string.bitwarden_settings, R.string.bitwarden_security, R.string.bitwarden_touch).map(context::getString)
+
+    /** Whether the owner's finger could open Bitwarden and doesn't yet, as far as setup knows. */
+    fun touchDue(context: Context): Boolean = LoginApp.BITWARDEN in Logins.signedIn(context) &&
+        !Logins.touch(context) &&
+        context.getSystemService(BiometricManager::class.java)?.canAuthenticate(Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
 }

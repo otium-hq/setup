@@ -22,6 +22,12 @@ fun List<AccessibilityNodeInfo>.perform(step: Step): Boolean {
             switch.refresh() && switch.isChecked
         } == true
 
+        is Step.StaysOn -> labelled(step.label).around { it.isCheckable }?.let { switch ->
+            // Reason: Android's question is gone a moment before the app takes the switch back
+            Thread.sleep(SWITCH_MS)
+            switch.refresh() && switch.isChecked
+        } == true
+
         is Step.See -> labelled(step.label).isNotEmpty()
     }
 }

@@ -20,6 +20,9 @@ sealed interface Step {
     /** Turns on the switch called `label`. */
     data class TurnOn(val label: String) : Step
 
+    /** Waits until the switch called `label` is still on once Android has asked the owner something: the app may show it on while they're being asked. */
+    data class StaysOn(val label: String) : Step
+
     /** Waits for `label`, which the app shows only once the login went through. */
     data class See(val label: String) : Step
 }

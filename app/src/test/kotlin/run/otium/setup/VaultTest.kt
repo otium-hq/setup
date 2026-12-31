@@ -3,6 +3,9 @@ package run.otium.setup
 import android.app.Application
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.biometrics.BiometricManager
 import android.provider.Settings
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
@@ -10,6 +13,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowBiometricManager
 
 private const val VAULT = "https://vault.example.org"
 
@@ -34,9 +40,64 @@ class VaultTest {
     @Test
     fun `Bitwarden fills in passwords and passkeys`() {
         // act
-        Vault.makeDefault(context)
+        finish(touched = false)
         // assert
         val set = listOf("autofill_service", "credential_service", "credential_service_primary").map { Settings.Secure.getString(context.contentResolver, it) }
         assertThat(set).allMatch { it.startsWith("com.x8bit.bitwarden/com.x8bit.bitwarden.Autofill.") }
+    }
+
+    @Test
+    fun `without a finger nobody is asked for a touch`() {
+        // arrange
+        finger(enrolled = false)
+        // act
+        val asked = finish(touched = true)
+        // assert
+        assertThat(asked).isEmpty()
+        assertThat(Vault.touchDue(context)).isFalse()
+    }
+
+    /** Android's prompt shows Bitwarden's own words, and setup finds its switch by them. */
+    @Test
+    @Config(qualifiers = "es")
+    fun `the touch is asked for in the owner's language`() {
+        // arrange
+        finger(enrolled = true)
+        // act
+        val asked = finish(touched = true)
+        // assert
+        assertThat(asked.single().steps).contains(Step.TurnOn("Desbloquear con Biometría"))
+        assertThat(Vault.touchDue(context)).isFalse()
+    }
+
+    /** Also for a finger the owner adds later: until then the vault opens only with the long password. */
+    @Test
+    fun `a missed touch leaves Bitwarden signed in, and the Ready page says how to turn it on`() {
+        // arrange
+        finger(enrolled = true)
+        // act
+        finish(touched = false)
+        // assert
+        assertThat(Logins.signedIn(context)).contains(LoginApp.BITWARDEN)
+        assertThat(Vault.touchDue(context)).isTrue()
+    }
+
+    private fun finger(enrolled: Boolean) = Shadow.extract<ShadowBiometricManager>(context.getSystemService(BiometricManager::class.java)).setCanAuthenticate(enrolled)
+
+    /** What setup does once Bitwarden is signed in. Returns what it had the owner touch for. */
+    private fun finish(touched: Boolean): List<SignInScript> {
+        val bitwarden = ComponentName(LoginApp.BITWARDEN.packageName, "Main")
+        shadowOf(context.packageManager).run {
+            addActivityIfNotPresent(bitwarden)
+            addIntentFilterForActivity(bitwarden, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+        }
+        Logins.save(context, "code", listOf(Login(LoginApp.BITWARDEN, VAULT, "ada@example.org", "p")))
+        Logins.addSignedIn(context, setOf(LoginApp.BITWARDEN))
+        val asked = mutableListOf<SignInScript>()
+        Vault.finish(context) { script ->
+            asked += script
+            touched
+        }
+        return asked
     }
 }

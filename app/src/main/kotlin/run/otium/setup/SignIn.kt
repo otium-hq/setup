@@ -63,7 +63,7 @@ object SignIn {
                 Language.inEnglish(context, script.packageName) { service.attempt(due(context, app, script)) || secondTry(context, service, app, script) }.also { signedIn ->
                     // Reason: its row changes now, not when all are done
                     if (signedIn) Logins.addSignedIn(context, setOf(app))
-                    if (signedIn && app == LoginApp.BITWARDEN) Vault.makeDefault(context)
+                    if (signedIn && app == LoginApp.BITWARDEN) Vault.finish(context) { service.signIn(it) }
                     if (signedIn || !(service.left || service.stopped)) results = results + (app to signedIn)
                 }
             }.keys

@@ -31,6 +31,7 @@
         <item quantity="many">%1$d cambios en tu calendario o tus contactos no han llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>
         <item quantity="other">%1$d cambios en tu calendario o tus contactos no han llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>
     </plurals>
+    <string name="touch_by_hand">Bitwarden: para abrir tus contraseñas con el dedo, ábrelo, toca %1$s, luego %2$s, y activa %3$s.</string>
     <string name="let_go">Iniciar sesión y perderlos</string>
     <string name="stalled">Ahora no se puede descargar. Comprueba el wifi; OTIUM Setup sigue por su cuenta.</string>
     <string name="connect_again">Volver a conectar con mi casa</string>
@@ -89,6 +90,10 @@
     <string name="home_login">Tus datos de acceso para todo en tu casa</string>
     <string name="login_needs_pin">Pon un PIN en este teléfono para ver tus datos de acceso.</string>
 
+    <!-- Bitwarden's own words, exactly as it writes them: setup looks for them on its pages -->
+    <string name="bitwarden_settings">Ajustes</string>
+    <string name="bitwarden_security">Seguridad de la cuenta</string>
+    <string name="bitwarden_touch">Desbloquear con Biometría</string>
     <!-- Paperless's own words, exactly as it writes them: setup looks for them on its login page -->
     <string name="paperless_continue">Continuar</string>
     <string name="paperless_sign_in">Iniciar sesión</string>
