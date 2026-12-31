@@ -58,7 +58,8 @@ fun SignMeIn(logins: List<Login>) {
 /** What setup got the owner in to. */
 @Composable
 fun SignedIn(apps: List<LoginApp>) {
-    apps.forEach { Text(stringResource(R.string.app_signed_in, stringResource(it.label))) }
+    // Reason: nobody knows DAVx5, only what it brings
+    apps.forEach { Text(stringResource(R.string.app_signed_in, stringResource(if (it == LoginApp.DAVX5) R.string.calendar_and_contacts else it.label))) }
     if (MercuryApp.state == MercuryApp.State.SIGNED_IN) Text(stringResource(R.string.app_signed_in, stringResource(R.string.name_mercury)))
 }
 

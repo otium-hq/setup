@@ -29,6 +29,7 @@
     <string name="can_sign_in">Setup can sign you in to: %1$s. Each app opens by itself; don\'t touch the screen until setup is back.</string>
     <string name="sign_me_in">Sign me in</string>
     <string name="app_signed_in">%1$s: signed in</string>
+    <string name="calendar_and_contacts">Calendar and contacts</string>
     <string name="app_not_signed_in">%1$s: setup couldn\'t sign you in. Open it: if it asks you to sign in, copy the lines below.</string>
     <plurals name="unsent">
         <item quantity="one">%1$d change to your calendar or contacts hasn\'t reached your home, so setup left DAVx5 as it was.</item>
