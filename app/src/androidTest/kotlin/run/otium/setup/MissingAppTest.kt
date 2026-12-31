@@ -29,7 +29,7 @@ class MissingAppTest {
         Installer(context).uninstall(Accessibility.OPENCLAW_PACKAGE)
         OwnerConfig.save(context, OwnerConfig("example.org", "t", pairingToken = null, signedUp = true))
         Logins.save(context, "missing-${System.nanoTime()}", emptyList())
-        Missing.update(context, listOf(Outcome(Accessibility.OPENCLAW_PACKAGE, Outcome.State.FAILED, "OpenClaw")))
+        Missing.update(context, listOf(Outcome(Accessibility.OPENCLAW_PACKAGE, Outcome.State.FAILED)))
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("Almost ready").assertIsDisplayed()
             compose.onNodeWithText("Not installed: OpenClaw").assertIsDisplayed()

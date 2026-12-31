@@ -14,8 +14,8 @@ private const val STALLED_PASSES = 2
 /** A repo (its latest-release lookup) and the apps setup takes from it. `forget` has the next lookup read the repo's list anew. */
 class Source(val latest: (String) -> Release?, val apps: List<String>, val forget: () -> Unit = {})
 
-/** What happened to an app. `name` is its package name while its repo can't be reached; `progress` is how far its download is, 1 once it's being installed. */
-data class Outcome(val packageName: String, val state: State, val name: String = packageName, val progress: Float? = null) {
+/** What happened to an app. `progress` is how far its download is, 1 once it's being installed. */
+data class Outcome(val packageName: String, val state: State, val progress: Float? = null) {
     enum class State { INSTALLED, CURRENT, NOT_IN_REPO, BAD_HASH, FAILED, NEEDS_NEWER_ANDROID, WAITING }
 
     /** Whether another try may still bring it. */
@@ -44,17 +44,15 @@ class Provisioner(
         var stalled = 0
         while (true) {
             val waiting = outcomes.values.count { it.state == Outcome.State.WAITING }
-            // Reason: looked up before any download, so the screen can list every app, and a dead repo costs one timeout a pass, not one per app
+            show(outcomes.values.toList())
+            // Reason: looked up before any download, so a dead repo costs one timeout a pass, not one per app
             val found = sources.map { source ->
                 val apps = source.apps.filter { outcomes[it]?.state == Outcome.State.WAITING }
                 online { apps.associateWith { source.latest(it) } }.orEmpty()
             }.fold(emptyMap<String, Release?>()) { all, some -> all + some }
-            found.forEach { (app, release) -> outcomes[app] = Outcome(app, Outcome.State.WAITING, release?.name ?: app) }
-            show(outcomes.values.toList())
             found.forEach { (app, release) ->
-                val name = release?.name ?: app
                 fun settle(state: Outcome.State, progress: Float? = null) {
-                    outcomes[app] = Outcome(app, state, name, progress)
+                    outcomes[app] = Outcome(app, state, progress)
                     show(outcomes.values.toList())
                 }
                 awake { settle(provision(app, release) { settle(Outcome.State.WAITING, it) }) }

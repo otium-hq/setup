@@ -107,14 +107,14 @@ object Joining {
 
     /** Installs the big apps and those that couldn't be had, while the owner already uses the phone. */
     private fun finish(context: Context) {
-        val left = Missing.apps.keys + BuildConfig.OTIUM_APPS_LAST.filter { !Phone.installed(context, it) }
+        val left = Missing.apps + BuildConfig.OTIUM_APPS_LAST.filter { !Phone.installed(context, it) }
         if (left.isNotEmpty()) installApps(context, Phone.sourcesOf(context, left))
         val owner = OwnerConfig.load(context) ?: return
         if (owner.greeted && Logins.left(context).isEmpty()) OwnerConfig.save(context, owner.copy(finished = true))
     }
 
     /** Another round for `apps`, by default those that are missing. Ends when nothing more comes, or with [stop]; `after` runs either way. Call from the main thread. */
-    fun tryAgain(context: Context, apps: () -> Set<String> = { Missing.apps.keys }, after: () -> Unit = {}) {
+    fun tryAgain(context: Context, apps: () -> Set<String> = { Missing.apps }, after: () -> Unit = {}) {
         if (going) return
         oneRun.start(OwnerConfig.load(context)?.enrolToken) {
             try {
@@ -185,7 +185,7 @@ object Joining {
             if (Thread.interrupted()) throw InterruptedException()
             if (it.any { app -> app.progress != null }) stalled = false
             // Reason: a later round has only what was left, and the list on the screen keeps the rest
-            apps = apps.filter { old -> it.none { new -> new.packageName == old.packageName } } + it.map { app -> app.copy(name = appName(context, app.packageName) ?: app.name) }
+            apps = apps.filter { old -> it.none { new -> new.packageName == old.packageName } } + it
             Missing.update(context, apps)
         }, enough = { enough() }) { soFar ->
             stalled = soFar.any { it.state == Outcome.State.WAITING }
@@ -195,6 +195,6 @@ object Joining {
             logins = Logins.load(context).filter { context.packageManager.getLaunchIntentForPackage(it.app.packageName) != null }
         }
         stalled = false
-        Phone.tidyUp(context, Missing.apps.keys)
+        Phone.tidyUp(context, Missing.apps)
     }
 }

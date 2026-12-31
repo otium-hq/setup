@@ -24,28 +24,28 @@ class MissingTest {
     @Test
     fun `an app that couldn't be installed is still known after a restart`() {
         // act
-        Missing.update(context, listOf(Outcome(maps, Outcome.State.FAILED, "CoMaps"), Outcome(mail, Outcome.State.BAD_HASH, "K-9"), Outcome(cards, Outcome.State.WAITING, "Catima"), Outcome(Push.NTFY, Outcome.State.INSTALLED, "ntfy")))
+        Missing.update(context, listOf(Outcome(maps, Outcome.State.FAILED), Outcome(mail, Outcome.State.BAD_HASH), Outcome(cards, Outcome.State.WAITING), Outcome(Push.NTFY, Outcome.State.INSTALLED)))
         Missing.load(context)
         // assert
-        assertThat(Missing.apps.values).containsExactlyInAnyOrder("CoMaps", "K-9", "Catima")
+        assertThat(Missing.apps).containsExactlyInAnyOrder(maps, mail, cards)
     }
 
     @Test
-    fun `an app is no longer missing once it's in, and keeps its name until then`() {
+    fun `an app is no longer missing once it's in`() {
         // arrange
-        Missing.update(context, listOf(Outcome(maps, Outcome.State.FAILED, "CoMaps"), Outcome(mail, Outcome.State.FAILED, "K-9")))
-        // act: a store that can't be reached knows no names
-        Missing.update(context, listOf(Outcome(maps, Outcome.State.INSTALLED, "CoMaps"), Outcome(mail, Outcome.State.WAITING)))
+        Missing.update(context, listOf(Outcome(maps, Outcome.State.FAILED), Outcome(mail, Outcome.State.FAILED)))
+        // act
+        Missing.update(context, listOf(Outcome(maps, Outcome.State.INSTALLED), Outcome(mail, Outcome.State.WAITING)))
         Missing.load(context)
         // assert
-        assertThat(Missing.apps).isEqualTo(mapOf(mail to "K-9"))
+        assertThat(Missing.apps).containsExactly(mail)
     }
 
     /** Else a phone would lack it for good, with a button that does nothing. */
     @Test
     fun `an app that a newer setup doesn't bring any more isn't missing`() {
         // act
-        Missing.update(context, listOf(Outcome("org.example.gone", Outcome.State.FAILED, "Gone")))
+        Missing.update(context, listOf(Outcome("org.example.gone", Outcome.State.FAILED)))
         Missing.load(context)
         // assert
         assertThat(Missing.apps).isEmpty()
@@ -55,7 +55,7 @@ class MissingTest {
     @Test
     fun `what a download leaves behind goes, but for the half of an app that's still missing`() {
         // arrange
-        Missing.update(context, listOf(Outcome(maps, Outcome.State.WAITING, "CoMaps")))
+        Missing.update(context, listOf(Outcome(maps, Outcome.State.WAITING)))
         listOf("download.apk", "$mail-1.part", "$maps-2.part").forEach { File(context.cacheDir, it).writeText("bytes") }
         // act
         Joining.tryAgain(context, { emptySet() })
@@ -68,5 +68,5 @@ class MissingTest {
     }
 
     @After
-    fun nothingIsMissing() = Missing.update(context, Missing.apps.keys.map { Outcome(it, Outcome.State.INSTALLED) })
+    fun nothingIsMissing() = Missing.update(context, Missing.apps.map { Outcome(it, Outcome.State.INSTALLED) })
 }

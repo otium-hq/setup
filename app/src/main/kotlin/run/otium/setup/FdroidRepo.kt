@@ -8,9 +8,8 @@ import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.jar.JarFile
 
-/** One installable APK from a repo index. `name` is what people call the app; the package name if the repo has none.
- * `minSdk` is the oldest Android it runs on. */
-data class Release(val packageName: String, val versionCode: Long, val apkUrl: String, val sha256: String, val name: String = packageName, val minSdk: Int = 1)
+/** One installable APK from a repo index. `minSdk` is the oldest Android it runs on. */
+data class Release(val packageName: String, val versionCode: Long, val apkUrl: String, val sha256: String, val minSdk: Int = 1)
 
 /**
  * An F-Droid repo (index v2), trusted only through its signing key: entry.jar must be signed by `fingerprint`
@@ -46,38 +45,22 @@ class FdroidRepo(
         return releases
     }
 
-    /** packages → { package → metadata → { name → { language → text } }, versions → { * → { file { name, sha256 }, manifest { versionCode } } } }, newest per package. */
+    /** packages → { package → versions → { * → { file { name, sha256 }, manifest { versionCode } } } }, newest per package. */
     private fun releases(json: JsonReader): Map<String, Release> {
         val newest = mutableMapOf<String, Release>()
-        val names = mutableMapOf<String, String>()
         json.obj { key ->
             if (key != "packages") return@obj json.skipValue()
             json.obj { packageName ->
                 json.obj { field ->
-                    when (field) {
-                        "metadata" -> name(json)?.let { names[packageName] = it }
-
-                        "versions" -> json.obj { _ ->
-                            val release = version(json, packageName) ?: return@obj
-                            if (release.versionCode > (newest[packageName]?.versionCode ?: -1)) newest[packageName] = release
-                        }
-
-                        else -> json.skipValue()
+                    if (field != "versions") return@obj json.skipValue()
+                    json.obj { _ ->
+                        val release = version(json, packageName) ?: return@obj
+                        if (release.versionCode > (newest[packageName]?.versionCode ?: -1)) newest[packageName] = release
                     }
                 }
             }
         }
-        return newest.mapValues { (packageName, release) -> release.copy(name = names[packageName] ?: packageName) }
-    }
-
-    /** The English name, like the rest of setup's screen. */
-    private fun name(json: JsonReader): String? {
-        var name: String? = null
-        json.obj { field ->
-            if (field != "name") return@obj json.skipValue()
-            json.obj { language -> if (language == "en-US") name = json.nextString() else json.skipValue() }
-        }
-        return name
+        return newest
     }
 
     /** Null if it's built only for other processors: some apps ship one APK for each, under one name. */

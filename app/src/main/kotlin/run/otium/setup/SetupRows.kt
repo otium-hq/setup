@@ -11,14 +11,14 @@ import androidx.compose.ui.unit.dp
 /** What happened to each app. Those another try may still bring are in [StillMissing]. */
 @Composable
 fun Installs(apps: List<Outcome>) {
-    apps.forEach { app -> sentence(app.state)?.let { Text(stringResource(it, app.name)) } }
+    apps.forEach { app -> sentence(app.state)?.let { Text(stringResource(it, stringResource(appName(app.packageName)))) } }
 }
 
-/** The names of the apps that aren't in, and another try for them once setup has stopped trying by itself. */
+/** The apps that aren't in, by their packages, and another try for them once setup has stopped trying by itself. */
 @Composable
-fun StillMissing(names: Collection<String>, trying: Boolean, tryAgain: () -> Unit) {
-    if (names.isEmpty()) return
-    Text(stringResource(if (trying) R.string.still_missing else R.string.not_installed, names.joinToString()))
+fun StillMissing(apps: Set<String>, trying: Boolean, tryAgain: () -> Unit) {
+    if (apps.isEmpty()) return
+    Text(stringResource(if (trying) R.string.still_missing else R.string.not_installed, apps.map { stringResource(appName(it)) }.joinToString()))
     if (!trying) Button(tryAgain) { Text(stringResource(R.string.try_again)) }
 }
 

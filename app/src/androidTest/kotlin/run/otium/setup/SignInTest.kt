@@ -40,7 +40,7 @@ class SignInTest {
     }
 
     @Test
-    fun elementXSignsIn() = tapSignMeIn(ELEMENT, "Element X: signed in")
+    fun elementXSignsIn() = tapSignMeIn(ELEMENT, "Chat: signed in")
 
     @Test
     fun aRefusedPasswordIsNotASignIn() {
@@ -59,16 +59,16 @@ class SignInTest {
     }
 
     @Test
-    fun theButtonSignsInAndComesBack() = tapSignMeIn(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN), "Paperless: signed in")
+    fun theButtonSignsInAndComesBack() = tapSignMeIn(Login(LoginApp.PAPERLESS, "http://10.0.2.2:8010", null, PAPERLESS_TOKEN), "Documents: signed in")
 
     @Test
     fun elementXThatIsSignedInIsLeftAlone() {
         // arrange
-        tapSignMeIn(ELEMENT, "Element X: signed in")
+        tapSignMeIn(ELEMENT, "Chat: signed in")
         val mark = markElement()
         // act
         // Reason: signed in or not, depending on push: without it Element X covers its chats with an error
-        tapSignMeIn(ELEMENT, "Element X: ")
+        tapSignMeIn(ELEMENT, "Chat: ")
         // assert
         assertThat(shell("ls $mark")).contains(mark)
     }
@@ -81,7 +81,7 @@ class SignInTest {
         SignIn.run(context, listOf(whole.copy(steps = whole.steps.takeWhile { it != Step.Tap("Not now") } + Step.See("Not now"))))
         val mark = markElement()
         // act
-        tapSignMeIn(ELEMENT, "Element X: signed in")
+        tapSignMeIn(ELEMENT, "Chat: signed in")
         // assert
         assertThat(shell("ls $mark")).contains(mark)
     }
@@ -89,11 +89,11 @@ class SignInTest {
     @Test
     fun elementXThatANewCodeSignedOutSignsInAgain() {
         // arrange
-        tapSignMeIn(ELEMENT, "Element X: signed in")
+        tapSignMeIn(ELEMENT, "Chat: signed in")
         val mark = markElement()
         signOutEverywhere()
         // act
-        tapSignMeIn(ELEMENT, "Element X: signed in")
+        tapSignMeIn(ELEMENT, "Chat: signed in")
         // assert
         assertThat(shell("ls $mark")).doesNotContain(mark)
     }
@@ -101,7 +101,7 @@ class SignInTest {
     @Test
     fun elementXIsNotEmptiedWhileTheHomeIsAway() {
         // arrange
-        tapSignMeIn(ELEMENT, "Element X: signed in")
+        tapSignMeIn(ELEMENT, "Chat: signed in")
         val mark = markElement()
         signOutEverywhere()
         // act
@@ -114,7 +114,7 @@ class SignInTest {
     @Test
     fun elementXIsNotTakenForSignedInWhileTheHomeIsAway() {
         // arrange
-        tapSignMeIn(ELEMENT, "Element X: signed in")
+        tapSignMeIn(ELEMENT, "Chat: signed in")
         shell("cmd connectivity airplane-mode enable")
         try {
             // act + assert

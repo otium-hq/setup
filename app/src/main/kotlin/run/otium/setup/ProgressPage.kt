@@ -50,7 +50,7 @@ fun ProgressPage(stop: () -> Unit, connect: (() -> Unit)? = null, emergency: () 
     // Reason: from the start, or an app would get its checkmark and lose it again. A laptop leaves the sign-ins for later
     val logins = if (Joining.guided || SignIn.running) Logins.load(context).map { it.app } else emptyList()
     // Reason: opened again after the installs, setup knows only the apps it has logins for. During them it has no list yet
-    val apps = if (Joining.running) Joining.apps else Joining.apps.ifEmpty { logins.map { Outcome(it.packageName, Outcome.State.CURRENT, it.label) } }
+    val apps = if (Joining.running) Joining.apps else Joining.apps.ifEmpty { logins.map { Outcome(it.packageName, Outcome.State.CURRENT) } }
     val signingIn = SignIn.current
     val signedIn = Logins.signedIn(context) + SignIn.results.filterValues { it }.keys
     val failed = SignIn.results.filterValues { !it }.keys
@@ -70,7 +70,7 @@ private fun AppRow(row: AppRow) {
     LaunchedEffect(busy) { if (busy) place.bringIntoView() }
     Column(Modifier.bringIntoViewRequester(place).height(ROW).semantics(mergeDescendants = true) {}, Arrangement.Center) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(row.name, Modifier.weight(1f), if (step == AppStep.Waiting) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            Text(stringResource(row.name), Modifier.weight(1f), if (step == AppStep.Waiting) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, maxLines = 1)
             Words(step)
         }
         val bar = Modifier.fillMaxWidth().padding(top = 4.dp)

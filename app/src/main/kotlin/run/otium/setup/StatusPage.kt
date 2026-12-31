@@ -34,7 +34,7 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
         if (!deviceOwner) NoControl()
         if (!Joining.guided) Joining.outcomes.forEach { Text(it.text()) }
         Installs(if (Joining.guided) Joining.apps.filter { it.state != Outcome.State.INSTALLED && it.state != Outcome.State.CURRENT } else Joining.apps)
-        StillMissing(Missing.apps.values, Joining.going) { Joining.tryAgain(context.applicationContext) }
+        StillMissing(Missing.apps, Joining.going) { Joining.tryAgain(context.applicationContext) }
         if (deviceOwner && domain != null && !Push.configured(context)) Text(stringResource(R.string.push_missing))
         if (pushAtRisk) PushWarning { context.startActivity(Push.askToRun()) }
         if (Joining.logins.isNotEmpty()) {
@@ -52,7 +52,7 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
 }
 
 /** Whether an app or a sign-in is still missing. */
-fun statusTitle(logins: List<Login>, signedIn: Set<LoginApp>, missing: Map<String, String>): Int = if (logins.all { it.app in signedIn } && missing.isEmpty()) R.string.ready else R.string.almost_ready
+fun statusTitle(logins: List<Login>, signedIn: Set<LoginApp>, missing: Set<String>): Int = if (logins.all { it.app in signedIn } && missing.isEmpty()) R.string.ready else R.string.almost_ready
 
 /** A link that opens and closes `content`. */
 @Composable

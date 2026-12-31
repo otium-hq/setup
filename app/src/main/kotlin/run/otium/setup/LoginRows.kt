@@ -35,7 +35,7 @@ fun SignMeIn(logins: List<Login>) {
         }
     }
     if (possible.isNotEmpty()) {
-        Text(stringResource(R.string.can_sign_in, possible.keys.joinToString { it.label }))
+        Text(stringResource(R.string.can_sign_in, possible.keys.map { stringResource(it.label) }.joinToString()))
         Button(onClick = { Joining.signMeIn(context.applicationContext, possible) }, enabled = !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
     }
     SignIn.results.forEach { (app, signedIn) ->
@@ -44,10 +44,10 @@ fun SignMeIn(logins: List<Login>) {
             app == LoginApp.BITWARDEN -> R.string.vault_by_hand
             else -> R.string.app_not_signed_in
         }
-        Text(stringResource(how, app.label))
+        Text(stringResource(how, stringResource(app.label)))
     }
     val byHand = logins.map { it.app } - signIns.keys - SignIn.results.keys - Logins.signedIn(context)
-    byHand.forEach { Text(stringResource(R.string.app_by_hand, it.label)) }
+    byHand.forEach { Text(stringResource(R.string.app_by_hand, stringResource(it.label))) }
     if (SignIn.homeAway) Text(stringResource(R.string.home_away))
     when (MercuryApp.state) {
         MercuryApp.State.TRYING -> Text(stringResource(R.string.mercury_trying))
@@ -64,7 +64,7 @@ fun LoginRows(logins: List<Login>, copy: (String, String) -> Unit, canOpen: (Log
     logins.forEach { login ->
         Column(Modifier.padding(top = 16.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(login.app.label, style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(login.app.label), style = MaterialTheme.typography.titleSmall)
                 OutlinedButton(onClick = { open(login.app) }, enabled = canOpen(login.app)) { Text(stringResource(R.string.open_app)) }
             }
             Field(login, stringResource(R.string.server), login.url, login.url, copy)
@@ -76,13 +76,14 @@ fun LoginRows(logins: List<Login>, copy: (String, String) -> Unit, canOpen: (Log
 
 @Composable
 private fun Field(login: Login, name: String, shown: String, text: String, copy: (String, String) -> Unit) {
-    val copyWhat = stringResource(R.string.copy_what, login.app.label, name)
+    val app = stringResource(login.app.label)
+    val copyWhat = stringResource(R.string.copy_what, app, name)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.labelMedium)
             Text(shown)
         }
         // Reason: a screen reader would otherwise read a list of identical "Copy" buttons
-        TextButton(onClick = { copy("${login.app.label} $name", text) }, Modifier.semantics { contentDescription = copyWhat }) { Text(stringResource(R.string.copy)) }
+        TextButton(onClick = { copy("$app $name", text) }, Modifier.semantics { contentDescription = copyWhat }) { Text(stringResource(R.string.copy)) }
     }
 }

@@ -6,7 +6,7 @@ import org.junit.Test
 class AppRowTest {
     private val chat = LoginApp.ELEMENT.packageName
 
-    private fun step(state: Outcome.State, progress: Float? = null, toSignIn: Set<String> = emptySet(), signingIn: String? = null, failed: Set<String> = emptySet()) = appRows(listOf(Outcome(chat, state, "Element X", progress)), toSignIn, signingIn, failed).single().step
+    private fun step(state: Outcome.State, progress: Float? = null, toSignIn: Set<String> = emptySet(), signingIn: String? = null, failed: Set<String> = emptySet()) = appRows(listOf(Outcome(chat, state, progress)), toSignIn, signingIn, failed).single().step
 
     @Test
     fun anAppGoesFromWaitingToItsCheckmarkInOneRow() {

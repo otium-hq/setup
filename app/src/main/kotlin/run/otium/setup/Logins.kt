@@ -1,23 +1,19 @@
 package run.otium.setup
 
 import android.content.Context
-import android.content.pm.PackageManager
 import androidx.core.content.edit
 import org.json.JSONObject
 
 /** An app the owner signs in by hand. The home sends `<service>_url`, `<service>_user` if there is one, and `<service>_<secret>`. */
-enum class LoginApp(val label: String, val packageName: String, val service: String, val secret: String) {
-    ELEMENT("Element X", "io.element.android.x", "matrix", "password"),
-    DAVX5("DAVx5", "at.bitfire.davdroid", "radicale", "password"),
-    PAPERLESS("Paperless", "de.astubenbord.paperless_mobile", "paperless", "token"),
-    BITWARDEN("Bitwarden", "com.x8bit.bitwarden", "vaultwarden", "password"),
-}
+enum class LoginApp(val packageName: String, val service: String, val secret: String) {
+    ELEMENT("io.element.android.x", "matrix", "password"),
+    DAVX5("at.bitfire.davdroid", "radicale", "password"),
+    PAPERLESS("de.astubenbord.paperless_mobile", "paperless", "token"),
+    BITWARDEN("com.x8bit.bitwarden", "vaultwarden", "password"),
+    ;
 
-/** What setup calls an app: the name under its icon, or our own shorter one. Null if it isn't installed. */
-fun appName(context: Context, packageName: String): String? = LoginApp.entries.firstOrNull { it.packageName == packageName }?.label ?: try {
-    context.packageManager.run { getApplicationLabel(getApplicationInfo(packageName, 0)).toString() }
-} catch (_: PackageManager.NameNotFoundException) {
-    null
+    /** Its name, a string resource. */
+    val label get() = appName(packageName)
 }
 
 /** What the owner enters in `app`. secret is a password or token. */

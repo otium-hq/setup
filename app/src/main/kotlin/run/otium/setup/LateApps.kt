@@ -86,7 +86,7 @@ class LateApps : JobService() {
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             val notification = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.logo_small)
-                .setContentTitle(context.getString(R.string.late_apps, new.joinToString { it.label }))
+                .setContentTitle(context.getString(R.string.late_apps, new.joinToString { context.getString(it.label) }))
                 .setContentText(context.getString(R.string.tap_to_sign_in))
                 .setContentIntent(open)
                 .build()

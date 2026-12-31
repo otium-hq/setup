@@ -35,7 +35,7 @@ class LateAppsTest {
     }
 
     @After
-    fun nothingIsMissing() = Missing.update(context, Missing.apps.keys.map { Outcome(it, Outcome.State.INSTALLED) })
+    fun nothingIsMissing() = Missing.update(context, Missing.apps.map { Outcome(it, Outcome.State.INSTALLED) })
 
     private fun install(app: String) = shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = app })
 
@@ -97,7 +97,7 @@ class LateAppsTest {
         // assert
         assertThat(answered).isTrue()
         assertThat(Logins.left(context).map { it.app }).containsExactly(LoginApp.PAPERLESS)
-        assertThat(notices).containsExactly("New in your home: Paperless")
+        assertThat(notices).containsExactly("New in your home: Documents")
         // act: the owner swipes it away, and the phone restarts
         context.getSystemService(NotificationManager::class.java).cancelAll()
         LateApps.announce(context)

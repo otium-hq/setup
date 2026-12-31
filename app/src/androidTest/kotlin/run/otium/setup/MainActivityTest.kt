@@ -182,11 +182,11 @@ class MainActivityTest {
             compose.onNodeWithText("Show my login").performScrollTo().performClick()
             // Reason: Android's own prompt, so real keys. Its window is up a while before its PIN pad takes them, and what's typed earlier gets lost
             compose.waitUntil(20_000) { uiAutomation.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.packageName == "com.android.systemui" }
-            compose.onNodeWithContentDescription("Copy Paperless: Token").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Copy Documents: Token").assertDoesNotExist()
             shell("input text $PIN")
             shell("input keyevent KEYCODE_ENTER")
-            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Copy Paperless: Token").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithContentDescription("Copy Paperless: Token").performScrollTo().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Copy Documents: Token").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Copy Documents: Token").performScrollTo().performClick()
             // assert
             compose.onNodeWithText("t0k-123").assertDoesNotExist()
             scenario.onActivity { activity ->

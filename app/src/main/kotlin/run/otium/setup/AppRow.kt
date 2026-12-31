@@ -19,7 +19,8 @@ sealed interface AppStep {
     data class Problem(val words: Int) : AppStep
 }
 
-data class AppRow(val packageName: String, val name: String, val step: AppStep)
+/** `name` is a string resource. */
+data class AppRow(val name: Int, val step: AppStep)
 
 /** One row per app, from its download to its sign-in. `toSignIn`, `signingIn` and `failed` are package names. */
 fun appRows(apps: List<Outcome>, toSignIn: Set<String>, signingIn: String?, failed: Set<String>): List<AppRow> = apps.map { app ->
@@ -45,5 +46,5 @@ fun appRows(apps: List<Outcome>, toSignIn: Set<String>, signingIn: String?, fail
 
         Outcome.State.NEEDS_NEWER_ANDROID -> AppStep.Problem(R.string.row_newer_android)
     }
-    AppRow(app.packageName, app.name, step)
+    AppRow(appName(app.packageName), step)
 }

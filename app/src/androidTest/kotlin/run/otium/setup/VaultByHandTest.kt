@@ -51,7 +51,7 @@ class VaultByHandTest {
         SignIn.run(context, mapOf(LoginApp.BITWARDEN to script))
         // assert
         assertThat(SignIn.running).isFalse()
-        compose.onNodeWithText(context.getString(R.string.vault_by_hand, "Bitwarden")).performScrollTo().assertExists()
+        compose.onNodeWithText(context.getString(R.string.vault_by_hand, "Passwords")).performScrollTo().assertExists()
         // Reason: else the passwords fill in nowhere until the owner finds Android's own page for that
         assertThat(shell("settings get secure $AUTOFILL")).startsWith(LoginApp.BITWARDEN.packageName)
     }

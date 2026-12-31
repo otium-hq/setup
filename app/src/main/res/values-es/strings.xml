@@ -32,7 +32,7 @@
         <item quantity="other">%1$d cambios en tu calendario o tus contactos no han llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>
     </plurals>
     <string name="vault_by_hand">%1$s: OTIUM Setup no ha podido iniciar sesión. Abre %1$s e inicia sesión allí una vez con la contraseña de tu casa: está en Ver mis datos de acceso.</string>
-    <string name="touch_by_hand">Bitwarden: tu dedo abre tus contraseñas cuando %3$s está activado. Lo encuentras en Bitwarden, en %1$s, %2$s.</string>
+    <string name="touch_by_hand">Tu dedo abre tus contraseñas cuando %3$s está activado. Lo encuentras en Contraseñas, en %1$s, %2$s.</string>
     <string name="let_go">Iniciar sesión y perderlos</string>
     <string name="stalled">Ahora no se puede descargar. Comprueba el wifi; OTIUM Setup sigue por su cuenta.</string>
     <string name="connect_again">Volver a conectar con mi casa</string>
@@ -43,7 +43,7 @@
     <string name="tap_to_go_on">Toca para seguir.</string>
     <string name="unfinished_browser">Tu navegador aún se está instalando</string>
     <string name="goes_on_by_itself">Ya puedes usar tu teléfono. Sigue solo cuando hay wifi.</string>
-    <string name="home_away">Tu casa no responde ahora, así que OTIUM Setup ha dejado Element X como estaba. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="home_away">Tu casa no responde ahora, así que OTIUM Setup ha dejado Chat como estaba. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="mercury_trying">Mercury: tu casa aún no acepta la conexión. Deja OTIUM Setup abierto; lo sigue intentando.</string>
     <string name="mercury_refused">Mercury: tu casa tiene contraseñas nuevas. Vuelve a configurar este teléfono con un código nuevo.</string>
     <string name="by_hand">Para iniciar sesión a mano, copia cada línea y pégala en la app. El portapapeles se borra a los 3 minutos, más o menos.</string>
@@ -90,6 +90,22 @@
     <string name="show_login">Ver mis datos de acceso</string>
     <string name="home_login">Tus datos de acceso para todo en tu casa</string>
     <string name="login_needs_pin">Pon un PIN en este teléfono para ver tus datos de acceso.</string>
+
+    <!-- What people know the apps by, the same words as under the icons on the home screen -->
+    <string name="name_browser">Navegador</string>
+    <string name="name_passwords">Contraseñas</string>
+    <string name="name_mail">Correo</string>
+    <string name="name_phone">Teléfono</string>
+    <string name="name_messages">Mensajes</string>
+    <string name="name_contacts">Contactos</string>
+    <string name="name_calendar">Calendario</string>
+    <string name="name_photos">Fotos</string>
+    <string name="name_chat">Chat</string>
+    <string name="name_maps">Mapas</string>
+    <string name="name_documents">Documentos</string>
+    <string name="name_workouts">Entrenamientos</string>
+    <string name="name_videos">Vídeos</string>
+    <string name="name_cards">Tarjetas</string>
 
     <!-- Bitwarden's own words, exactly as it writes them: setup looks for them on its pages -->
     <string name="bitwarden_log_in">Iniciar sesión</string>

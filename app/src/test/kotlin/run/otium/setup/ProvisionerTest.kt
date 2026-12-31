@@ -53,12 +53,12 @@ class ProvisionerTest {
     }
 
     @Test
-    fun `the screen gets every app's name first, then how far the download is`() {
+    fun `the screen gets every app first, then how far the download is`() {
         // arrange
         val shown = mutableListOf<List<Outcome>>()
         val apps = listOf("org.example.app", "org.example.other")
         val provisioner = Provisioner(
-            sources = apps.map { app -> Source({ release().copy(name = "Name of $it") }, listOf(app)) },
+            sources = apps.map { app -> Source({ release() }, listOf(app)) },
             sdk = 30,
             installedVersion = { null },
             fetch = { _, progress ->
@@ -72,7 +72,7 @@ class ProvisionerTest {
         // act
         provisioner.run(show = { shown += it })
         // assert
-        assertThat(shown.first()).isEqualTo(apps.map { Outcome(it, Outcome.State.WAITING, "Name of $it") })
+        assertThat(shown.first()).isEqualTo(apps.map { Outcome(it, Outcome.State.WAITING) })
         assertThat(shown.map { it.first() }.distinct().map { it.state to it.progress }).containsExactly(
             Outcome.State.WAITING to null,
             Outcome.State.WAITING to 0f,
