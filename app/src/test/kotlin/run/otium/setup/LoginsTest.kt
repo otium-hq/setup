@@ -1,6 +1,7 @@
 package run.otium.setup
 
 import org.assertj.core.api.Assertions.assertThat
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,6 +31,17 @@ class LoginsTest {
         Logins.save(context, "code-2", listOf(documents))
         // assert
         assertThat(Logins.load(context)).containsExactly(documents)
+    }
+
+    /** wger's address comes with a key for our own devices long before its app can sign in with a password. */
+    @Test
+    fun `an app the home sends no secret for isn't in the way of the others`() {
+        // arrange
+        val reply = JSONObject("""{"matrix_url": "https://matrix.example.org", "paperless_url": "https://paperless.example.org", "paperless_token": "t0k"}""")
+        // act
+        val logins = Logins.read(reply)
+        // assert
+        assertThat(logins).containsExactly(documents)
     }
 
     @Test

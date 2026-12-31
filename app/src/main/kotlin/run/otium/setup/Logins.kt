@@ -36,8 +36,8 @@ object Logins {
     private const val ANNOUNCED = "announced"
     private const val TOUCH = "touch"
 
-    /** The logins in the home's reply, which `save` stores in the same shape. */
-    fun read(reply: JSONObject): List<Login> = LoginApp.entries.filter { reply.has("${it.service}_url") }.map { app ->
+    /** The logins in the home's reply, which `save` stores in the same shape. An app without its secret has none yet. */
+    fun read(reply: JSONObject): List<Login> = LoginApp.entries.filter { reply.has("${it.service}_url") && reply.has("${it.service}_${it.secret}") }.map { app ->
         val user = "${app.service}_user"
         Login(
             app,
