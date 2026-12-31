@@ -60,6 +60,7 @@ class SignInService : AccessibilityService() {
 
     private fun lift() {
         cover?.lift()
+        Grants.hideErrorWindows(this, false)
         liftedAt = SystemClock.elapsedRealtime()
         // Reason: whatever came to the front may need the keyboard
         softKeyboardController.showMode = SHOW_MODE_AUTO
@@ -183,6 +184,8 @@ class SignInService : AccessibilityService() {
     private fun coverUp() {
         if (stopped) return
         liftedAt = null
+        // Reason: only from here on, or it would also close the owner's own apps while setup waits for them
+        Grants.hideErrorWindows(this, true)
         val cover = cover ?: return
         cover.show()
         // Reason: the keyboard would show above the cover

@@ -163,7 +163,6 @@ object SignIn {
         running = true
         try {
             val service = connect(context) ?: connect(context) ?: return null
-            Grants.hideErrorWindows(context, true)
             return work(service).also {
                 left = service.left
                 // Reason: never in front of whatever the owner left for

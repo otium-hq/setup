@@ -2,6 +2,7 @@ package run.otium.setup
 
 import android.app.UiAutomation
 import android.os.ParcelFileDescriptor
+import android.os.UserManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.assertj.core.api.Assertions.assertThat
@@ -56,6 +57,8 @@ class OwnerElsewhereTest {
         // assert
         assertThat(front()).containsIgnoringCase(there)
         assertThat(SignInService.connected?.cover?.view?.isShown).isNotEqualTo(true)
+        // Reason: an app that hangs now is the owner's own, and Android asks them what to do with it
+        assertThat(context.getSystemService(UserManager::class.java).hasUserRestriction(UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS)).isFalse()
         // act: the owner is done there
         shell("am start -W -n run.otium.setup/.MainActivity")
         signIn?.join(15_000)

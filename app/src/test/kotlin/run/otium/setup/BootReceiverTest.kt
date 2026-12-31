@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
+import android.os.UserManager
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,5 +35,18 @@ class BootReceiverTest {
     fun `a phone that's set up isn't bothered`() {
         assertThat(opensAfterARestart(halfway.copy(greeted = true, finished = true))).isFalse()
         assertThat(opensAfterARestart(halfway.copy(guided = false))).isFalse()
+    }
+
+    /** Nobody opens setup on a phone that's finished, and Android would go on closing hanging apps without a word. */
+    @Test
+    fun `a sign-in the restart cut short leaves nothing behind`() {
+        // arrange
+        val dpm = context.getSystemService(DevicePolicyManager::class.java)
+        shadowOf(dpm).setDeviceOwner(ComponentName(context, AdminReceiver::class.java))
+        Grants.hideErrorWindows(context, true)
+        // act
+        opensAfterARestart(halfway.copy(greeted = true, finished = true))
+        // assert
+        assertThat(context.getSystemService(UserManager::class.java).hasUserRestriction(UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS)).isFalse()
     }
 }
