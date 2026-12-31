@@ -7,6 +7,7 @@ import android.net.ConnectivityManager
 import android.os.Build
 import android.os.PowerManager
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -16,6 +17,10 @@ import java.util.Locale
 object Phone {
     private const val TIMEOUT_MS = 15_000
     private const val BUFFER_BYTES = 64 * 1024
+    private const val RANGE_NOT_SATISFIABLE = 416
+
+    /** What's smaller is as quickly read anew. A list's signature is, too: glued together from two versions it would end setup. */
+    private const val WORTH_RESUMING_BYTES = 1024 * 1024L
 
     /** How long one app may keep the phone awake. A hung download mustn't empty the battery. */
     private const val AWAKE_MS = 30 * 60_000L
@@ -62,7 +67,8 @@ object Phone {
         }
         check()
         return File(context.cacheDir, "download.apk").also { file ->
-            download(release.apkUrl, file) {
+            // Reason: one per app and version, as a round goes on with the other apps before it comes back to this one
+            download(release.apkUrl, file, File(context.cacheDir, "${release.packageName}-${release.versionCode}.part")) {
                 check()
                 progress(it)
             }
@@ -133,18 +139,26 @@ object Phone {
         null
     }
 
-    /** `progress` gets how far it is, below 1, each time a hundredth is in; never if the server doesn't say how much there is. */
-    private fun download(url: String, file: File, progress: (Float) -> Unit = {}) {
+    /**
+     * Goes on with what an earlier try left in `part`. Whether it all fits together is for the caller's hash to say; a wrong one leaves no `part`, so the next try starts over.
+     * `progress` gets how far it is, below 1, each time a hundredth is in; never if the server doesn't say how much there is.
+     */
+    private fun download(url: String, file: File, part: File = File("$file.part"), progress: (Float) -> Unit = {}) {
+        val before = part.length().takeIf { it >= WORTH_RESUMING_BYTES } ?: 0L
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("GET $url: HTTP ${connection.responseCode}")
-            val size = connection.contentLengthLong
-            var done = 0L
+            if (before > 0) connection.setRequestProperty("Range", "bytes=$before-")
+            val status = connection.responseCode
+            if (status == RANGE_NOT_SATISFIABLE) part.delete()
+            if (status != HttpURLConnection.HTTP_OK && status != HttpURLConnection.HTTP_PARTIAL) throw IOException("GET $url: HTTP $status")
+            var done = if (status == HttpURLConnection.HTTP_PARTIAL) before else 0L
+            // Reason: -1 if the server doesn't say
+            val size = connection.contentLengthLong.let { if (it < 0) it else it + done }
             var shown = 0L
             connection.inputStream.use { input ->
-                file.outputStream().use { output ->
+                FileOutputStream(part, done > 0).use { output ->
                     val buffer = ByteArray(BUFFER_BYTES)
                     while (true) {
                         val read = input.read(buffer)
@@ -162,5 +176,6 @@ object Phone {
         } finally {
             connection.disconnect()
         }
+        if (!part.renameTo(file)) throw IOException("couldn't rename $part")
     }
 }
