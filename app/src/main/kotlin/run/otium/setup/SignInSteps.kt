@@ -74,7 +74,7 @@ fun signInScript(context: Context, login: Login): SignInScript? {
                 Step.Type(1, 2, login.secret),
                 Step.Tap("Continue"),
                 // Reason: the home password opens the chat keys, in a home that has them. Nothing else on these pages is setup's to press: resetting the keys deletes the old chats
-                Step.IfAsked(listOf(Step.Tap("Use recovery key"), Step.Type(0, 1, login.secret), Step.Tap("Continue"), Step.See("Device verified"), Step.Tap("Continue"))),
+                Step.IfAsked(listOf(Step.Tap("Use recovery key"), Step.Type(0, 1, login.secret), Step.Tap("Continue"), Step.See("Device verified"), Step.Tap("Done"))),
                 // Reason: Element X asks for usage data, and gets no notifications until that's answered
                 Step.Tap("Not now"),
                 Step.See("Chats"),
