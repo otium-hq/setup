@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -56,12 +57,15 @@ class StatusPageTest {
     @Test
     fun `a finished phone says so and shows the way to Mercury, no more`() {
         // arrange
-        Logins.addSignedIn(context, setOf(LoginApp.PAPERLESS))
+        Joining.logins += Login(LoginApp.DAVX5, "https://dav.example.org", "ada", "secret")
+        Logins.addSignedIn(context, Joining.logins.map { it.app }.toSet())
         // act
         show()
         // assert
-        listOf("Ready", "Go to Mercury", "Details").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
-        val behind = listOf("Server: example.org", "Documents: signed in", "Set a PIN for this phone to see your login.", "Connect to my home again", "About & licenses")
+        val (_, details, mercury) = listOf("Ready", "Details", "Go to Mercury").map { compose.onNodeWithText(it).assertIsDisplayed().getUnclippedBoundsInRoot() }
+        // where the main button is on the first pages
+        assertThat(mercury.top).isGreaterThan(details.bottom)
+        val behind = listOf("Server: example.org", "Documents: signed in", "Calendar and contacts: signed in", "Set a PIN for this phone to see your login.", "Connect to my home again", "About & licenses")
         behind.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
         // act
         compose.onNodeWithText("Details").performClick()

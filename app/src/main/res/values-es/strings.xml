@@ -25,6 +25,7 @@
     <string name="can_sign_in">OTIUM Setup puede iniciar sesión por ti en: %1$s. Cada app se abre sola; no toques la pantalla hasta que vuelva OTIUM Setup.</string>
     <string name="sign_me_in">Iniciar sesión</string>
     <string name="app_signed_in">%1$s: sesión iniciada</string>
+    <string name="calendar_and_contacts">Calendario y contactos</string>
     <string name="app_not_signed_in">%1$s: OTIUM Setup no ha podido iniciar sesión. Ábrela: si te pide iniciar sesión, copia las líneas de abajo.</string>
     <plurals name="unsent">
         <item quantity="one">%1$d cambio en tu calendario o tus contactos no ha llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>

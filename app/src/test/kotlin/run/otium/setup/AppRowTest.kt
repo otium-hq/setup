@@ -48,7 +48,8 @@ class AppRowTest {
         val all = listOf(
             rows(there, waiting, waiting, waiting, there),
             rows(there, there, there, there, there, toSignIn = setOf(dav, MercuryApp.PACKAGE), signingIn = dav),
-            rows(there, there, there, there, there, toSignIn = setOf(MercuryApp.PACKAGE)),
+            // the others sign in before Mercury does: "waiting" again would look like a sign-in had failed
+            rows(there, there, there, there, there, toSignIn = setOf(chat, MercuryApp.PACKAGE), signingIn = chat),
             rows(there, broken, there, waiting, there),
             rows(there, there, there, there, there),
         )
@@ -57,7 +58,7 @@ class AppRowTest {
         assertThat(all.map { it.last() }).containsExactly(
             AppRow(R.string.name_connection, AppStep.Waiting),
             AppRow(R.string.name_connection, AppStep.SigningIn),
-            AppRow(R.string.name_connection, AppStep.Waiting),
+            AppRow(R.string.name_connection, AppStep.SigningIn),
             AppRow(R.string.name_connection, AppStep.Problem(R.string.row_failed)),
             AppRow(R.string.name_connection, AppStep.Done),
         )

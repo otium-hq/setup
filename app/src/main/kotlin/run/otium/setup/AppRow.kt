@@ -28,7 +28,11 @@ data class AppRow(val name: Int, val step: AppStep)
 /** The rows, from the first download to the last sign-in. What connects the phone comes last, as it's done last. `toSignIn`, `signingIn` and `failed` are package names. */
 fun appRows(apps: List<Outcome>, toSignIn: Set<String>, signingIn: String?, failed: Set<String>): List<AppRow> = apps
     .groupBy({ if (it.packageName in CONNECTION) R.string.name_connection else appName(it.packageName) }) { step(it, toSignIn, signingIn, failed) }
-    .map { (name, steps) -> AppRow(name, together(steps)) }
+    .map { (name, steps) ->
+        val step = together(steps)
+        // Reason: the others' sign-ins come in between, and "waiting" again would look like one of its own had failed
+        AppRow(name, if (name == R.string.name_connection && step == AppStep.Waiting && apps.none { it.state == Outcome.State.WAITING }) AppStep.SigningIn else step)
+    }
     .sortedBy { it.name == R.string.name_connection }
 
 /** What goes on right now, else what went wrong. Done only once they all are. */
