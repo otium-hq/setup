@@ -23,9 +23,6 @@ class MercuryAppTest {
 
     private fun handedOver(key: String): String? = dpm.getApplicationRestrictions(admin, MercuryApp.PACKAGE).getString(key)
 
-    /** Setup's own token, for its device in the owner's account. */
-    private fun token(): String = checkNotNull(context.getSharedPreferences("mercury", Context.MODE_PRIVATE).getString("matrix_token", null))
-
     /** Signs in the way Mercury's app does, up to its device's keys. */
     private fun appSignsIn() {
         val login = """{"type": "m.login.password", "identifier": {"type": "m.id.user", "user": "ada"}, "password": "${handedOver("matrix_password")}", "initial_device_display_name": "Mercury"}"""
@@ -62,6 +59,22 @@ class MercuryAppTest {
         assertThat(handedOver("matrix_password")).isNull()
     }
 
+    /** A phone set up before Mercury signed in by himself, and only setup is updated so far. */
+    @Test
+    fun anOlderMercuryKeepsItsSignInAndANewerOneGetsThePassword() {
+        // arrange
+        MercuryApp.signIn(context)
+        val token = handedOver("matrix_token")
+        dpm.setApplicationRestrictions(admin, MercuryApp.PACKAGE, dpm.getApplicationRestrictions(admin, MercuryApp.PACKAGE).apply { remove("matrix_password") })
+        context.getSharedPreferences("mercury", Context.MODE_PRIVATE).edit().remove("before").commit()
+        // act
+        assertThat(MercuryApp.signIn(context)).isTrue()
+        // assert
+        assertThat(handedOver("matrix_token")).isEqualTo(token)
+        assertThat(Phone.ask("$API/account/whoami", token = token).status).isEqualTo(200)
+        assertThat(handedOver("matrix_password")).isEqualTo("ada-pass")
+    }
+
     /** A new code signs everything on this phone out, Mercury's app too. */
     @Test
     fun mercuryGetsThePasswordAgainOnceSetupWasSignedOut() {
@@ -70,7 +83,7 @@ class MercuryAppTest {
         appSignsIn()
         MercuryApp.takeBack(context)
         // act
-        Phone.ask("$API/logout", "{}", token())
+        Phone.ask("$API/logout", "{}", handedOver("matrix_token"))
         assertThat(MercuryApp.signIn(context)).isTrue()
         // assert
         assertThat(handedOver("matrix_password")).isEqualTo("ada-pass")

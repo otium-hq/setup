@@ -22,7 +22,7 @@ private const val CHANNEL = "late_apps"
 private const val NOTIFICATION = 2
 
 /**
- * Brings a finished phone what came later: apps a newer setup has on its list, and sign-ins for services the home got since.
+ * Brings a finished phone what came later: apps a newer setup has on its list, sign-ins for services the home got since, and what a newer Mercury needs.
  * Installs without a word; a sign-in needs the screen, so that's one notification.
  */
 class LateApps : JobService() {
@@ -35,6 +35,7 @@ class LateApps : JobService() {
         var answered = false
         Joining.tryAgain(applicationContext, {
             answered = ask(applicationContext, owner)
+            if (answered) MercuryApp.look(applicationContext)
             // Reason: the job comes back until the home answers, and the apps get one try per restart or update
             if (answered) due(applicationContext) else emptySet()
         }) {
