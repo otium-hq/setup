@@ -29,7 +29,7 @@ class MercuryTest {
     private val welcome = HttpReply(200, """{"user_id": "@ada:example.org", "access_token": "new", "device_id": "PHONE1"}""")
 
     @Test
-    fun `the first time, Mercury signs in on this phone's own device`() {
+    fun `the first time, setup signs in on this phone's own device`() {
         // act
         val login = mercury(welcome).signIn(owner, null)
         // assert
@@ -39,7 +39,7 @@ class MercuryTest {
         assertThat(token).isNull()
         val body = JSONObject(requireNotNull(json))
         assertThat(body.getString("device_id")).isEqualTo("PHONE1")
-        assertThat(body.getString("initial_device_display_name")).isEqualTo("Mercury")
+        assertThat(body.getString("initial_device_display_name")).isEqualTo("OTIUM Setup")
         assertThat(body.getString("password")).isEqualTo("chat-secret")
         assertThat(body.getJSONObject("identifier").getString("user")).isEqualTo("ada")
     }
@@ -54,7 +54,7 @@ class MercuryTest {
     }
 
     @Test
-    fun `a signed-out Mercury gets a new sign-in`() {
+    fun `a signed-out setup gets a new sign-in`() {
         // act
         val login = mercury(HttpReply(401, "{}"), welcome).signIn(owner, old)
         // assert
@@ -89,6 +89,19 @@ class MercuryTest {
         // assert
         assertThat(chat).isEqualTo("!m")
         assertThat(listOf(before, after)).containsExactly(false, true)
+    }
+
+    /** Setup then takes the home password back from the app. A device without the signature can't open the owner's chats yet. */
+    @Test
+    fun `Mercury's app is confirmed once the owner's identity signed its device`() {
+        // arrange
+        fun device(name: String, vararg signers: String) = """{"unsigned": {"device_display_name": "$name"}, "signatures": {"@ada:example.org": {${signers.joinToString { "\"ed25519:$it\": \"s\"" }}}}}"""
+        val devices = """"device_keys": {"@ada:example.org": {"A": ${device("Mercury", "A")}, "B": ${device("Mercury", "B", "SELF")}, "C": ${device("Element X", "C", "SELF")}}}"""
+        val identity = """"self_signing_keys": {"@ada:example.org": {"keys": {"ed25519:SELF": "SELF"}}}"""
+        // act + assert
+        assertThat(mercury(HttpReply(200, "{$devices, $identity}")).apps(old)).isEqualTo(mapOf("A" to false, "B" to true))
+        // Reason: a home without chat keys has no identity, so there's nothing to wait for
+        assertThat(mercury(HttpReply(200, "{$devices}")).apps(old)).isEqualTo(mapOf("A" to true, "B" to true))
     }
 
     /** The home can't tell what he wrote, only that he did. */

@@ -20,16 +20,22 @@ private const val TAG = "MercuryApp"
 private const val RETRY_MS = 20_000L
 private const val HELLO_POLL_MS = 3_000L
 
-/** The Mercury app on this phone: gets its sign-in through its managed configuration. Device owner only. */
+// Reason: together five minutes, for a slow home; after that, the next time setup opens
+private const val SETTLE_MS = 5_000L
+private const val SETTLE_TRIES = 60
+
+/** The Mercury app on this phone: gets the account and the home password through its managed configuration, and signs in by itself. Device owner only. */
 object MercuryApp {
     const val PACKAGE = "run.otium.mercury"
 
-    // Mercury's managed-config keys
+    // Mercury's managed-config keys, and what setup calls the same in its own prefs
     private const val URL = "matrix_url"
     private const val USER = "matrix_user"
-    private const val TOKEN = "matrix_token"
+    private const val PASSWORD = "matrix_password"
 
     private const val PREFS = "mercury"
+    private const val TOKEN = "matrix_token"
+    private const val BEFORE = "before"
     private const val DEVICE = "device"
 
     enum class State { TRYING, SIGNED_IN, REFUSED }
@@ -50,6 +56,7 @@ object MercuryApp {
         thread(name = "mercury") {
             try {
                 while (!tried(context)) Thread.sleep(RETRY_MS)
+                if (state == State.SIGNED_IN) settle(context)
             } finally {
                 working.set(false)
             }
@@ -96,6 +103,17 @@ object MercuryApp {
         false
     }
 
+    private fun settle(context: Context) {
+        for (left in SETTLE_TRIES - 1 downTo 0) {
+            try {
+                if (takeBack(context, patient = left > 0)) return
+            } catch (later: IOException) {
+                Log.i(TAG, "can't look for Mercury's app now: ${later.message}")
+            }
+            if (left > 0) Thread.sleep(SETTLE_MS)
+        }
+    }
+
     /** Blocking. Null if it isn't Mercury's turn: he isn't installed, or Element isn't signed in. False if the home refuses the password. */
     fun signIn(context: Context): Boolean? {
         Phone.installedVersion(context, PACKAGE) ?: return null
@@ -106,33 +124,53 @@ object MercuryApp {
         if (current == null) Grants.grant(context, listOf(PACKAGE))
         val mercury = Mercury(device(context), Phone::ask)
         val login = mercury.signIn(owner, current) ?: return false
-        if (login != current) save(context, login)
+        // Reason: setup is new to the home, or was signed out with everything else on this phone. So is Mercury's app
+        if (login != current) handOver(context, login, owner.secret, mercury.apps(login).keys)
         chat = mercury.chat(login)
         return true
     }
 
-    private fun load(context: Context): MercuryLogin? {
+    /** Takes the home password back from Mercury's app once it's in. False while it isn't. Not `patient`: also if the password couldn't open the chats, as with a key the owner made themself. Blocking. */
+    fun takeBack(context: Context, patient: Boolean = true): Boolean {
         val config = dpm(context).getApplicationRestrictions(admin(context), PACKAGE)
-        return MercuryLogin(config.getString(URL) ?: return null, config.getString(USER) ?: return null, config.getString(TOKEN) ?: return null)
+        if (!config.containsKey(PASSWORD)) return true
+        val login = load(context) ?: return true
+        val before = prefs(context).getStringSet(BEFORE, null).orEmpty()
+        val confirmed = (Mercury(device(context), Phone::ask).apps(login) - before).values
+        if (confirmed.none { it || !patient }) return false
+        config.remove(PASSWORD)
+        dpm(context).setApplicationRestrictions(admin(context), PACKAGE, config)
+        return true
     }
 
-    private fun save(context: Context, login: MercuryLogin) {
+    private fun load(context: Context): MercuryLogin? {
+        val prefs = prefs(context)
+        return MercuryLogin(prefs.getString(URL, null) ?: return null, prefs.getString(USER, null) ?: return null, prefs.getString(TOKEN, null) ?: return null)
+    }
+
+    /** Gives Mercury's app what it needs to sign in by itself. `before` are the devices it had: the next one is this phone's. */
+    private fun handOver(context: Context, login: MercuryLogin, password: String, before: Set<String>) {
         val config = Bundle().apply {
             putString(URL, login.url)
             putString(USER, login.user)
-            putString(TOKEN, login.token)
+            putString(PASSWORD, password)
         }
         dpm(context).setApplicationRestrictions(admin(context), PACKAGE, config)
+        // Reason: last, as a handover that was cut short has to happen again
+        val saved = prefs(context).edit().putString(URL, login.url).putString(USER, login.user).putString(TOKEN, login.token).putStringSet(BEFORE, before)
+        check(saved.commit()) { "couldn't save setup's Matrix login" }
     }
 
-    /** This phone's name for Mercury's Matrix device, made on first use. */
+    /** Setup's own Matrix device on this phone, made on first use. */
     private fun device(context: Context): String {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = prefs(context)
         prefs.getString(DEVICE, null)?.let { return it }
-        val device = "MERCURY-${UUID.randomUUID()}"
-        check(prefs.edit().putString(DEVICE, device).commit()) { "couldn't save Mercury's device" }
+        val device = "SETUP-${UUID.randomUUID()}"
+        check(prefs.edit().putString(DEVICE, device).commit()) { "couldn't save setup's device" }
         return device
     }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
 
