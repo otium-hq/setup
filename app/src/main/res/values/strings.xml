@@ -34,7 +34,8 @@
         <item quantity="one">%1$d change to your calendar or contacts hasn\'t reached your home, so setup left DAVx5 as it was.</item>
         <item quantity="other">%1$d changes to your calendar or contacts haven\'t reached your home, so setup left DAVx5 as it was.</item>
     </plurals>
-    <string name="touch_by_hand">Bitwarden: to open your passwords with your finger, open it, tap %1$s, then %2$s, and turn on %3$s.</string>
+    <string name="vault_by_hand">%1$s: setup couldn\'t sign you in. Open %1$s and sign in there once with your home password: Show my login has it.</string>
+    <string name="touch_by_hand">Bitwarden: your finger opens your passwords once %3$s is on. You\'ll find it in Bitwarden, under %1$s, %2$s.</string>
     <string name="let_go">Sign in and lose them</string>
     <string name="stalled">Can\'t download right now. Check the Wi-Fi; setup goes on by itself.</string>
     <string name="connect_again">Connect to my home again</string>

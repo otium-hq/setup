@@ -30,7 +30,8 @@ object Vault {
     }
 
     /**
-     * Right after Bitwarden's sign-in: has Android fill in and save passwords and passkeys with it, and the owner touch the sensor once, so that their finger opens it from then on.
+     * Right after setup tried to sign in to Bitwarden: has Android fill in and save passwords and passkeys with it, also if the owner still has to sign in there themself.
+     * If they're signed in, they touch the sensor once, and their finger opens it from then on.
      * Not at another time, or it would overrule an owner who picked another app. Needs WRITE_SECURE_SETTINGS.
      * `ask` runs a script, whose last tap has Android ask the owner, and says whether the switch of that name is on after their answer.
      */

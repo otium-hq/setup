@@ -31,7 +31,8 @@
         <item quantity="many">%1$d cambios en tu calendario o tus contactos no han llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>
         <item quantity="other">%1$d cambios en tu calendario o tus contactos no han llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>
     </plurals>
-    <string name="touch_by_hand">Bitwarden: para abrir tus contraseñas con el dedo, ábrelo, toca %1$s, luego %2$s, y activa %3$s.</string>
+    <string name="vault_by_hand">%1$s: OTIUM Setup no ha podido iniciar sesión. Abre %1$s e inicia sesión allí una vez con la contraseña de tu casa: está en Ver mis datos de acceso.</string>
+    <string name="touch_by_hand">Bitwarden: tu dedo abre tus contraseñas cuando %3$s está activado. Lo encuentras en Bitwarden, en %1$s, %2$s.</string>
     <string name="let_go">Iniciar sesión y perderlos</string>
     <string name="stalled">Ahora no se puede descargar. Comprueba el wifi; OTIUM Setup sigue por su cuenta.</string>
     <string name="connect_again">Volver a conectar con mi casa</string>

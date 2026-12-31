@@ -39,7 +39,12 @@ fun SignMeIn(logins: List<Login>) {
         Button(onClick = { Joining.signMeIn(context.applicationContext, possible) }, enabled = !SignIn.running) { Text(stringResource(R.string.sign_me_in)) }
     }
     SignIn.results.forEach { (app, signedIn) ->
-        Text(stringResource(if (signedIn) R.string.app_signed_in else R.string.app_not_signed_in, app.label))
+        val how = when {
+            signedIn -> R.string.app_signed_in
+            app == LoginApp.BITWARDEN -> R.string.vault_by_hand
+            else -> R.string.app_not_signed_in
+        }
+        Text(stringResource(how, app.label))
     }
     val byHand = logins.map { it.app } - signIns.keys - SignIn.results.keys - Logins.signedIn(context)
     byHand.forEach { Text(stringResource(R.string.app_by_hand, it.label)) }
