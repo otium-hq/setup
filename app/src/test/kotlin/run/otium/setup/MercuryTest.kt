@@ -91,17 +91,18 @@ class MercuryTest {
         assertThat(listOf(before, after)).containsExactly(false, true)
     }
 
-    /** Setup then takes the home password back from the app. A device without the signature can't open the owner's chats yet. */
+    /** Setup then takes the home password back from the app. A device without the signature can't open the owner's chats yet, and has no keys at the home until it can. */
     @Test
     fun `Mercury's app is confirmed once the owner's identity signed its device`() {
         // arrange
-        fun device(name: String, vararg signers: String) = """{"unsigned": {"device_display_name": "$name"}, "signatures": {"@ada:example.org": {${signers.joinToString { "\"ed25519:$it\": \"s\"" }}}}}"""
-        val devices = """"device_keys": {"@ada:example.org": {"A": ${device("Mercury", "A")}, "B": ${device("Mercury", "B", "SELF")}, "C": ${device("Element X", "C", "SELF")}}}"""
+        fun device(vararg signers: String) = """{"signatures": {"@ada:example.org": {${signers.joinToString { "\"ed25519:$it\": \"s\"" }}}}}"""
+        val devices = HttpReply(200, """{"devices": [${listOf("A" to "Mercury", "B" to "Mercury", "C" to "Element X", "D" to "Mercury").joinToString { (id, name) -> """{"device_id": "$id", "display_name": "$name"}""" }}]}""")
+        val keys = """"device_keys": {"@ada:example.org": {"A": ${device("A")}, "B": ${device("B", "SELF")}, "C": ${device("C", "SELF")}}}"""
         val identity = """"self_signing_keys": {"@ada:example.org": {"keys": {"ed25519:SELF": "SELF"}}}"""
         // act + assert
-        assertThat(mercury(HttpReply(200, "{$devices, $identity}")).apps(old)).isEqualTo(mapOf("A" to false, "B" to true))
+        assertThat(mercury(devices, HttpReply(200, "{$keys, $identity}")).apps(old)).isEqualTo(mapOf("A" to false, "B" to true, "D" to false))
         // Reason: a home without chat keys has no identity, so there's nothing to wait for
-        assertThat(mercury(HttpReply(200, "{$devices}")).apps(old)).isEqualTo(mapOf("A" to true, "B" to true))
+        assertThat(mercury(devices, HttpReply(200, "{$keys}")).apps(old)).isEqualTo(mapOf("A" to true, "B" to true, "D" to true))
     }
 
     /** The home can't tell what he wrote, only that he did. */

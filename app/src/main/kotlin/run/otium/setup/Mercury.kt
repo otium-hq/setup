@@ -57,13 +57,14 @@ class Mercury(private val device: String, private val ask: (String, String?, Str
 
     /** The devices on which Mercury's app is signed in as the owner, and whether each can open their chats: the owner's identity signed it, or the home has no chat keys. */
     fun apps(login: MercuryLogin): Map<String, Boolean> {
+        // Reason: a device that can't open the chats yet has no keys at the home, and only this list has it
+        val devices = JSONObject(read(ask("${login.url}/$API/devices", null, login.token))).getJSONArray("devices")
+        val ours = (0 until devices.length()).map(devices::getJSONObject).filter { it.optString("display_name") == APP }.map { it.getString("device_id") }
         val body = JSONObject().put("device_keys", JSONObject().put(login.user, JSONArray()))
         val keys = JSONObject(read(ask("${login.url}/$API/keys/query", body.toString(), login.token)))
-        val identity = keys.optJSONObject("self_signing_keys")?.optJSONObject(login.user)?.getJSONObject("keys")?.keys()?.next()
-        val devices = keys.getJSONObject("device_keys").optJSONObject(login.user) ?: return emptyMap()
-        return devices.keys().asSequence().associateWith(devices::getJSONObject)
-            .filterValues { it.optJSONObject("unsigned")?.optString("device_display_name") == APP }
-            .mapValues { (_, device) -> identity == null || device.getJSONObject("signatures").getJSONObject(login.user).has(identity) }
+        val identity = keys.optJSONObject("self_signing_keys")?.optJSONObject(login.user)?.getJSONObject("keys")?.keys()?.next() ?: return ours.associateWith { true }
+        val signed = keys.getJSONObject("device_keys").optJSONObject(login.user)
+        return ours.associateWith { signed?.optJSONObject(it)?.getJSONObject("signatures")?.getJSONObject(login.user)?.has(identity) == true }
     }
 
     private fun isMercury(user: String) = user.startsWith("@mercury:")
