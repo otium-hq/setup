@@ -54,6 +54,28 @@ sequenceDiagram
 
 > repos: OTIUM's F-Droid repo and f-droid.org · apps: everything in `cfg.yml`'s app lists
 
+### After the first boot
+
+```mermaid
+sequenceDiagram
+    participant owner
+    participant setup
+    participant home_server
+    participant repos
+
+    note over setup: after each restart and each update of setup, on Wi-Fi only
+    setup ->> home_server: enrol (the phone's key)
+    alt the home can't be reached
+        setup ->> setup: ask again later
+    else
+        home_server -->> setup: sign-ins for the services it got since
+        setup ->> repos: apps that are new on the list or couldn't be had before, never one the owner removed
+        repos -->> setup: installed with no prompt
+        setup ->> owner: one silent notice for all the apps that wait for a sign-in
+        owner ->> setup: Sign me in
+    end
+```
+
 ## Trust
 
 - Installs only what a repo's signed index lists: `entry.jar` signed by the pinned fingerprint, `index-v2.json` matching `entry.json`'s hash, each APK matching its hash in the index.
@@ -67,6 +89,8 @@ sequenceDiagram
 
 - Below Android 17 setup can't restart an app that hangs while it's being signed in. If DAVx5 does, the Ready page says it isn't signed in.
 - DAVx5 lets no other app remove its account, so a new code on the same phone installs DAVx5 anew. If it holds changes the home doesn't have yet, setup has it send them first. What can't be sent stays, and the owner decides on the Ready page.
+
+- Android shows a notice of its own for every app setup installs ("Installed by your admin"). An app can't turn that off, not even a device owner.
 
 ## Dev phone
 
