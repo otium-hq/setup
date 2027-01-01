@@ -44,18 +44,20 @@ class GrantOnceTest {
         assertThat(off()).isTrue()
     }
 
-    /** Android would ask the owner in the middle of the sign-in, and setup's taps would go nowhere. */
+    /** In Immich, Android would ask in the middle of the sign-in, and setup's taps would go nowhere. The gallery opens the pictures in messages and files. */
     @Test
-    fun `Immich gets to the photos without a question`() {
+    fun `Immich and the gallery get to the photos without a question`() {
         // arrange
-        val immich = LoginApp.IMMICH.packageName
-        shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = immich })
+        val apps = listOf(LoginApp.IMMICH.packageName, Grants.GALLERY)
         val needed = listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
-        needed.forEach { dpm.setPermissionGrantState(admin, immich, it, OFF) }
+        apps.forEach { app ->
+            shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = app })
+            needed.forEach { dpm.setPermissionGrantState(admin, app, it, OFF) }
+        }
         // act
-        Grants.grantOnce(context, listOf(immich))
+        Grants.grantOnce(context, apps)
         // assert
-        assertThat(needed.map { dpm.getPermissionGrantState(admin, immich, it) }).doesNotContain(OFF)
+        apps.forEach { app -> assertThat(needed.map { dpm.getPermissionGrantState(admin, app, it) }).describedAs(app).doesNotContain(OFF) }
     }
 
     @Test

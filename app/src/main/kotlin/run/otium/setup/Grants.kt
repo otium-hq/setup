@@ -35,7 +35,7 @@ object Grants {
     /** What DAVx5 needs to put the home's calendar and contacts on the phone. */
     private val DAV = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS, Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
 
-    /** What Immich needs to send the phone's photos home, with the place they were taken at. */
+    /** What Immich needs to send the phone's photos home, with the place they were taken at, and the gallery to show them. */
     private val PHOTOS = listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.ACCESS_MEDIA_LOCATION)
 
     /** What setup itself needs to see whether DAVx5 has something the home doesn't. */
@@ -166,7 +166,7 @@ object Grants {
     private fun permissions(context: Context, packageName: String): List<String> {
         val extra = when (packageName) {
             LoginApp.DAVX5.packageName -> DAV
-            LoginApp.IMMICH.packageName -> PHOTOS
+            LoginApp.IMMICH.packageName, GALLERY -> PHOTOS
             context.packageName -> UNSENT
             else -> emptyList()
         }
