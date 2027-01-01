@@ -43,7 +43,7 @@ class UnfinishedNotificationTest {
     /** With the chat there, nothing is left for the owner to do. The notice was up before, so its words have to change. */
     @Test
     @Config(qualifiers = "es")
-    fun `once Mercury said hello, the notice only speaks of the browser`() {
+    fun `once Mercury said hello, the notice only speaks of the last apps`() {
         // arrange
         OwnerConfig.clear(context)
         Robolectric.buildService(Unfinished::class.java).create().startCommand(0, 1)
@@ -52,7 +52,7 @@ class UnfinishedNotificationTest {
         Unfinished.refresh(context)
         // assert
         val shown = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single()
-        assertThat(shown.extras.getCharSequence(Notification.EXTRA_TITLE)).hasToString("Tu navegador aún se está instalando")
+        assertThat(shown.extras.getCharSequence(Notification.EXTRA_TITLE)).hasToString("Tus últimas apps aún se están instalando")
     }
 
     /** Else Android holds it back for 10 seconds, and new words for it get lost meanwhile. */

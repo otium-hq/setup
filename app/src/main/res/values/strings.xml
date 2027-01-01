@@ -36,6 +36,7 @@
         <item quantity="other">%1$d changes to your calendar or contacts haven\'t reached your home, so setup left DAVx5 as it was.</item>
     </plurals>
     <string name="vault_by_hand">%1$s: setup couldn\'t sign you in. Open %1$s and sign in there once with your home password: Show my login has it.</string>
+    <string name="photos_by_hand">%1$s: setup couldn\'t finish, so your photos aren\'t saved in your home yet. Open %1$s and sign in if it asks you to. Then tap the cloud at the top, select Camera and turn on Enable Backup.</string>
     <string name="i_signed_in">I\'ve signed in</string>
     <string name="empty_it">Empty it and try again</string>
     <string name="touch_by_hand">Your finger opens your passwords once %3$s is on. You\'ll find it in Passwords, under %1$s, %2$s.</string>
@@ -47,7 +48,7 @@
     <string name="late_apps">New in your home: %1$s</string>
     <string name="tap_to_sign_in">Tap to sign in.</string>
     <string name="tap_to_go_on">Tap to go on.</string>
-    <string name="unfinished_browser">Your browser is still being installed</string>
+    <string name="unfinished_apps">Your last apps are still being installed</string>
     <string name="goes_on_by_itself">You can already use your phone. It goes on by itself on Wi-Fi.</string>
     <string name="home_away">Your home doesn\'t answer right now, so setup left Chat as it was. Check the connection and try again.</string>
     <string name="own_key">Your chats are locked with a key you made yourself. Open Chat and type it in.</string>
@@ -107,6 +108,7 @@
     <string name="name_contacts">Contacts</string>
     <string name="name_calendar">Calendar</string>
     <string name="name_photos">Photos</string>
+    <string name="name_gallery">Gallery</string>
     <string name="name_chat">Chat</string>
     <string name="name_maps">Maps</string>
     <string name="name_documents">Documents</string>

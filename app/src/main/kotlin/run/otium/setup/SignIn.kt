@@ -56,12 +56,15 @@ object SignIn {
             scripts.filter { (app, _) -> app != LoginApp.DAVX5 || DavAccount.madeWay(context, letGo) }.filter { (app, script) ->
                 if (letGo && app in SecondTry.MUTE) Grants.startOver(context, script.packageName)
                 val start = SystemClock.elapsedRealtime()
-                Language.inEnglish(context, script.packageName) {
+                fun getIn(): Boolean {
                     val first = service.attempt(SecondTry.due(context, app, script))
-                    (first || SecondTry.run(context, service, app, script)).also {
+                    return (first || SecondTry.run(context, service, app, script)).also {
                         // Reason: tells afterwards on which phones an app locks up, and for how long the owner had to wait
                         Log.i(TAG, "${script.packageName}: signed in=$it, at the first try=$first, ${(SystemClock.elapsedRealtime() - start) / 1000} s")
                     }
+                }
+                Language.inEnglish(context, script.packageName) {
+                    if (app == LoginApp.IMMICH) Photos.sendHome(context, ::getIn) { service.signIn(it) } else getIn()
                 }.also { signedIn ->
                     // Reason: its row changes now, not when all are done
                     if (signedIn) Logins.addSignedIn(context, setOf(app))

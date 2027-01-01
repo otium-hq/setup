@@ -1,6 +1,8 @@
 package run.otium.setup
 
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
@@ -63,6 +65,23 @@ class JoiningTest {
         assertThat(waitsUntil { Joining.apps.map { it.packageName } == listOf("org.askanen.kromite") }).isTrue()
         assertThat(Joining.running).isFalse()
         assertThat(Joining.outcomes.none { it.id == R.string.waiting_for_home }).isTrue()
+    }
+
+    /** The owner already uses the phone by then, and setup must not take the screen from them. */
+    @Test
+    fun `photos come last, and the owner says when to sign in`() {
+        // arrange
+        Logins.save(context, "code-6", listOf(Login(LoginApp.IMMICH, "https://immich.example.org", "ada@example.org", "p")))
+        Phone.listed(context).forEach { app -> shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = app }) }
+        val owner = OwnerConfig("photos.invalid", "code-6", pairingToken = null, signedUp = true, guided = true, greeted = true)
+        OwnerConfig.save(context, owner)
+        // act
+        Joining.start(context, owner, guided = true)
+        // assert
+        assertThat(waitsUntil { OwnerConfig.load(context)?.finished == true && !Joining.going }).isTrue()
+        assertThat(Joining.outcomes.none { it.id == R.string.waiting_for_home }).isTrue()
+        val notices = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.map { "${it.extras.getCharSequence(Notification.EXTRA_TITLE)}" }
+        assertThat(notices).containsExactly("New in your home: Photos")
     }
 
     /** Android ends setup when it needs the memory, and brings back only its service. The notice says it goes on by itself. */

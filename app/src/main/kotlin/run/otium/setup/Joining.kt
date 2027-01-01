@@ -98,10 +98,13 @@ object Joining {
 
     /** Installs the big apps and those that couldn't be had, while the owner already uses the phone. */
     private fun finish(context: Context) {
-        val left = Missing.apps + BuildConfig.OTIUM_APPS_LAST.filter { !Phone.installed(context, it) }
+        val left = Missing.apps + Phone.bigToCome(context)
         if (left.isNotEmpty()) installApps(context, Phone.sourcesOf(context, left))
         val owner = OwnerConfig.load(context) ?: return
-        if (owner.greeted && Logins.left(context).isEmpty()) OwnerConfig.save(context, owner.copy(finished = true))
+        if (!Phone.signedIn(context, owner)) return
+        OwnerConfig.save(context, owner.copy(finished = true))
+        // Reason: signing in to an app that came this late takes the screen from an owner who already uses the phone, so they say when
+        LateApps.announce(context)
     }
 
     /** Another round for `apps`, by default those that are missing. Ends when nothing more comes, or with [stop]; `after` runs either way. Call from the main thread. */

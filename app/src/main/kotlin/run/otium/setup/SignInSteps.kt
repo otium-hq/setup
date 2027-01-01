@@ -23,8 +23,8 @@ sealed interface Step {
     /** Turns on the switch called `label`. */
     data class TurnOn(val label: String) : Step
 
-    /** Waits for `label`, which the app shows only once the login went through, or for `or`. */
-    data class See(val label: String, val or: String? = null) : Step
+    /** Waits for `label`, which the app shows only once the login went through, or for `or`. With `with`, the text has to have that in it too. */
+    data class See(val label: String, val or: String? = null, val with: String = "") : Step
 
     /** `steps` for a page the app may not show: skipped once a step after this one works instead. */
     data class IfAsked(val steps: List<Step>) : Step
@@ -105,6 +105,9 @@ fun signInScript(context: Context, login: Login): SignInScript? {
                 Step.See(context.getString(R.string.bitwarden_vault)),
             ),
         )
+
+        LoginApp.IMMICH ->
+            SignInScript(app, open, listOf(Step.Type(0, 1, login.url), Step.Tap("Next"), Step.Type(0, 2, login.user.orEmpty()), Step.Type(1, 2, login.secret), Step.Tap("Login")) + Photos.PICK)
 
         // Reason: DAVx5 syncs nothing until told what; the home has one address book and one calendar
         LoginApp.DAVX5 -> SignInScript(

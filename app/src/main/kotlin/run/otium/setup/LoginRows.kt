@@ -49,7 +49,12 @@ fun SignMeIn(logins: List<Login>) {
     }
     val failed = left.filter { it in tried || SignIn.results[it] == false } - locked.toSet()
     failed.forEach { app ->
-        Text(stringResource(if (app == LoginApp.BITWARDEN) R.string.vault_by_hand else R.string.app_not_signed_in, stringResource(app.label)))
+        val words = when (app) {
+            LoginApp.BITWARDEN -> R.string.vault_by_hand
+            LoginApp.IMMICH -> R.string.photos_by_hand
+            else -> R.string.app_not_signed_in
+        }
+        Text(stringResource(words, stringResource(app.label)))
         if (app in tried) {
             OutlinedButton({ SignIn.byHand(context.applicationContext, app) }) { Text(stringResource(R.string.i_signed_in)) }
             if (app in signIns) TextButton({ Joining.signMeIn(context.applicationContext, signIns.filterKeys { it == app }, letGo = true) }) { Text(stringResource(R.string.empty_it)) }

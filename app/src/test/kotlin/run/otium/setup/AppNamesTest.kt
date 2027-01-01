@@ -16,7 +16,7 @@ class AppNamesTest {
     @Test
     fun `every app setup brings has a name people know`() {
         // act
-        val names = (BuildConfig.OTIUM_APPS + BuildConfig.FDROID_ORG_APPS + BuildConfig.OTIUM_APPS_LAST).map { context.getString(appName(it)) }
+        val names = (BuildConfig.OTIUM_APPS + BuildConfig.FDROID_ORG_APPS + BuildConfig.OTIUM_APPS_LAST + BuildConfig.FDROID_ORG_APPS_LAST).map { context.getString(appName(it)) }
         // assert
         assertThat(names).doesNotHaveDuplicates().contains("Browser", "Passwords", "Chat", "Documents")
     }
@@ -26,7 +26,7 @@ class AppNamesTest {
     @Config(qualifiers = "es")
     fun `the owner reads them in their language`() {
         // act
-        val names = listOf("org.askanen.kromite", LoginApp.BITWARDEN.packageName, "org.fossify.gallery").map { context.getString(appName(it)) }
+        val names = listOf("org.askanen.kromite", LoginApp.BITWARDEN.packageName, LoginApp.IMMICH.packageName).map { context.getString(appName(it)) }
         // assert
         assertThat(names).containsExactly("Navegador", "Contraseñas", "Fotos")
     }

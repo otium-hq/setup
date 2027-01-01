@@ -34,3 +34,6 @@ product:
   # From OTIUM's repo too, but after everything else: 369 MB, and no app should wait behind that
   otiumAppsLast:
     - org.askanen.kromite
+  # After the browser: 195 MB, and only on a phone whose home has photos
+  fdroidOrgAppsLast:
+    - app.alextran.immich

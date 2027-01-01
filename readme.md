@@ -48,12 +48,15 @@ sequenceDiagram
         setup ->> home_server: wait up to 3 minutes for Mercury's hello
         setup ->> apps: open Mercury's chat in Element X
         note over setup: anything left over: a Ready page says what
+        note over setup: from here on the owner uses the phone
+        repos -->> setup: on Wi-Fi, the big apps: the browser, then Immich
+        setup ->> setup: a silent notice: tap to sign in to Photos
     else started from a laptop
         setup ->> setup: list the logins, each with a copy button, and a "Sign me in" button
     end
 ```
 
-> repos: OTIUM's F-Droid repo and f-droid.org · apps: everything in `cfg.yml`'s app lists, Bitwarden only if the home has a vault
+> repos: OTIUM's F-Droid repo and f-droid.org · apps: everything in `cfg.yml`'s app lists, Bitwarden only if the home has a vault, Immich only if it has photos
 
 ### After the first boot
 
@@ -76,6 +79,35 @@ sequenceDiagram
         owner ->> setup: Sign me in
     end
 ```
+
+### Photos
+
+```mermaid
+sequenceDiagram
+    participant setup
+    participant folders as Camera, Screenshots, Download
+    participant immich
+    participant home_server
+
+    setup ->> folders: a picture in each, as Immich offers no empty folder
+    setup ->> immich: sign in, pick the three folders
+    setup ->> folders: delete its pictures
+    setup ->> immich: turn on the upload, check the switch and the folders
+    immich ->> home_server: every new picture and video, by itself
+```
+
+Two apps can show a picture, and setup decides which one does, so Android never asks:
+
+```mermaid
+flowchart LR
+    camera -- its preview --> signed{signed in to Immich?}
+    signed -- yes --> immich[Immich]
+    signed -- not yet --> gallery[Fossify Gallery]
+    messages -- a picture --> gallery
+    files -- a picture --> gallery
+```
+
+> What's deleted in Immich goes into the home's trash too. What's deleted in the gallery stays in the home, so neither the camera nor the home screen leads there.
 
 ## Trust
 
@@ -122,6 +154,7 @@ As a privileged system app on Android 14 or newer, setup names F-Droid as the in
 - **setup allowed to draw over other apps**: `appops set run.otium.setup SYSTEM_ALERT_WINDOW allow`, as root. Without it the owner watches setup fill in each app's login screen. The cover gets out of the way of calls, emergency screens and anything else that comes to the front.
 - **F-Droid 2 on the phone before setup runs.** Android records no installer at all if the named one isn't there.
 - **F-Droid allowed to install apps**: `appops set org.fdroid.fdroid REQUEST_INSTALL_PACKAGES allow`, as root. Otherwise its background updates do nothing, and its first manual one sends the owner to Settings. Setup can't do it: a privileged app may not change app-ops.
+- **Immich exempt from battery saving and allowed to manage media**: `cmd appops set app.alextran.immich MANAGE_MEDIA allow`, as root. Otherwise new photos can take half an hour to leave the phone, and Android asks at every delete.
 - **our repo in F-Droid's `additional_repos.json`**, or our own apps, Bitwarden and the browser get no updates.
 
 ## Device tests

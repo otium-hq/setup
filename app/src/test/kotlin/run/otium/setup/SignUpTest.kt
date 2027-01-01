@@ -55,6 +55,7 @@ class SignUpTest {
             .put("matrix_url", "https://matrix.example.org").put("matrix_user", "ada").put("matrix_password", "chat-secret")
             .put("paperless_url", "https://paperless.example.org").put("paperless_token", "t0k")
             .put("vaultwarden_url", "https://vault.example.org").put("vaultwarden_user", "ada@example.org").put("vaultwarden_password", "chat-secret")
+            .put("immich_url", "https://immich.example.org").put("immich_user", "ada@example.org").put("immich_password", "chat-secret")
         val applied = mutableListOf<SignIns>()
         // act
         val result = signUp(reply(200, body.toString()), reply(204)).run { signIns -> applied.add(signIns) }
@@ -64,6 +65,7 @@ class SignUpTest {
             Login(LoginApp.ELEMENT, "https://matrix.example.org", "ada", "chat-secret"),
             Login(LoginApp.PAPERLESS, "https://paperless.example.org", null, "t0k"),
             Login(LoginApp.BITWARDEN, "https://vault.example.org", "ada@example.org", "chat-secret"),
+            Login(LoginApp.IMMICH, "https://immich.example.org", "ada@example.org", "chat-secret"),
         )
     }
 

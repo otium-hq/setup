@@ -25,8 +25,9 @@ private val CONNECTION = setOf(Push.NTFY, Accessibility.OPENCLAW_PACKAGE, LoginA
 /** `name` is a string resource. */
 data class AppRow(val name: Int, val step: AppStep)
 
-/** The rows, from the first download to the last sign-in. What connects the phone comes last, as it's done last. `toSignIn`, `signingIn` and `failed` are package names. */
+/** The rows, from the first download to the last sign-in. What connects the phone comes last, as it's done last. `toSignIn`, `signingIn` and `failed` are package names. Without the gallery, which the home screen doesn't have either. */
 fun appRows(apps: List<Outcome>, toSignIn: Set<String>, signingIn: String?, failed: Set<String>): List<AppRow> = apps
+    .filter { it.packageName != Grants.GALLERY }
     .groupBy({ if (it.packageName in CONNECTION) R.string.name_connection else appName(it.packageName) }) { step(it, toSignIn, signingIn, failed) }
     .map { (name, steps) ->
         val step = together(steps)

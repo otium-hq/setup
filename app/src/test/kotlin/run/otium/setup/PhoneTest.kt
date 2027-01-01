@@ -26,14 +26,29 @@ private const val APK_BYTES = 8 * 1024 * 1024
 @RunWith(RobolectricTestRunner::class)
 class PhoneTest {
     private val context: Application = RuntimeEnvironment.getApplication()
+    private val photos = Login(LoginApp.IMMICH, "https://immich.example.org", "ada@example.org", "p")
 
-    /** 369 MB: any app behind it would wait for all of that. */
+    /** 369 MB and 195 MB: any app behind them would wait for all of that. Without photos in the home, nobody could sign in to Immich. */
     @Test
-    fun `the browser is Kromite and comes last`() {
+    fun `the browser is Kromite and comes last, but for the photos of a home that has some`() {
+        // arrange
+        fun apps() = Phone.sources(context).flatMap { it.apps }
+        assertThat(apps().last()).isEqualTo(KROMITE)
         // act
-        val apps = Phone.sources(context).flatMap { it.apps }
+        Logins.save(context, "code", listOf(photos))
         // assert
-        assertThat(apps.last()).isEqualTo(KROMITE)
+        assertThat(apps().takeLast(2)).containsExactly(KROMITE, LoginApp.IMMICH.packageName)
+    }
+
+    /** F-Droid's list is 75 MB, and setup would read it anew every 10 seconds. */
+    @Test
+    fun `away from Wi-Fi not even the list with Immich is read`() {
+        // arrange
+        Logins.save(context, "code", listOf(photos))
+        network(ConnectivityManager.TYPE_MOBILE)
+        val store = Phone.sourcesOf(context, setOf(LoginApp.IMMICH.packageName)).single()
+        // act + assert
+        assertThatThrownBy { store.latest(LoginApp.IMMICH.packageName) }.isInstanceOf(IOException::class.java).hasMessageContaining("Wi-Fi")
     }
 
     /** Nobody could sign in to it otherwise. */

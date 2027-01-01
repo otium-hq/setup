@@ -4,9 +4,12 @@ import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.UserManager
+import android.provider.MediaStore
 import android.util.Log
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -19,6 +22,9 @@ private const val EMPTYING_MS = 10_000L
 
 /** Permissions setup grants each installed app up front, so none has to ask the owner. Device owner only. */
 object Grants {
+    /** Opens the pictures in messages and files. */
+    const val GALLERY = "org.fossify.gallery"
+
     // Reason: no Manifest constant for it in every SDK setup builds against
     const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
@@ -28,6 +34,9 @@ object Grants {
 
     /** What DAVx5 needs to put the home's calendar and contacts on the phone. */
     private val DAV = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS, Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+
+    /** What Immich needs to send the phone's photos home, with the place they were taken at. */
+    private val PHOTOS = listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.ACCESS_MEDIA_LOCATION)
 
     /** What setup itself needs to see whether DAVx5 has something the home doesn't. */
     private val UNSENT = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALENDAR)
@@ -67,7 +76,7 @@ object Grants {
 
     private fun prefs(context: Context) = context.getSharedPreferences(GRANTED, Context.MODE_PRIVATE)
 
-    /** Gives our phone and messages apps the owner's calls and texts. Only right after an install, or it would overrule an owner who picked another app. */
+    /** Gives our phone and messages apps the owner's calls and texts, and says what opens pictures once there are two apps for it. Only right after an install, or it would overrule an owner who picked another app. */
     fun makeDefault(context: Context, packageName: String) {
         if (!isDeviceOwner(context)) return
         when (packageName) {
@@ -81,7 +90,26 @@ object Grants {
                     Log.w(TAG, "$packageName can't be the phone app", refused)
                 }
             }
+
+            // Reason: Immich stays blank for a picture from a message, and what's deleted in the gallery stays in the home. So each opens what it's good at
+            LoginApp.IMMICH.packageName -> {
+                open(context, Intent.ACTION_VIEW, "image/*", ComponentName(GALLERY, "$GALLERY.activities.PhotoActivity"))
+                open(context, Intent.ACTION_VIEW, "video/*", ComponentName(GALLERY, "$GALLERY.activities.VideoActivity"))
+                val preview = ComponentName(context, Preview::class.java)
+                listOf("image/*", "video/*").forEach { open(context, MediaStore.ACTION_REVIEW, it, preview) }
+                context.packageManager.setComponentEnabledSetting(preview, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+            }
         }
+    }
+
+    /** Has Android open `type` with `page` and never ask. */
+    private fun open(context: Context, action: String, type: String, page: ComponentName) {
+        val filter = IntentFilter(action).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addDataType(type)
+        }
+        dpm(context).addPersistentPreferredActivity(admin(context), filter, page)
     }
 
     /** Takes a permission away and gives it back. Android ends the app's process for that, and its data stays. */
@@ -117,6 +145,7 @@ object Grants {
     /** Tidies up after a setup that died while it signed in. */
     fun tidyUp(context: Context) {
         hideErrorWindows(context, false)
+        Photos.tidyUp(context)
         repair(context, LoginApp.entries.map { it.packageName }.filter { Phone.installed(context, it) })
     }
 
@@ -137,6 +166,7 @@ object Grants {
     private fun permissions(context: Context, packageName: String): List<String> {
         val extra = when (packageName) {
             LoginApp.DAVX5.packageName -> DAV
+            LoginApp.IMMICH.packageName -> PHOTOS
             context.packageName -> UNSENT
             else -> emptyList()
         }

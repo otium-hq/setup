@@ -36,7 +36,7 @@ class Unfinished : Service() {
             val greeted = OwnerConfig.load(context)?.greeted == true
             return Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.logo_small)
-                .setContentTitle(context.getString(if (greeted) R.string.unfinished_browser else R.string.unfinished_phone))
+                .setContentTitle(context.getString(if (greeted) R.string.unfinished_apps else R.string.unfinished_phone))
                 .setContentText(context.getString(if (greeted) R.string.goes_on_by_itself else R.string.tap_to_go_on))
                 .setContentIntent(back)
                 .setOngoing(true)

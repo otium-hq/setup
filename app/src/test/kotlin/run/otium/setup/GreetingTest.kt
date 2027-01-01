@@ -45,6 +45,6 @@ class GreetingTest {
         // assert
         assertThat(OwnerConfig.load(context)?.greeted).isTrue()
         val notice = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single()
-        assertThat(notice.extras.getCharSequence(Notification.EXTRA_TITLE)).hasToString(context.getString(R.string.unfinished_browser))
+        assertThat(notice.extras.getCharSequence(Notification.EXTRA_TITLE)).hasToString(context.getString(R.string.unfinished_apps))
     }
 }

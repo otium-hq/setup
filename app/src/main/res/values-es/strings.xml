@@ -33,6 +33,7 @@
         <item quantity="other">%1$d cambios en tu calendario o tus contactos no han llegado a tu casa, así que OTIUM Setup ha dejado DAVx5 como estaba.</item>
     </plurals>
     <string name="vault_by_hand">%1$s: OTIUM Setup no ha podido iniciar sesión. Abre %1$s e inicia sesión allí una vez con la contraseña de tu casa: está en Ver mis datos de acceso.</string>
+    <string name="photos_by_hand">%1$s: OTIUM Setup no ha podido terminar, así que tus fotos aún no se guardan en tu casa. Abre %1$s e inicia sesión si te lo pide. Luego toca la nube de arriba, selecciona Camera y activa Habilitar copia de seguridad.</string>
     <string name="i_signed_in">Ya he iniciado sesión</string>
     <string name="empty_it">Vaciarla y volver a intentarlo</string>
     <string name="touch_by_hand">Tu dedo abre tus contraseñas cuando %3$s está activado. Lo encuentras en Contraseñas, en %1$s, %2$s.</string>
@@ -44,7 +45,7 @@
     <string name="late_apps">Nuevo en tu casa: %1$s</string>
     <string name="tap_to_sign_in">Toca para iniciar sesión.</string>
     <string name="tap_to_go_on">Toca para seguir.</string>
-    <string name="unfinished_browser">Tu navegador aún se está instalando</string>
+    <string name="unfinished_apps">Tus últimas apps aún se están instalando</string>
     <string name="goes_on_by_itself">Ya puedes usar tu teléfono. Sigue solo cuando hay wifi.</string>
     <string name="home_away">Tu casa no responde ahora, así que OTIUM Setup ha dejado Chat como estaba. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="own_key">Tus chats están protegidos con una clave que creaste tú. Abre Chat y escríbela.</string>
@@ -104,6 +105,7 @@
     <string name="name_contacts">Contactos</string>
     <string name="name_calendar">Calendario</string>
     <string name="name_photos">Fotos</string>
+    <string name="name_gallery">Galería</string>
     <string name="name_chat">Chat</string>
     <string name="name_maps">Mapas</string>
     <string name="name_documents">Documentos</string>

@@ -10,6 +10,7 @@ enum class LoginApp(val packageName: String, val service: String, val secret: St
     DAVX5("at.bitfire.davdroid", "radicale", "password"),
     PAPERLESS("de.astubenbord.paperless_mobile", "paperless", "token"),
     BITWARDEN("com.x8bit.bitwarden", "vaultwarden", "password"),
+    IMMICH("app.alextran.immich", "immich", "password"),
     ;
 
     /** Its name, a string resource. */

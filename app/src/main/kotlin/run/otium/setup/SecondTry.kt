@@ -13,7 +13,7 @@ private const val LOOK_MS = 4_000L
 /** What [SignIn] does with an app that a first try didn't get in to, or that an earlier one left halfway. */
 object SecondTry {
     /** The apps that show setup no login form while somebody is signed in, and nothing to tell it by either. */
-    val MUTE = setOf(LoginApp.PAPERLESS, LoginApp.BITWARDEN)
+    val MUTE = setOf(LoginApp.PAPERLESS, LoginApp.BITWARDEN, LoginApp.IMMICH)
 
     /** Whether the home didn't answer when setup last tried. */
     var homeAway by mutableStateOf(false)

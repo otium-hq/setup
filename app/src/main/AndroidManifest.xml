@@ -57,6 +57,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Reason: two apps for the camera's preview would have Android ask which one, so it's off until setup has made it the fixed one -->
+        <activity
+            android:name=".Preview"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.provider.action.REVIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
+
         <!-- Reason: exported so adb's shell user can reach it; call() itself admits only uid 2000 -->
         <provider
             android:name=".OwnerConfigProvider"

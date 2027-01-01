@@ -44,6 +44,20 @@ class GrantOnceTest {
         assertThat(off()).isTrue()
     }
 
+    /** Android would ask the owner in the middle of the sign-in, and setup's taps would go nowhere. */
+    @Test
+    fun `Immich gets to the photos without a question`() {
+        // arrange
+        val immich = LoginApp.IMMICH.packageName
+        shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = immich })
+        val needed = listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        needed.forEach { dpm.setPermissionGrantState(admin, immich, it, OFF) }
+        // act
+        Grants.grantOnce(context, listOf(immich))
+        // assert
+        assertThat(needed.map { dpm.getPermissionGrantState(admin, immich, it) }).doesNotContain(OFF)
+    }
+
     @Test
     fun `an app that's installed anew gets its permissions again`() {
         // arrange

@@ -63,4 +63,13 @@ class AppRowTest {
             AppRow(R.string.name_connection, AppStep.Done),
         )
     }
+
+    /** The home screen doesn't have it, as Photos is there. */
+    @Test
+    fun `nobody has to look for the gallery`() {
+        // act
+        val rows = appRows(listOf(Outcome(chat, Outcome.State.INSTALLED), Outcome(Grants.GALLERY, Outcome.State.INSTALLED)), emptySet(), null, emptySet())
+        // assert
+        assertThat(rows.map { it.name }).containsExactly(R.string.name_chat)
+    }
 }

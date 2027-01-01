@@ -22,7 +22,7 @@ fun List<AccessibilityNodeInfo>.perform(step: Step): Boolean {
             switch.refresh() && switch.isChecked
         } == true
 
-        is Step.See -> listOfNotNull(step.label, step.or).any { labelled(it).isNotEmpty() }
+        is Step.See -> listOfNotNull(step.label, step.or).flatMap { labelled(it) }.any { it.words?.contains(step.with) == true }
 
         is Step.IfAsked -> error("never done as one step")
     }
@@ -31,7 +31,9 @@ fun List<AccessibilityNodeInfo>.perform(step: Step): Boolean {
 /** Whether the switch called `label` is on. */
 fun List<AccessibilityNodeInfo>.isOn(label: String): Boolean = labelled(label).around { it.isCheckable }?.isChecked == true
 
-private fun List<AccessibilityNodeInfo>.labelled(label: String) = filter { (it.text ?: it.contentDescription)?.startsWith(label) == true }
+private fun List<AccessibilityNodeInfo>.labelled(label: String) = filter { it.words?.startsWith(label) == true }
+
+private val AccessibilityNodeInfo.words: CharSequence? get() = text ?: contentDescription
 
 /** The first button or switch one of these labels sits on: the label is often a part of its own inside it. */
 private fun List<AccessibilityNodeInfo>.around(fits: (AccessibilityNodeInfo) -> Boolean) = firstNotNullOfOrNull { label -> generateSequence(label) { it.parent }.firstOrNull(fits) }
