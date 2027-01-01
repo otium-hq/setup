@@ -22,7 +22,7 @@ class TidyUpTest {
     fun `a setup that died while it signed in shows error windows again at its next start`() {
         // arrange
         shadowOf(dpm).setDeviceOwner(ComponentName(context, AdminReceiver::class.java))
-        Grants.hideErrorWindows(context, true)
+        Grants.hideQuestions(context, true)
         assertThat(users.hasUserRestriction(UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS)).isTrue()
         // act
         Grants.tidyUp(context)

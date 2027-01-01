@@ -95,7 +95,7 @@ class BootReceiverTest {
         // arrange
         val dpm = context.getSystemService(DevicePolicyManager::class.java)
         shadowOf(dpm).setDeviceOwner(ComponentName(context, AdminReceiver::class.java))
-        Grants.hideErrorWindows(context, true)
+        Grants.hideQuestions(context, true)
         // act
         opensAfterARestart(halfway.copy(greeted = true, finished = true))
         // assert

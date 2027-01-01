@@ -7,6 +7,9 @@ import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricManager.Authenticators
 import android.os.Bundle
 import android.provider.Settings
+import androidx.core.content.edit
+
+private const val AUTOFILL = "autofill_service"
 
 /** The home's vault of passwords, and Bitwarden, the app for it. */
 object Vault {
@@ -17,7 +20,7 @@ object Vault {
 
     // Reason: hidden in the SDK. The first is for passwords in apps and websites, the others for passkeys, the primary being where new ones go
     private val SERVICES = mapOf(
-        "autofill_service" to "$PACKAGE/$PACKAGE.Autofill.AutofillService",
+        AUTOFILL to "$PACKAGE/$PACKAGE.Autofill.AutofillService",
         "credential_service" to "$PACKAGE/$PACKAGE.Autofill.CredentialProviderService",
         "credential_service_primary" to "$PACKAGE/$PACKAGE.Autofill.CredentialProviderService",
     )
@@ -42,6 +45,27 @@ object Vault {
         val (settings, security, touch) = touchWords(context)
         // Reason: Tap, not TurnOn, which would ask an owner who said no again. The switch is off in every new sign-in
         if (ask(SignInScript(PACKAGE, open, listOf(Step.Tap(settings), Step.Tap(security), Step.Tap(touch))), touch)) Logins.setTouch(context)
+    }
+
+    /**
+     * Has no app fill in or save passwords while setup signs in, then gives the owner's one its job back. Needs WRITE_SECURE_SETTINGS.
+     * Its windows come to the front to suggest or save what setup types, and setup would take them for the owner being busy.
+     */
+    fun rest(context: Context, rest: Boolean) {
+        val resolver = context.contentResolver
+        val prefs = context.getSharedPreferences(AUTOFILL, Context.MODE_PRIVATE)
+        val service = Settings.Secure.getString(resolver, AUTOFILL)
+        if (rest) {
+            if (service.isNullOrEmpty()) return
+            // Reason: kept first, as setup may die any time
+            prefs.edit(commit = true) { putString(AUTOFILL, service) }
+            Settings.Secure.putString(resolver, AUTOFILL, "")
+        } else {
+            val resting = prefs.getString(AUTOFILL, null) ?: return
+            // Reason: [finish] may have given Bitwarden the job in between
+            if (service.isNullOrEmpty()) Settings.Secure.putString(resolver, AUTOFILL, resting)
+            prefs.edit(commit = true) { remove(AUTOFILL) }
+        }
     }
 
     /** Where Bitwarden has its switch for the fingerprint, in its own words: two pages, then the switch. */

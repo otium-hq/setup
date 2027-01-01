@@ -38,6 +38,32 @@ class VaultTest {
         assertThat(dpm.getApplicationRestrictions(admin, LoginApp.BITWARDEN.packageName).getString("baseEnvironmentUrl")).isEqualTo(VAULT)
     }
 
+    /** Bitwarden would ask in front of Immich whether to save its password, and setup would wait for the owner to answer, until it gives up. */
+    @Test
+    fun `nobody offers to save the passwords setup types, also if setup dies before it's done`() {
+        // arrange
+        Settings.Secure.putString(context.contentResolver, "autofill_service", "theirs/.Autofill")
+        // act
+        Grants.hideQuestions(context, true)
+        val meanwhile = Settings.Secure.getString(context.contentResolver, "autofill_service")
+        Grants.tidyUp(context)
+        // assert
+        assertThat(meanwhile).isEmpty()
+        assertThat(Settings.Secure.getString(context.contentResolver, "autofill_service")).isEqualTo("theirs/.Autofill")
+    }
+
+    @Test
+    fun `Bitwarden keeps the job it gets while setup signs in to the other apps`() {
+        // arrange
+        Settings.Secure.putString(context.contentResolver, "autofill_service", "theirs/.Autofill")
+        Grants.hideQuestions(context, true)
+        // act
+        Vault.finish(context) { _, _ -> false }
+        Grants.hideQuestions(context, false)
+        // assert
+        assertThat(Settings.Secure.getString(context.contentResolver, "autofill_service")).startsWith(LoginApp.BITWARDEN.packageName)
+    }
+
     /** It goes by the phone's language, even while setup has it in English. */
     @Test
     @Config(qualifiers = "es")

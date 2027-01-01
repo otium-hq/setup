@@ -132,8 +132,12 @@ object Grants {
         Language.toEnglish(context, packageName)
     }
 
-    /** Has Android close an app that freezes or crashes, without asking the owner: setup opens it again. Only while setup signs in; it's the owner's choice otherwise. */
-    fun hideErrorWindows(context: Context, hide: Boolean) {
+    /**
+     * Has Android close an app that freezes or crashes, without asking the owner: setup opens it again. And has nobody offer to save the passwords setup types.
+     * Only while setup signs in; it's the owner's choice otherwise.
+     */
+    fun hideQuestions(context: Context, hide: Boolean) {
+        Vault.rest(context, hide)
         if (!isDeviceOwner(context)) return
         if (hide) {
             dpm(context).addUserRestriction(admin(context), UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS)
@@ -144,7 +148,7 @@ object Grants {
 
     /** Tidies up after a setup that died while it signed in. */
     fun tidyUp(context: Context) {
-        hideErrorWindows(context, false)
+        hideQuestions(context, false)
         Photos.tidyUp(context)
         repair(context, LoginApp.entries.map { it.packageName }.filter { Phone.installed(context, it) })
     }

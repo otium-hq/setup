@@ -122,7 +122,7 @@ object SignIn {
                 if (!left) service.comeBack()
             }
         } finally {
-            Grants.hideErrorWindows(context, false)
+            Grants.hideQuestions(context, false)
             current = null
             running = false
             SignInService.connected?.finish()
