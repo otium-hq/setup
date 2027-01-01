@@ -47,6 +47,7 @@ class StatusPageTest {
     @After
     fun nothingIsLeft() {
         Joining.logins = emptyList()
+        arrived(emptyList())
         SignIn.back()
         SecondTry.ownKey = false
         Missing.update(context, Missing.apps.map { Outcome(it, Outcome.State.INSTALLED) })
@@ -99,6 +100,21 @@ class StatusPageTest {
         compose.onNodeWithText("Photos: not signed in yet", substring = true).assertDoesNotExist()
     }
 
+    /** Setup stays open behind Mercury's chat. The notice about the photos leads here. */
+    @Test
+    fun `a page that was open before photos came offers to sign in to them`() {
+        // arrange
+        shadowOf(context).grantPermissions(Manifest.permission.WRITE_SECURE_SETTINGS)
+        Joining.logins = listOf(Login(LoginApp.IMMICH, "https://immich.example.org", "ada@example.org", "secret"))
+        show()
+        compose.onNodeWithText("Sign me in").assertDoesNotExist()
+        // act
+        launchable(LoginApp.IMMICH.packageName)
+        arrived(listOf(Outcome(LoginApp.IMMICH.packageName, Outcome.State.INSTALLED)))
+        // assert
+        compose.onNodeWithText("Sign me in").assertExists()
+    }
+
     /** Another try would empty the app they signed in to. */
     @Test
     fun `an owner who signed in themself can say so`() {
@@ -117,9 +133,7 @@ class StatusPageTest {
     fun `an app setup tried before is emptied only if the owner says so`() {
         // arrange
         shadowOf(context).grantPermissions(Manifest.permission.WRITE_SECURE_SETTINGS)
-        val screen = ComponentName(LoginApp.PAPERLESS.packageName, "Main")
-        shadowOf(context.packageManager).addActivityIfNotPresent(screen)
-        shadowOf(context.packageManager).addIntentFilterForActivity(screen, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+        launchable(LoginApp.PAPERLESS.packageName)
         Logins.addStarted(context, LoginApp.PAPERLESS)
         // act
         show()
@@ -145,6 +159,14 @@ class StatusPageTest {
     }
 
     private fun show() = compose.setContent { StatusPage("example.org", deviceOwner = true, pushAtRisk = false) {} }
+
+    private fun launchable(packageName: String) {
+        val screen = ComponentName(packageName, "Main")
+        shadowOf(context.packageManager).addActivityIfNotPresent(screen)
+        shadowOf(context.packageManager).addIntentFilterForActivity(screen, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+    }
+
+    private fun arrived(apps: List<Outcome>) = ReflectionHelpers.callInstanceMethod<Unit>(Joining, "setApps", ClassParameter.from(List::class.java, apps))
 
     private fun chat(room: String?) = ReflectionHelpers.callInstanceMethod<Unit>(MercuryApp, "setChat", ClassParameter.from(String::class.java, room))
 }

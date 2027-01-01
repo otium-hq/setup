@@ -11,6 +11,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,7 +27,8 @@ private const val HIDDEN = "••••••••"
 @Composable
 fun SignMeIn(logins: List<Login>) {
     val context = LocalContext.current
-    val signIns = SignIn.possible(context, logins)
+    // Reason: an app may come while this page is open, and only this tells it to look again
+    val signIns = key(Joining.apps) { SignIn.possible(context, logins) }
     val left = logins.map { it.app } - SignIn.done(context)
     // Reason: the owner may have signed in to these themself since, and only they can say
     val tried = left.filter { it in SecondTry.MUTE && Logins.started(context, it) }
