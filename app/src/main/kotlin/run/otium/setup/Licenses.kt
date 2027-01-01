@@ -1,6 +1,6 @@
 package run.otium.setup
 
-/** Third-party artwork, fonts and the browser shipped in OTIUM, with the attribution their licenses require. */
+/** Third-party artwork, fonts, the browser and Mercury's library shipped in OTIUM, with the attribution their licenses require. */
 object Licenses {
     data class Entry(val name: String, val text: String)
 
@@ -29,6 +29,11 @@ object Licenses {
                     "c0460fdb2654dee584e75c4913bfa9fd2f873338 (Apache-2.0 code, CC BY 4.0 artwork)",
             ),
             Entry("Kromite", "Kromite, the browser — GPL-3.0, source at https://github.com/askanen/kromite"),
+            Entry(
+                "Matrix Rust SDK",
+                "Matrix Rust SDK, which opens encrypted chats in Mercury © 2020 Damir Jelić, The Matrix.org Foundation C.I.C. — " +
+                    "Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0), source at https://github.com/matrix-org/matrix-rust-sdk",
+            ),
             Entry(
                 "Wallpapers",
                 "Dynamic wallpapers: 'mountains' from adi1090x/dynamic-wallpaper (© Aditya Shakya, " +

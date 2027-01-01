@@ -26,6 +26,14 @@ class LicensesTest {
     }
 
     @Test
+    fun matrixCreditNamesTheLicenseAndTheSource() {
+        val text = Licenses.entries.single { it.name == "Matrix Rust SDK" }.text
+        assertTrue(text.contains("The Matrix.org Foundation"))
+        assertTrue(text.contains("https://www.apache.org/licenses/LICENSE-2.0"))
+        assertTrue(text.contains("https://github.com/matrix-org/matrix-rust-sdk"))
+    }
+
+    @Test
     fun kromiteCreditNamesTheLicenseAndTheSource() {
         val text = Licenses.entries.single { it.name == "Kromite" }.text
         assertTrue(text.contains("GPL-3.0"))
