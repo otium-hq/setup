@@ -128,8 +128,13 @@ object MercuryApp {
         if (current == null) Grants.grant(context, listOf(PACKAGE))
         val mercury = Mercury(device(context), Phone::ask)
         val login = mercury.signIn(owner, current) ?: return false
-        // Reason: either Mercury's app never got a password on this phone, or setup was signed out with everything else here, so the app was too
-        if (login != current || !prefs(context).contains(BEFORE)) handOver(context, login, owner.secret, mercury.apps(login).keys)
+        val before = prefs(context).getStringSet(BEFORE, null)
+        if (login != current || before == null) {
+            val apps = mercury.apps(login).keys
+            // Reason: with only setup signed out, Mercury's app is still in. It would never use the password, and [takeBack] would wait for it forever
+            val stillIn = before != null && login == current?.copy(token = login.token) && (apps - before).isNotEmpty()
+            if (stillIn) configure(context) { putString(TOKEN, login.token) } else handOver(context, login, owner.secret, apps)
+        }
         chat = mercury.chat(login)
         return true
     }

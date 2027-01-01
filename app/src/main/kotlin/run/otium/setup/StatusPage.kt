@@ -33,8 +33,10 @@ fun StatusPage(domain: String?, deviceOwner: Boolean, pushAtRisk: Boolean, conne
         if (refused) ConnectAgain(connect)
         Folded(R.string.details) {
             domain?.let { Text(stringResource(R.string.server_is, it)) }
-            Installs(if (Joining.guided) Joining.apps.filter { it.state != Outcome.State.INSTALLED && it.state != Outcome.State.CURRENT } else Joining.apps)
-            SignedIn(Joining.logins.map { it.app }.filter { it in signedIn })
+            val named = Joining.logins.map { it.app }.filter { it in signedIn }
+            val installs = if (Joining.guided) Joining.apps.filter { it.state != Outcome.State.INSTALLED && it.state != Outcome.State.CURRENT } else Joining.apps
+            Installs(installs.filter { app -> named.none { it.packageName == app.packageName } })
+            SignedIn(named)
             if (allIn && Joining.logins.isNotEmpty()) MyLogin()
             // Reason: the home signs a phone out for a new one, or for a new code; without this the only way back is a laptop
             if (deviceOwner && domain != null && !refused) ConnectAgain(connect)

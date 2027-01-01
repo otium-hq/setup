@@ -74,6 +74,22 @@ class StatusPageTest {
         behind.forEach { compose.onNodeWithText(it).assertExists() }
     }
 
+    /** As after an update that brought photos. */
+    @Test
+    fun `an app the owner is signed in to isn't named a second time as installed`() {
+        // arrange
+        val photos = Login(LoginApp.IMMICH, "https://immich.example.org", "ada@example.org", "secret")
+        Joining.logins += photos
+        Logins.addSignedIn(context, setOf(LoginApp.IMMICH))
+        arrived(listOf(Outcome(LoginApp.IMMICH.packageName, Outcome.State.INSTALLED)))
+        show()
+        // act
+        compose.onNodeWithText("Details").performClick()
+        // assert
+        compose.onNodeWithText("Photos: signed in").assertExists()
+        compose.onNodeWithText("Photos: installed").assertDoesNotExist()
+    }
+
     /** Behind Details nobody would find it, and the phone would stay unfinished. */
     @Test
     @Config(qualifiers = "es")
