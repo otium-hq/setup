@@ -85,6 +85,20 @@ class StatusPageTest {
         listOf("Casi listo", "Sin instalar: Mapas", "Intentar de nuevo", "Documentos: falta iniciar sesión. Toca Ver mis datos de acceso para ver qué escribir.", "Pon un PIN en este teléfono para ver tus datos de acceso.").forEach { compose.onNodeWithText(it).assertExists() }
     }
 
+    /** It waits for Wi-Fi, maybe for hours. */
+    @Test
+    fun `nobody has to sign in to photos that aren't on the phone yet`() {
+        // arrange
+        val photos = Login(LoginApp.IMMICH, "https://immich.example.org", "ada@example.org", "secret")
+        Logins.save(context, "code", listOf(photos))
+        Joining.logins += photos
+        // act
+        show()
+        // assert
+        compose.onNodeWithText("Documents: not signed in yet", substring = true).assertExists()
+        compose.onNodeWithText("Photos: not signed in yet", substring = true).assertDoesNotExist()
+    }
+
     /** Another try would empty the app they signed in to. */
     @Test
     fun `an owner who signed in themself can say so`() {

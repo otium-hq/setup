@@ -60,7 +60,9 @@ fun SignMeIn(logins: List<Login>) {
             if (app in signIns) TextButton({ Joining.signMeIn(context.applicationContext, signIns.filterKeys { it == app }, letGo = true) }) { Text(stringResource(R.string.empty_it)) }
         }
     }
-    (left - signIns.keys - failed.toSet() - locked.toSet()).forEach { Text(stringResource(R.string.app_by_hand, stringResource(it.label))) }
+    // Reason: a big app may take hours to come, and there's nothing to sign in to before
+    val byHand = (left - signIns.keys - failed.toSet() - locked.toSet()).filter { it.packageName !in Phone.bigToCome(context) }
+    byHand.forEach { Text(stringResource(R.string.app_by_hand, stringResource(it.label))) }
     if (SecondTry.homeAway) Text(stringResource(R.string.home_away))
     if (MercuryApp.state == MercuryApp.State.TRYING) Text(stringResource(R.string.mercury_trying))
     if (MercuryApp.state == MercuryApp.State.REFUSED) Text(stringResource(R.string.mercury_refused))
