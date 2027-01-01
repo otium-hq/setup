@@ -22,7 +22,7 @@ fun List<AccessibilityNodeInfo>.perform(step: Step): Boolean {
             switch.refresh() && switch.isChecked
         } == true
 
-        is Step.See -> labelled(step.label).isNotEmpty()
+        is Step.See -> listOfNotNull(step.label, step.or).any { labelled(it).isNotEmpty() }
 
         is Step.IfAsked -> error("never done as one step")
     }

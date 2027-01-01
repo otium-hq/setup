@@ -9,6 +9,9 @@ import android.net.Uri
 private const val DAV_USER = "username"
 private const val DAV_SWITCH = "synchronize this collection"
 
+/** On Element X's first page, where nobody is signed in. */
+const val ELEMENT_WELCOME = "Sign in manually"
+
 /** One move on an app's login screen, tried until it works or time runs out. */
 sealed interface Step {
     /** Fills text field number `field`, on the screen that has `of` of them: that tells one login page from the next. */
@@ -20,10 +23,10 @@ sealed interface Step {
     /** Turns on the switch called `label`. */
     data class TurnOn(val label: String) : Step
 
-    /** Waits for `label`, which the app shows only once the login went through. */
-    data class See(val label: String) : Step
+    /** Waits for `label`, which the app shows only once the login went through, or for `or`. */
+    data class See(val label: String, val or: String? = null) : Step
 
-    /** `steps` for a page the app may not show: skipped once the step after this one works instead. */
+    /** `steps` for a page the app may not show: skipped once a step after this one works instead. */
     data class IfAsked(val steps: List<Step>) : Step
 }
 
@@ -32,13 +35,12 @@ fun List<Step>.follow(work: (List<Step>) -> Step?): Int? {
     val left = toMutableList()
     var done = 0
     while (left.isNotEmpty()) {
-        val step = left.removeAt(0)
-        if (step is Step.IfAsked) {
-            val did = work(listOf(step.steps.first(), left.first())) ?: return done
-            if (did == step.steps.first()) left.addAll(0, step.steps.drop(1)) else left.removeAt(0)
-        } else {
-            work(listOf(step)) ?: return done
-        }
+        // Reason: the app may skip any page up to the first one it must show
+        val pages = left.takeWhile { it is Step.IfAsked } + left.first { it !is Step.IfAsked }
+        val firsts = pages.map { if (it is Step.IfAsked) it.steps.first() else it }
+        val page = pages[firsts.indexOf(work(firsts) ?: return done)]
+        while (left.removeAt(0) !== page) Unit
+        if (page is Step.IfAsked) left.addAll(0, page.steps.drop(1))
         done++
     }
     return null
@@ -58,6 +60,9 @@ fun finishDav(script: SignInScript): SignInScript {
     val open = Intent().setClassName(script.packageName, "at.bitfire.davdroid.ui.account.AccountActivity").putExtra("account", account).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
     return script.copy(open = open, steps = script.steps.drop(DAV_ACCOUNT_STEPS))
 }
+
+/** Goes on in an Element X started anew, from whichever page it shows. Ends in the chats, or at [ELEMENT_WELCOME] if it locked up before it saved the sign-in. */
+fun resumeElement(script: SignInScript, open: Intent): SignInScript = script.copy(open = open, steps = script.steps.filterIsInstance<Step.IfAsked>() + Step.IfAsked(listOf(Step.Tap("Not now"))) + Step.See("Chats", or = ELEMENT_WELCOME))
 
 /** Null for an app setup can't sign in, or one that isn't installed. */
 fun signInScript(context: Context, login: Login): SignInScript? {

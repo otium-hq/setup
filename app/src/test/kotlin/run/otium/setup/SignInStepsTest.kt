@@ -40,15 +40,29 @@ class SignInStepsTest {
         assertThat(stuck).isEqualTo(7)
     }
 
-    /** Runs Element's script on an app that shows its login form and then `pages`. What it did, and the step it got stuck at. */
-    private fun walk(pages: List<String>): Pair<List<String>, Int?> {
+    /** It locks up at any of these, and only a restart shows how far it got. */
+    @Test
+    fun `started anew, Element goes on from whichever page it shows`() {
+        listOf(keys, chats, listOf("Chats"), listOf("Sign in manually")).forEach { pages ->
+            assertThat(resumeElement(element(), Intent()).walk(pages)).isEqualTo(pages to null)
+        }
+    }
+
+    /** Runs Element's script on an app that shows its login form and then `pages`. */
+    private fun walk(pages: List<String>) = element().walk(listOf("Sign in to", "user", "password", "Continue") + pages)
+
+    private fun element(): SignInScript {
         val screen = ComponentName(LoginApp.ELEMENT.packageName, "Main")
         shadowOf(context.packageManager).addActivityIfNotPresent(screen)
         shadowOf(context.packageManager).addIntentFilterForActivity(screen, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
-        val script = checkNotNull(signInScript(context, Login(LoginApp.ELEMENT, "https://matrix.example.org", "ada", "secret")))
-        val left = (listOf("Sign in to", "user", "password", "Continue") + pages).toMutableList()
+        return checkNotNull(signInScript(context, Login(LoginApp.ELEMENT, "https://matrix.example.org", "ada", "secret")))
+    }
+
+    /** What the script did on an app that shows `pages`, and the step it got stuck at. */
+    private fun SignInScript.walk(pages: List<String>): Pair<List<String>, Int?> {
+        val left = pages.toMutableList()
         val done = mutableListOf<String>()
-        val stuck = script.steps.follow { options ->
+        val stuck = steps.follow { options ->
             options.firstOrNull { it.fits(left.firstOrNull()) }?.also { done += left.removeAt(0) }
         }
         return done to stuck
@@ -57,7 +71,7 @@ class SignInStepsTest {
     private fun Step.fits(shown: String?): Boolean = when (this) {
         is Step.Type -> shown == mapOf("ada" to "user", "secret" to if (of == 1) "the field" else "password")[text]
         is Step.Tap -> shown == label
-        is Step.See -> shown == label
+        is Step.See -> shown != null && shown in listOf(label, or)
         is Step.TurnOn, is Step.IfAsked -> false
     }
 }
