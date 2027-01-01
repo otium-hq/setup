@@ -3,6 +3,7 @@ package run.otium.setup
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
@@ -81,7 +82,9 @@ class JoiningTest {
         assertThat(waitsUntil { OwnerConfig.load(context)?.finished == true && !Joining.going }).isTrue()
         assertThat(Joining.outcomes.none { it.id == R.string.waiting_for_home }).isTrue()
         val notices = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.map { "${it.extras.getCharSequence(Notification.EXTRA_TITLE)}" }
-        assertThat(notices).containsExactly("New in your home: Photos")
+        assertThat(notices).containsExactly("Your photos aren't saved in your home yet")
+        // else it would only start to look for late apps after its first restart
+        assertThat(context.getSystemService(JobScheduler::class.java).allPendingJobs).hasSize(1)
     }
 
     /** Android ends setup when it needs the memory, and brings back only its service. The notice says it goes on by itself. */

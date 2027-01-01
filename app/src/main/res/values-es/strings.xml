@@ -44,6 +44,8 @@
     <string name="late_apps_channel">Apps nuevas</string>
     <string name="late_apps">Nuevo en tu casa: %1$s</string>
     <string name="tap_to_sign_in">Toca para iniciar sesión.</string>
+    <string name="photos_not_saved">Tus fotos aún no se guardan en tu casa</string>
+    <string name="tap_to_sign_in_to">Toca para iniciar sesión en: %1$s</string>
     <string name="tap_to_go_on">Toca para seguir.</string>
     <string name="unfinished_apps">Tus últimas apps aún se están instalando</string>
     <string name="goes_on_by_itself">Ya puedes usar tu teléfono. Sigue solo cuando hay wifi.</string>

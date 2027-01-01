@@ -5,7 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-/** After a restart or an update of setup: tidies up a sign-in it cut short, and has a finished phone look for [LateApps]. Until the first boot is finished, a restart also opens setup again, and an update brings back the notice. */
+/** After a restart or an update of setup: tidies up a sign-in it cut short, and has a finished phone look for [LateApps], at once and then every day. Until the first boot is finished, a restart also opens setup again, and an update brings back the notice. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)) return

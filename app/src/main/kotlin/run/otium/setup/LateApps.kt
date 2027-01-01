@@ -17,6 +17,7 @@ import kotlin.concurrent.thread
 
 private const val TAG = "LateApps"
 private const val JOB = 1
+private const val DAY_MS = 24 * 60 * 60_000L
 private const val CHANNEL = "late_apps"
 
 /** Not the one of [Unfinished]. */
@@ -38,7 +39,7 @@ class LateApps : JobService() {
         Joining.tryAgain(applicationContext, {
             answered = ask(applicationContext, owner)
             handedOver = MercuryApp.look(applicationContext)
-            // Reason: the job comes back until the home answers, and the apps get one try per restart or update
+            // Reason: the job comes back sooner until the home answers, and the apps get one try a day
             if (answered) due(applicationContext) else emptySet()
         }) {
             announce(applicationContext)
@@ -58,9 +59,10 @@ class LateApps : JobService() {
     }
 
     companion object {
+        /** Once a day, the first time as soon as there's Wi-Fi: a home gets a new service, or has its photos back after a restore, and nobody restarts a phone for that. */
         fun schedule(context: Context) {
-            val job = JobInfo.Builder(JOB, ComponentName(context, LateApps::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).build()
-            context.getSystemService(JobScheduler::class.java).schedule(job)
+            val job = JobInfo.Builder(JOB, ComponentName(context, LateApps::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setPeriodic(DAY_MS)
+            context.getSystemService(JobScheduler::class.java).schedule(job.build())
         }
 
         /** Gets the sign-ins the home has for this phone and it hasn't closed. False if the home can't say right now. */
@@ -84,21 +86,23 @@ class LateApps : JobService() {
             return Phone.listed(context).filter { it !in Grants.granted(context) }.toSet()
         }
 
-        /** Tells the owner about apps that wait for a sign-in, once for each. */
+        /** Tells the owner about apps that wait for a sign-in: once for each, but every time for Immich. Whoever swiped that away would think their photos are safe. */
         fun announce(context: Context) {
-            val new = Logins.left(context).map { it.app } - Logins.announced(context)
-            if (new.isEmpty()) return
+            val waiting = Logins.left(context).map { it.app }.filter { it == LoginApp.IMMICH || it !in Logins.announced(context) }
+            if (waiting.isEmpty()) return
+            val names = waiting.joinToString { context.getString(it.label) }
+            val photos = LoginApp.IMMICH in waiting
             // Reason: LOW makes no sound; phones update their apps at night
             manager(context).createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.late_apps_channel), NotificationManager.IMPORTANCE_LOW))
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             val notification = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.logo_small)
-                .setContentTitle(context.getString(R.string.late_apps, new.joinToString { context.getString(it.label) }))
-                .setContentText(context.getString(R.string.tap_to_sign_in))
+                .setContentTitle(if (photos) context.getString(R.string.photos_not_saved) else context.getString(R.string.late_apps, names))
+                .setContentText(if (photos) context.getString(R.string.tap_to_sign_in_to, names) else context.getString(R.string.tap_to_sign_in))
                 .setContentIntent(open)
                 .build()
             manager(context).notify(NOTIFICATION, notification)
-            Logins.addAnnounced(context, new)
+            Logins.addAnnounced(context, waiting)
         }
 
         /** The owner is in setup, where they can sign in. */

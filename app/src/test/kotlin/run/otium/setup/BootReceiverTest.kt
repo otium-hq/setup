@@ -61,6 +61,12 @@ class BootReceiverTest {
         }
     }
 
+    /** A home that had to be restored has its photos back days later. */
+    @Test
+    fun `a finished phone asks its home every day`() {
+        assertThat(jobAfter(Intent.ACTION_BOOT_COMPLETED, halfway.copy(greeted = true, finished = true))?.intervalMillis).isEqualTo(24 * 60 * 60_000L)
+    }
+
     /** The update ends setup, and its notice with it: without a new one the owner has no way back. A page out of nowhere would startle them. */
     @Test
     fun `an update in the middle of a first boot brings the notice back, not the page`() {

@@ -113,6 +113,24 @@ class LateAppsTest {
         assertThat(notices).isEmpty()
     }
 
+    /** Whoever swipes it away would find out the day the phone is lost. */
+    @Test
+    fun `the notice about photos comes back until the owner is signed in`() {
+        // arrange
+        val photos = Login(LoginApp.IMMICH, "https://immich.example.org", "ada@example.org", "p")
+        Logins.save(context, owner.enrolToken, listOf(photos))
+        install(photos.app.packageName)
+        fun tomorrow(): List<String> {
+            context.getSystemService(NotificationManager::class.java).cancelAll()
+            LateApps.announce(context)
+            return notices
+        }
+        // act + assert
+        repeat(2) { assertThat(tomorrow()).containsExactly("Your photos aren't saved in your home yet") }
+        Logins.addSignedIn(context, setOf(photos.app))
+        assertThat(tomorrow()).isEmpty()
+    }
+
     @Test
     fun `a home that can't be reached is asked again later`() {
         assertThat(LateApps.ask(context, owner, "http://127.0.0.1:1")).isFalse()

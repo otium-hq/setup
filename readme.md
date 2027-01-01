@@ -50,7 +50,7 @@ sequenceDiagram
         note over setup: anything left over: a Ready page says what
         note over setup: from here on the owner uses the phone
         repos -->> setup: on Wi-Fi, the big apps: the browser, then Immich
-        setup ->> setup: a silent notice: tap to sign in to Photos
+        setup ->> setup: a silent notice, every day until it's done: tap to sign in to Photos
     else started from a laptop
         setup ->> setup: list the logins, each with a copy button, and a "Sign me in" button
     end
@@ -67,15 +67,15 @@ sequenceDiagram
     participant home_server
     participant repos
 
-    note over setup: after each restart and each update of setup, on Wi-Fi only
+    note over setup: every day, and after each restart and each update of setup, on Wi-Fi only
     setup ->> home_server: enrol (the phone's key)
     alt the home can't be reached
-        setup ->> setup: ask again later
+        setup ->> setup: ask again sooner
     else
         home_server -->> setup: sign-ins for the services it got since
         setup ->> repos: apps that are new on the list or couldn't be had before, never one the owner removed
         repos -->> setup: installed with no prompt
-        setup ->> owner: one silent notice for all the apps that wait for a sign-in
+        setup ->> owner: one silent notice for all the apps that wait for a sign-in, once for each, but every day for Photos
         owner ->> setup: Sign me in
     end
 ```

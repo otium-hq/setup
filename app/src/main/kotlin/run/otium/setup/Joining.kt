@@ -105,6 +105,7 @@ object Joining {
         OwnerConfig.save(context, owner.copy(finished = true))
         // Reason: signing in to an app that came this late takes the screen from an owner who already uses the phone, so they say when
         LateApps.announce(context)
+        LateApps.schedule(context)
     }
 
     /** Another round for `apps`, by default those that are missing. Ends when nothing more comes, or with [stop]; `after` runs either way. Call from the main thread. */
