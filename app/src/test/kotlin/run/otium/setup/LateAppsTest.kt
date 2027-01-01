@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.admin.DevicePolicyManager
 import android.app.job.JobParameters
+import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.pm.PackageInfo
 import android.os.Bundle
@@ -136,6 +137,21 @@ class LateAppsTest {
         assertThat(LateApps.ask(context, owner, "http://127.0.0.1:1")).isFalse()
     }
 
+    /** Its owner has a new phone, or a new code. */
+    @Test
+    fun `a phone the home signed out stops asking, and says nothing`() {
+        // arrange
+        LateApps.schedule(context)
+        val home = home("""{"detail": "This phone was signed out."}""", status = 409)
+        // act
+        LateApps.ask(context, owner, "http://127.0.0.1:${home.address.port}")
+        LateApps.announce(context)
+        home.stop(0)
+        // assert
+        assertThat(context.getSystemService(JobScheduler::class.java).allPendingJobs).isEmpty()
+        assertThat(notices).isEmpty()
+    }
+
     /** Nobody opens setup after its update, and Mercury needs a moment to sign in with what the new setup hands him. */
     @Test
     fun `the job goes on until Mercury is in, and takes the home password back`() {
@@ -185,9 +201,9 @@ class LateAppsTest {
     }
 
     /** Like homecloud's sign-up service: the sign-ins this phone hasn't closed yet, then a 204. */
-    private fun home(signIns: String) = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
+    private fun home(signIns: String, status: Int = 200) = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
         createContext("/enrol") {
-            it.sendResponseHeaders(200, signIns.length.toLong())
+            it.sendResponseHeaders(status, signIns.length.toLong())
             it.responseBody.use { body -> body.write(signIns.toByteArray()) }
         }
         createContext("/done") {

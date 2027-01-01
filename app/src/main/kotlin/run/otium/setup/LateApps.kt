@@ -13,6 +13,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import java.io.IOException
+import java.net.HttpURLConnection
 import kotlin.concurrent.thread
 
 private const val TAG = "LateApps"
@@ -62,17 +63,19 @@ class LateApps : JobService() {
         /** Once a day, the first time as soon as there's Wi-Fi: a home gets a new service, or has its photos back after a restore, and nobody restarts a phone for that. */
         fun schedule(context: Context) {
             val job = JobInfo.Builder(JOB, ComponentName(context, LateApps::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setPeriodic(DAY_MS)
-            context.getSystemService(JobScheduler::class.java).schedule(job.build())
+            jobs(context).schedule(job.build())
         }
 
         /** Gets the sign-ins the home has for this phone and it hasn't closed. False if the home can't say right now. */
         fun ask(context: Context, owner: OwnerConfig, url: String = owner.signUp): Boolean = try {
             // Reason: at a first boot setup waits for the home as long as it takes; here the next job asks again
-            Phone.signUp(context, url, owner.enrolToken, wait = { throw IOException("the home isn't ready") }).run { signIns ->
+            val result = Phone.signUp(context, url, owner.enrolToken, wait = { throw IOException("the home isn't ready") }).run { signIns ->
                 signIns.ntfy?.let { Push.configure(context, it) }
                 Logins.save(context, owner.enrolToken, signIns.logins)
                 true
             }
+            // Reason: the home has signed this phone out, and would only say so again every day. A new code schedules the job anew
+            if (result is SignUpResult.Refused && result.status == HttpURLConnection.HTTP_CONFLICT) jobs(context).cancel(JOB)
             true
         } catch (later: IOException) {
             Log.i(TAG, "asking the home again later: ${later.message}")
@@ -107,6 +110,8 @@ class LateApps : JobService() {
 
         /** The owner is in setup, where they can sign in. */
         fun hide(context: Context) = manager(context).cancel(NOTIFICATION)
+
+        private fun jobs(context: Context) = context.getSystemService(JobScheduler::class.java)
 
         private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
     }
