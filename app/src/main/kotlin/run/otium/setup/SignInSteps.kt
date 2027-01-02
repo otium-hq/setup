@@ -52,13 +52,18 @@ data class SignInScript(val packageName: String, val open: Intent, val steps: Li
 /** The first steps of DAVx5's script: they make its account, and don't work once it has one. */
 private const val DAV_ACCOUNT_STEPS = 2
 
-/** Finishes a DAVx5 that made its account and then got stuck, sometimes on an empty page: opened anew, the page shows what the home has. */
+/** DAVx5's button that asks the home for its address books and calendars again. */
+private val DAV_LOOK_AGAIN = Step.Tap("Refresh list", again = true)
+
+/** Finishes a DAVx5 that made its account and then got stuck, sometimes on an empty page or without the contacts: opened anew, it's told to look for what the home has. */
 fun finishDav(script: SignInScript): SignInScript {
     // Reason: DAVx5 names the account after the user
     val account = Account(requireNotNull(script.open.getStringExtra(DAV_USER)), DavAccount.TYPE)
     // Reason: CLEAR_TASK, or the page it got stuck on just comes back
     val open = Intent().setClassName(script.packageName, "at.bitfire.davdroid.ui.account.AccountActivity").putExtra("account", account).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    return script.copy(open = open, steps = script.steps.drop(DAV_ACCOUNT_STEPS))
+    // Reason: it looks for contacts and calendars at the same time, and one search can break the other, which then finds nothing and never tries again. So can a new one, hence `again`
+    val steps = script.steps.drop(DAV_ACCOUNT_STEPS).flatMap { if (it is Step.TurnOn) listOf(DAV_LOOK_AGAIN, it) else listOf(it) }
+    return script.copy(open = open, steps = steps)
 }
 
 /** Goes on in an Element X started anew, from whichever page it shows. Ends in the chats, or at [ELEMENT_WELCOME] if it locked up before it saved the sign-in. */
