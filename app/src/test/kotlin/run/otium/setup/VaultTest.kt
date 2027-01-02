@@ -38,18 +38,19 @@ class VaultTest {
         assertThat(dpm.getApplicationRestrictions(admin, LoginApp.BITWARDEN.packageName).getString("baseEnvironmentUrl")).isEqualTo(VAULT)
     }
 
-    /** Bitwarden would ask in front of Immich whether to save its password, and setup would wait for the owner to answer, until it gives up. */
+    /** Bitwarden would ask in front of Immich or DAVx5 whether to save its password, and setup would wait for the owner to answer, until it gives up. */
     @Test
     fun `nobody offers to save the passwords setup types, also if setup dies before it's done`() {
         // arrange
-        Settings.Secure.putString(context.contentResolver, "autofill_service", "theirs/.Autofill")
+        val asking = listOf("autofill_service", "credential_service", "credential_service_primary")
+        asking.forEach { Settings.Secure.putString(context.contentResolver, it, "theirs/.$it") }
         // act
         Grants.hideQuestions(context, true)
-        val meanwhile = Settings.Secure.getString(context.contentResolver, "autofill_service")
+        val meanwhile = asking.map { Settings.Secure.getString(context.contentResolver, it) }
         Grants.tidyUp(context)
         // assert
-        assertThat(meanwhile).isEmpty()
-        assertThat(Settings.Secure.getString(context.contentResolver, "autofill_service")).isEqualTo("theirs/.Autofill")
+        assertThat(meanwhile).containsOnly("")
+        assertThat(asking.map { Settings.Secure.getString(context.contentResolver, it) }).isEqualTo(asking.map { "theirs/.$it" })
     }
 
     @Test
