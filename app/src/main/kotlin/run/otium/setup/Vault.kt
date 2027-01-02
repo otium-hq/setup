@@ -18,7 +18,7 @@ object Vault {
 
     private val PACKAGE = LoginApp.BITWARDEN.packageName
 
-    // Reason: hidden in the SDK. The first is for passwords in apps and websites, the others for passkeys, the primary being where new ones go
+    // Reason: hidden in the SDK. The first is for passwords in apps and websites, the others for passkeys and what apps like DAVx5 ask to have saved, the primary being where new ones go
     private val SERVICES = mapOf(
         AUTOFILL to "$PACKAGE/$PACKAGE.Autofill.AutofillService",
         "credential_service" to "$PACKAGE/$PACKAGE.Autofill.CredentialProviderService",
@@ -48,23 +48,23 @@ object Vault {
     }
 
     /**
-     * Has no app fill in or save passwords while setup signs in, then gives the owner's one its job back. Needs WRITE_SECURE_SETTINGS.
-     * Its windows come to the front to suggest or save what setup types, and setup would take them for the owner being busy.
+     * Has no app fill in or save passwords while setup signs in, then gives the owner's ones their jobs back. Needs WRITE_SECURE_SETTINGS.
+     * Their windows come to the front to suggest or save what setup types, and setup would take them for the owner being busy.
      */
-    fun rest(context: Context, rest: Boolean) {
+    fun rest(context: Context, rest: Boolean) = SERVICES.keys.forEach { setting ->
         val resolver = context.contentResolver
         val prefs = context.getSharedPreferences(AUTOFILL, Context.MODE_PRIVATE)
-        val service = Settings.Secure.getString(resolver, AUTOFILL)
+        val service = Settings.Secure.getString(resolver, setting)
         if (rest) {
-            if (service.isNullOrEmpty()) return
+            if (service.isNullOrEmpty()) return@forEach
             // Reason: kept first, as setup may die any time
-            prefs.edit(commit = true) { putString(AUTOFILL, service) }
-            Settings.Secure.putString(resolver, AUTOFILL, "")
+            prefs.edit(commit = true) { putString(setting, service) }
+            Settings.Secure.putString(resolver, setting, "")
         } else {
-            val resting = prefs.getString(AUTOFILL, null) ?: return
+            val resting = prefs.getString(setting, null) ?: return@forEach
             // Reason: [finish] may have given Bitwarden the job in between
-            if (service.isNullOrEmpty()) Settings.Secure.putString(resolver, AUTOFILL, resting)
-            prefs.edit(commit = true) { remove(AUTOFILL) }
+            if (service.isNullOrEmpty()) Settings.Secure.putString(resolver, setting, resting)
+            prefs.edit(commit = true) { remove(setting) }
         }
     }
 
